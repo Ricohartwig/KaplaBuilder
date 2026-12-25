@@ -36,7 +36,14 @@ function reposed(plank: KaplaPlank, patch: Partial<PlankPose>): KaplaPlank {
 function transform(held: (h: HeldPose) => HeldPose, group: (planks: KaplaPlank[]) => KaplaPlank[]) {
   const s = state();
   if (s.carry) {
-    s.set({ carry: { ...s.carry, planks: group(s.carry.planks) } });
+    const planks = group(s.carry.planks);
+    const tangled = (list: KaplaPlank[]) => posesCollide(list.map(cachedBox), []);
+    // Steckte die Gruppe schon vorher ineinander, bleibt sie beweglich.
+    if (s.collisionMode === 'block' && tangled(planks) && !tangled(s.carry.planks)) {
+      s.notify('So passen die Steine nicht zusammen');
+      return;
+    }
+    s.set({ carry: { ...s.carry, planks } });
     return;
   }
   const selected = s.tool === 'select' ? selectedPlanks() : [];

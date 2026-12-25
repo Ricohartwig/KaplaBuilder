@@ -45,7 +45,7 @@ export function LeftToolbar() {
   const collisionMode = useKaplaStore((s) => s.collisionMode);
   const symmetry = useKaplaStore((s) => s.symmetry);
   const carry = useKaplaStore((s) => s.carry);
-  const selectionSize = useKaplaStore((s) => s.selection.length);
+  const selectionSize = useKaplaStore((s) => s.selection).length;
   useKaplaStore((s) => s.planks);
 
   const subject = carry?.planks ?? (tool === 'select' ? selectedPlanks() : []);

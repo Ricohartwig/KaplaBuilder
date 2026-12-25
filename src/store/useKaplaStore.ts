@@ -86,8 +86,9 @@ export const STORAGE_KEY = 'kaplastudio-projekt';
 const HISTORY_LIMIT = 200;
 
 export const useKaplaStore = create<KaplaState>()(
-  temporal(
-    persist(
+  // `persist` liegt außen, denn nur dann laufen auch Undo und Redo durch das Speichern.
+  persist(
+    temporal(
       (set, get) => ({
         planks: [],
         projectName: 'Mein Bauwerk',
@@ -157,39 +158,39 @@ export const useKaplaStore = create<KaplaState>()(
         view: (preset) => set((s) => ({ viewCommand: { preset, nonce: (s.viewCommand?.nonce ?? 0) + 1 } })),
       }),
       {
-        name: STORAGE_KEY,
-        version: 1,
-        skipHydration: true,
-        storage: createDebouncedStorage<Persisted>(),
-        partialize: (s): Persisted => ({
-          planks: s.planks,
-          projectName: s.projectName,
-          held: s.held,
-          color: s.color,
-          tiltAxis: s.tiltAxis,
-          angleStep: s.angleStep,
-          grid: s.grid,
-          magnet: s.magnet,
-          collisionMode: s.collisionMode,
-          symmetry: s.symmetry,
-          activeStep: s.activeStep,
-          viewMode: s.viewMode,
-          theme: s.theme,
-          floorGrid: s.floorGrid,
-          light: s.light,
-          orthographic: s.orthographic,
-          panelOpen: s.panelOpen,
-        }),
-        merge: (stored, current) => {
-          const data = (stored ?? {}) as Partial<Persisted>;
-          return { ...current, ...data, planks: withLayers(sanitizePlanks(data.planks)) };
-        },
+        limit: HISTORY_LIMIT,
+        partialize: (s) => ({ planks: s.planks }),
+        equality: (a, b) => a.planks === b.planks,
       },
     ),
     {
-      limit: HISTORY_LIMIT,
-      partialize: (s) => ({ planks: s.planks }),
-      equality: (a, b) => a.planks === b.planks,
+      name: STORAGE_KEY,
+      version: 1,
+      skipHydration: true,
+      storage: createDebouncedStorage<Persisted>(),
+      partialize: (s): Persisted => ({
+        planks: s.planks,
+        projectName: s.projectName,
+        held: s.held,
+        color: s.color,
+        tiltAxis: s.tiltAxis,
+        angleStep: s.angleStep,
+        grid: s.grid,
+        magnet: s.magnet,
+        collisionMode: s.collisionMode,
+        symmetry: s.symmetry,
+        activeStep: s.activeStep,
+        viewMode: s.viewMode,
+        theme: s.theme,
+        floorGrid: s.floorGrid,
+        light: s.light,
+        orthographic: s.orthographic,
+        panelOpen: s.panelOpen,
+      }),
+      merge: (stored, current) => {
+        const data = (stored ?? {}) as Partial<Persisted>;
+        return { ...current, ...data, planks: withLayers(sanitizePlanks(data.planks)) };
+      },
     },
   ),
 );
