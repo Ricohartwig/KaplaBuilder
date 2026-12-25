@@ -1,0 +1,110 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+}
+
+:root {
+  color-scheme: light;
+  --stage: #e6dccd;
+  --ink: #2d2218;
+  --muted: #6f5d4b;
+  --panel: rgb(255 251 244 / 0.8);
+  --raised: rgb(120 84 48 / 0.09);
+  --line: rgb(110 78 46 / 0.17);
+  --accent: #b0541c;
+  --accent-ink: #fffaf3;
+  --accent-soft: rgb(176 84 28 / 0.13);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --stage: #1c1815;
+  --ink: #f5ebde;
+  --muted: #b7a48f;
+  --panel: rgb(44 37 31 / 0.8);
+  --raised: rgb(255 228 196 / 0.09);
+  --line: rgb(255 228 196 / 0.14);
+  --accent: #e98a48;
+  --accent-ink: #23150b;
+  --accent-soft: rgb(233 138 72 / 0.2);
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--stage);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .glass {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(18px) saturate(1.3);
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.22) inset,
+      0 12px 32px -14px rgb(50 28 8 / 0.38);
+  }
+
+  .kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    background: var(--raised);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.rise {
+  animation: rise 0.18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+}

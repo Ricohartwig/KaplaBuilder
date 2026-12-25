@@ -1,0 +1,123 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import { useEffect, useState } from 'react';
+import { createTestScene } from '@/lib/testScene';
+import { loadProject, useKaplaStore } from '@/store/useKaplaStore';
+import type { PerformanceReport } from './canvas/PerformanceProbe';
+import { HintBar } from './ui/HintBar';
+import { LeftToolbar } from './ui/LeftToolbar';
+import { RightPanel } from './ui/RightPanel';
+import { ShortcutsModal } from './ui/ShortcutsModal';
+import { Toast } from './ui/Toast';
+import { TopBar } from './ui/TopBar';
+import { useShortcuts } from './ui/useShortcuts';
+
+const KaplaScene = dynamic(() => import('./canvas/KaplaScene'), { ssr: false });
+
+type Stage = { state: 'loading' } | { state: 'unsupported' } | { state: 'ready'; debug: boolean };
+
+function supportsWebGL(): boolean {
+  try {
+    const context = document.createElement('canvas').getContext('webgl2');
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+    return context !== null;
+  } catch {
+    return false;
+  }
+}
+
+async function start(): Promise<Stage> {
+  const params = new URLSearchParams(window.location.search);
+  const testCount = Number(params.get('testszene'));
+  if (testCount > 0) {
+    // Eigener Speicherplatz, damit die Testszene nie das echte Projekt überschreibt.
+    useKaplaStore.persist.setOptions({ name: 'kaplastudio-testszene' });
+    await loadProject();
+    useKaplaStore.setState({ planks: createTestScene(Math.min(5000, Math.round(testCount))), projectName: 'Testszene' });
+    useKaplaStore.temporal.getState().clear();
+  } else await loadProject();
+  if (!supportsWebGL()) return { state: 'unsupported' };
+  return { state: 'ready', debug: params.has('debug') };
+}
+
+const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+
+function DebugPanel({ report }: { report: PerformanceReport | null }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="glass absolute right-3 bottom-3 z-20 w-60 space-y-1 rounded-xl p-3 text-xs">
+      <button
+        type="button"
+        disabled={busy}
+        className="h-8 w-full rounded-lg bg-accent font-semibold text-accent-ink disabled:opacity-50"
+        onClick={() => {
+          setBusy(true);
+          void window.kaplaMessung?.(5).finally(() => setBusy(false));
+        }}
+      >
+        {busy ? 'Misst …' : '5 Sekunden messen'}
+      </button>
+      {report && (
+        <p className="leading-relaxed" data-testid="messung">
+          {number.format(report.averageFps)} Bilder/s, Median {number.format(report.medianMs)} ms, p95{' '}
+          {number.format(report.p95Ms)} ms
+          <br />
+          CPU je Bild {number.format(report.submitMs)} ms, {report.drawCalls} Draw Calls,{' '}
+          {report.triangles.toLocaleString('de-DE')} Dreiecke
+          <br />
+          <span className="text-muted">{report.renderer}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function Editor() {
+  const [stage, setStage] = useState<Stage>({ state: 'loading' });
+  const [report, setReport] = useState<PerformanceReport | null>(null);
+  const theme = useKaplaStore((s) => s.theme);
+  useShortcuts();
+
+  useEffect(() => {
+    let active = true;
+    void start().then((next) => active && setStage(next));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  if (stage.state !== 'ready') {
+    return (
+      <main className="flex h-dvh flex-col items-center justify-center gap-3 p-8 text-center">
+        {/* eslint-disable-next-line @next/next/no-img-element -- statisches SVG, Bildoptimierung bringt nichts */}
+        <img src="/icon.svg" alt="" width={52} height={52} />
+        <p className="max-w-sm text-sm font-medium">
+          {stage.state === 'loading'
+            ? 'Der Bauplatz wird vorbereitet …'
+            : 'Dein Browser zeigt keine 3D-Grafik an. Bitte schalte die Hardwarebeschleunigung ein oder nutze einen aktuellen Chrome, Edge, Firefox oder Safari.'}
+        </p>
+      </main>
+    );
+  }
+
+  return (
+    <main className="relative h-dvh w-full overflow-hidden">
+      <h1 className="sr-only">KaplaStudio 3D</h1>
+      <div className="absolute inset-0">
+        <KaplaScene onReport={stage.debug ? setReport : undefined} />
+      </div>
+      <TopBar />
+      <LeftToolbar />
+      <RightPanel />
+      <HintBar />
+      <Toast />
+      {stage.debug && <DebugPanel report={report} />}
+      <ShortcutsModal />
+    </main>
+  );
+}

@@ -1,0 +1,201 @@
+import { temporal } from 'zundo';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import type { Vec2 } from '@/lib/geometry';
+import { NATURAL_COLOR, type KaplaPlank, type PlankOrientation, type PlankPose, type Tilt } from '@/lib/kaplaConstants';
+import { withLayers } from '@/lib/layers';
+import { createDebouncedStorage, sanitizePlanks } from '@/lib/persistence';
+import type { SymmetryMode } from '@/lib/symmetry';
+
+export type Tool = 'build' | 'select' | 'delete' | 'pick';
+export type ViewMode = 'wood' | 'blueprint' | 'xray';
+export type Theme = 'light' | 'dark';
+export type FloorGrid = 'kapla' | 'cm' | 'none';
+export type CollisionMode = 'block' | 'warn';
+/** pitch: ein Ende hebt sich, roll: der Stein kippt um seine lange Achse */
+export type TiltAxis = 'pitch' | 'roll';
+export type AngleStep = 1 | 5 | 15;
+export type ViewPreset = 'iso' | 'front' | 'side' | 'top' | 'focus' | 'toggleTop';
+
+export interface HeldPose {
+  orientation: PlankOrientation;
+  rotationY: number;
+  tilt: Tilt;
+}
+
+/** Steine, die gerade mit der Maus getragen werden. Der erste ist der Leitstein. */
+export interface Carry {
+  kind: 'move' | 'copy';
+  planks: KaplaPlank[];
+  grab: Vec2;
+}
+
+interface DocumentState {
+  planks: KaplaPlank[];
+  projectName: string;
+}
+
+interface SettingsState {
+  held: HeldPose;
+  color: string;
+  tiltAxis: TiltAxis;
+  angleStep: AngleStep;
+  grid: number;
+  magnet: boolean;
+  collisionMode: CollisionMode;
+  symmetry: SymmetryMode;
+  activeStep: number;
+  viewMode: ViewMode;
+  theme: Theme;
+  floorGrid: FloorGrid;
+  light: number;
+  orthographic: boolean;
+  panelOpen: boolean;
+}
+
+interface TransientState {
+  tool: Tool;
+  selection: string[];
+  carry: Carry | null;
+  helpOpen: boolean;
+  toast: { text: string; nonce: number } | null;
+  viewCommand: { preset: ViewPreset; nonce: number } | null;
+}
+
+interface Actions {
+  /** `ids` erlaubt es, dass genau der Stein aus der Hand (samt Maserung) gesetzt wird. */
+  addPlanks: (poses: readonly PlankPose[], ids?: readonly string[]) => KaplaPlank[];
+  removePlanks: (ids: readonly string[]) => void;
+  /** Ersetzt oder ergänzt Steine anhand ihrer ID in genau einem Schritt. */
+  putPlanks: (planks: readonly KaplaPlank[]) => void;
+  clearPlanks: () => void;
+  set: (patch: Partial<DocumentName & SettingsState & TransientState>) => void;
+  notify: (text: string) => void;
+  view: (preset: ViewPreset) => void;
+}
+
+type DocumentName = Pick<DocumentState, 'projectName'>;
+export type KaplaState = DocumentState & SettingsState & TransientState & Actions;
+type Persisted = DocumentState & SettingsState;
+
+export function createId(): string {
+  return Math.random().toString(36).slice(2, 8) + Date.now().toString(36);
+}
+
+export const STORAGE_KEY = 'kaplastudio-projekt';
+const HISTORY_LIMIT = 200;
+
+export const useKaplaStore = create<KaplaState>()(
+  temporal(
+    persist(
+      (set, get) => ({
+        planks: [],
+        projectName: 'Mein Bauwerk',
+
+        held: { orientation: 'flat', rotationY: 0, tilt: [0, 0] },
+        color: NATURAL_COLOR,
+        tiltAxis: 'pitch',
+        angleStep: 15,
+        grid: 1,
+        magnet: true,
+        collisionMode: 'block',
+        symmetry: 'none',
+        activeStep: 1,
+        viewMode: 'wood',
+        theme: 'light',
+        floorGrid: 'kapla',
+        light: 1,
+        orthographic: false,
+        panelOpen: true,
+
+        tool: 'build',
+        selection: [],
+        carry: null,
+        helpOpen: false,
+        toast: null,
+        viewCommand: null,
+
+        addPlanks: (poses, ids) => {
+          const { color, activeStep, planks } = get();
+          const added = poses.map(
+            (pose, i): KaplaPlank => ({
+              id: ids?.[i] ?? createId(),
+              position: pose.position,
+              rotationY: pose.rotationY,
+              tilt: pose.tilt,
+              orientation: pose.orientation,
+              color,
+              step: activeStep,
+              layer: 1,
+            }),
+          );
+          set({ planks: withLayers([...planks, ...added]) });
+          return added;
+        },
+        removePlanks: (ids) => {
+          const gone = new Set(ids);
+          const { planks, selection } = get();
+          const rest = planks.filter((p) => !gone.has(p.id));
+          if (rest.length === planks.length) return;
+          set({ planks: withLayers(rest), selection: selection.filter((id) => !gone.has(id)) });
+        },
+        putPlanks: (changed) => {
+          if (changed.length === 0) return;
+          const byId = new Map(changed.map((p) => [p.id, p]));
+          const planks = get().planks.map((p) => {
+            const next = byId.get(p.id);
+            byId.delete(p.id);
+            return next ?? p;
+          });
+          set({ planks: withLayers([...planks, ...byId.values()]) });
+        },
+        clearPlanks: () => {
+          if (get().planks.length > 0) set({ planks: [], selection: [], activeStep: 1 });
+        },
+        set: (patch) => set(patch),
+        notify: (text) => set((s) => ({ toast: { text, nonce: (s.toast?.nonce ?? 0) + 1 } })),
+        view: (preset) => set((s) => ({ viewCommand: { preset, nonce: (s.viewCommand?.nonce ?? 0) + 1 } })),
+      }),
+      {
+        name: STORAGE_KEY,
+        version: 1,
+        skipHydration: true,
+        storage: createDebouncedStorage<Persisted>(),
+        partialize: (s): Persisted => ({
+          planks: s.planks,
+          projectName: s.projectName,
+          held: s.held,
+          color: s.color,
+          tiltAxis: s.tiltAxis,
+          angleStep: s.angleStep,
+          grid: s.grid,
+          magnet: s.magnet,
+          collisionMode: s.collisionMode,
+          symmetry: s.symmetry,
+          activeStep: s.activeStep,
+          viewMode: s.viewMode,
+          theme: s.theme,
+          floorGrid: s.floorGrid,
+          light: s.light,
+          orthographic: s.orthographic,
+          panelOpen: s.panelOpen,
+        }),
+        merge: (stored, current) => {
+          const data = (stored ?? {}) as Partial<Persisted>;
+          return { ...current, ...data, planks: withLayers(sanitizePlanks(data.planks)) };
+        },
+      },
+    ),
+    {
+      limit: HISTORY_LIMIT,
+      partialize: (s) => ({ planks: s.planks }),
+      equality: (a, b) => a.planks === b.planks,
+    },
+  ),
+);
+
+/** Lädt das gespeicherte Projekt. Das Laden selbst ist kein Schritt, den man rückgängig machen kann. */
+export async function loadProject(): Promise<void> {
+  await useKaplaStore.persist.rehydrate();
+  useKaplaStore.temporal.getState().clear();
+}
