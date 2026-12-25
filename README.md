@@ -4,7 +4,7 @@
 
 ## Starten
 
-Benötigt Node.js ab Version 20.9 (CI läuft mit 22).
+Benötigt Node.js ab Version 22.12.
 
 ```bash
 npm install
