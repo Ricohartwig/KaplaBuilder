@@ -112,6 +112,24 @@ describe('Hand', () => {
     expect(p.collides).toBe(false);
   });
 
+  it('legt einen Balken auf zwei Pfeiler, wenn der Zeiger dazwischen in die Luft zeigt', () => {
+    const pillars = [box([-6, 7.5, 0], 'upright'), box([6, 7.5, 0], 'upright')];
+    const beam = held('flat', 90);
+    expect(landed(beam, resolve(beam, pillars, [0.3, 15, 0.2]))).toEqual([0, 15.5, 0]);
+    // Längs passt der Stein nicht über die Lücke, dann gilt der Boden.
+    expect(resolve(held('flat', 0), pillars, [0, 15, 0]).offset[1]).toBe(0);
+    // Mit Alt lässt sich weiterhin der Boden hinter der Lücke treffen.
+    expect(resolve(beam, pillars, [0, 15, 0], { snap: { ...SNAP, free: true } }).offset[1]).toBe(0);
+  });
+
+  it('nimmt für eine Brücke die Ebene, die der Zeiger zuerst trifft', () => {
+    const tower = [0, 1, 2, 3].flatMap((l) =>
+      [-6, 6].map((s) => box(l % 2 ? [0, l + 0.5, s] : [s, l + 0.5, 0], 'flat', l % 2 ? 90 : 0)),
+    );
+    const rig = held('flat', 0);
+    expect(landed(rig, resolve(rig, tower, [-6, 4, 0]))).toEqual([-6, 4.5, 0]);
+  });
+
   it('meldet Kollision, wenn der Stein nur einseitig hineinragt', () => {
     const world = [box([0, 7.5, 0], 'upright')];
     const p = resolve(held('flat', 0), world, [0, 0, 5], { ray: rayTo([0, 0, 5], [0, -1, 0]) });

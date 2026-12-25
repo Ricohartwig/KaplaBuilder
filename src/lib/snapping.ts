@@ -329,6 +329,50 @@ function groundPoint(ray: Ray, previous: Placement | null): Vec2 {
   return [clampWorld(ray.origin[0] + t * ray.dir[0]), clampWorld(ray.origin[2] + t * ray.dir[2])];
 }
 
+/**
+ * Sucht entlang des Strahls eine Höhe, auf der das Rig genau unter dem Zeiger frei und im Gleichgewicht
+ * auf mindestens `supports` Steinen liegt. Mit einer Lücke unter dem Zeiger (`supports: 2`) zählt die
+ * Ebene, die der Strahl zuerst erreicht, sonst die niedrigste.
+ */
+function restInAir(
+  { ray, world, rig, snap, grab = [0, 0] }: PlacementQuery,
+  previous: Placement | null,
+  { above, until, supports }: { above: number; until: number; supports: 1 | 2 },
+): Placement | null {
+  if (!rig.straight || ray.dir[1] > -1e-6) return null;
+  const pointAt = (level: number): Vec2 => {
+    const t = (level - ray.origin[1]) / ray.dir[1];
+    return [ray.origin[0] + t * ray.dir[0] + grab[0], ray.origin[2] + t * ray.dir[2] + grab[1]];
+  };
+  const reach = NEIGHBOUR_REACH + CONTACT_EPS;
+  const counts = new Map<number, number>();
+  for (const other of world) {
+    const level = other.max[1];
+    if (!other.straight || level <= above + CONTACT_EPS) continue;
+    const t = (level - ray.origin[1]) / ray.dir[1];
+    if (t <= 0 || t >= until - CONTACT_EPS) continue;
+    const [x, z] = pointAt(level);
+    const near = rig.boxes.some(
+      (b) =>
+        other.max[0] > x + b.min[0] - reach &&
+        other.min[0] < x + b.max[0] + reach &&
+        other.max[2] > z + b.min[2] - reach &&
+        other.min[2] < z + b.max[2] + reach,
+    );
+    if (near) counts.set(level, (counts.get(level) ?? 0) + 1);
+  }
+  const levels = [...counts].filter(([, n]) => n >= supports).map(([level]) => level);
+  levels.sort((a, b) => (supports === 2 ? b - a : a - b));
+  for (const level of levels) {
+    const [x, z] = snapPosition(...pointAt(level), level, rig, world, null, snap, previous);
+    const offset: Vec3 = [x, level, z];
+    if (!isBalanced(rig, offset, world)) continue;
+    if (rig.boxes.some((b) => collidesWithAny(translateBox(b, offset), world))) continue;
+    return { offset, collides: false };
+  }
+  return null;
+}
+
 /** Bestimmt, wo das Rig für diesen Mausstrahl landet. Reine Funktion, arbeitet immer mit Zielwerten. */
 export function resolvePlacement(query: PlacementQuery): Placement {
   const { ray, world, rig, snap, anchor } = query;
@@ -347,6 +391,12 @@ export function resolvePlacement(query: PlacementQuery): Placement {
   const point: Vec2 = hit
     ? [ray.origin[0] + hit.distance * ray.dir[0], ray.origin[2] + hit.distance * ray.dir[2]]
     : groundPoint(ray, previous);
+  // Zeigt man in die Lücke zwischen zwei Pfeilern, ist die Brücke darüber gemeint und nicht der Boden dahinter.
+  if (rig.boxes.length === 1 && !snap.free) {
+    const bridge = restInAir(query, previous, { above: 0, until: hit?.distance ?? Infinity, supports: 2 });
+    if (bridge) return bridge;
+  }
+
   const from = hitBox ? hitBox.max[1] : 0;
   const x = point[0] + grab[0];
   const z = point[1] + grab[1];
@@ -356,21 +406,7 @@ export function resolvePlacement(query: PlacementQuery): Placement {
   const offset: Vec3 = [sx, dropLevel(rig, sx, sz, from, world), sz];
   if (!blocked(offset)) return { offset, collides: false };
 
-  // Kein Platz auf dieser Höhe (z. B. Zeiger in der Lücke zwischen zwei Steinen): nächste Ebene
-  // suchen, auf der der Stein unter dem Zeiger frei und im Gleichgewicht aufliegt.
-  if (rig.straight && ray.dir[1] < -1e-6) {
-    const levels = [...new Set(world.filter((b) => b.straight && b.max[1] > offset[1] + CONTACT_EPS).map((b) => b.max[1]))];
-    levels.sort((a, b) => a - b);
-    for (const level of levels) {
-      const t = (level - ray.origin[1]) / ray.dir[1];
-      if (t <= 0) break;
-      const lx = ray.origin[0] + t * ray.dir[0] + grab[0];
-      const lz = ray.origin[2] + t * ray.dir[2] + grab[1];
-      const lifted = snapPosition(lx, lz, level, rig, world, null, snap, previous);
-      const candidate: Vec3 = [lifted[0], level, lifted[1]];
-      if (!isBalanced(rig, candidate, world) || blocked(candidate)) continue;
-      return { offset: candidate, collides: false };
-    }
-  }
-  return { offset, collides: true };
+  // Kein Platz auf dieser Höhe: nächste Ebene darüber suchen, auf der der Stein unter dem Zeiger
+  // frei und im Gleichgewicht aufliegt.
+  return restInAir(query, previous, { above: offset[1], until: Infinity, supports: 1 }) ?? { offset, collides: true };
 }
