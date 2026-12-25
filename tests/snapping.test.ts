@@ -184,6 +184,20 @@ describe('Neigung', () => {
     expect(ridge.some((b) => boxesCollide(b, nudged))).toBe(true);
   });
 
+  it('lehnt auch dann an, wenn ein näherer Rastpunkt im Nachbarn läge', () => {
+    const world = [-6, -3, 0, 3, 6].map((x) => box([x, 0.5, 0]));
+    for (let i = 0; i < 4; i++) world.push(box([0, 2.5 + 3 * i, 0], 'edge', 90));
+    for (const [yaw, side] of [[0, 1], [180, -1]] as const) {
+      const rig = held('flat', yaw, [60, 0]);
+      const p = resolve(rig, world, [0, 1, 0], { ray: rayTo([-3, 1, 3 * side], [0, -1, 0]) });
+      expect(p.collides).toBe(false);
+      expect(p.offset[0]).toBeCloseTo(-3, 9);
+      expect(p.offset[1]).toBe(1);
+      const placed = translateBox(rig.boxes[0]!, p.offset);
+      expect(world.some((b) => boxesCollide(b, translateBox(placed, [0, 0, -0.01 * side])))).toBe(true);
+    }
+  });
+
   it('stapelt parallele schräge Steine ohne Spalt', () => {
     const lower = box([0, 6, 0], 'flat', 0, [30, 0]);
     const rig = held('flat', 0, [30, 0]);

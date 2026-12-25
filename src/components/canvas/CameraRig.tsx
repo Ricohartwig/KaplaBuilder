@@ -45,15 +45,28 @@ const cloneView = (v: View): View => ({ ...v, target: v.target.clone() });
 const spherical = new Spherical();
 const offset = new Vector3();
 
-/** Abstand, bei dem die Bounding-Box aus der Blickrichtung gut ins Bild passt. */
-function fitDistance(bounds: Bounds, theta: number, phi: number, aspect: number): number {
-  const forward = new Vector3().setFromSphericalCoords(1, phi, theta);
+/** Anteil des Bildes, den das Modell füllen darf. Seitlich liegen die Bedienfelder. */
+const FILL_X = 0.62;
+const FILL_Y = 0.76;
+
+/** Kleinster Abstand, bei dem alle Ecken der Bounding-Box im freien Bildbereich liegen. */
+function fitDistance(bounds: Bounds, theta: number, phi: number, aspect: number, orthographic: boolean): number {
+  const back = new Vector3().setFromSphericalCoords(1, phi, theta);
   const right = new Vector3(Math.cos(theta), 0, -Math.sin(theta));
-  const up = new Vector3().crossVectors(forward, right);
-  const half = [0, 1, 2].map((i) => (bounds.max[i]! - bounds.min[i]!) / 2);
-  const reach = (v: Vector3) => Math.abs(v.x) * half[0]! + Math.abs(v.y) * half[1]! + Math.abs(v.z) * half[2]!;
-  const needed = Math.max(reach(up) / HALF_TAN, reach(right) / (HALF_TAN * aspect * 0.66));
-  return Math.min(420, Math.max(34, needed * 1.35 + reach(forward)));
+  const up = new Vector3().crossVectors(back, right);
+  const corner = new Vector3();
+  let distance = 34;
+  for (let i = 0; i < 8; i++) {
+    corner.set(
+      ((bounds.max[0] - bounds.min[0]) / 2) * (i & 1 ? 1 : -1),
+      ((bounds.max[1] - bounds.min[1]) / 2) * (i & 2 ? 1 : -1),
+      ((bounds.max[2] - bounds.min[2]) / 2) * (i & 4 ? 1 : -1),
+    );
+    const across = Math.abs(corner.dot(right)) / (HALF_TAN * aspect * FILL_X);
+    const along = Math.abs(corner.dot(up)) / (HALF_TAN * FILL_Y);
+    distance = Math.max(distance, Math.max(across, along) + (orthographic ? 0 : corner.dot(back)));
+  }
+  return Math.min(420, distance);
 }
 
 export function CameraRig() {
@@ -69,6 +82,7 @@ export function CameraRig() {
   const view = useRef<View>(cloneView(DEFAULT_VIEW));
   const beforeTop = useRef<View | null>(null);
   const flight = useRef<{ from: View; to: View; time: number } | null>(null);
+  const handled = useRef<typeof command>(null);
 
   const apply = useCallback(() => {
     const camera = orthographic ? ortho.current : perspective.current;
@@ -108,7 +122,9 @@ export function CameraRig() {
   }, [orthographic, height]);
 
   useEffect(() => {
-    if (!command) return;
+    // Fenstergröße und Projektion lösen den Effekt ebenfalls aus, der Befehl gilt aber nur einmal.
+    if (!command || handled.current === command) return;
+    handled.current = command;
     const destination = (preset: ViewPreset): View => {
       const selected = selectedPlanks();
       const planks = selected.length > 0 && preset === 'focus' ? selected : useKaplaStore.getState().planks;
@@ -121,7 +137,7 @@ export function CameraRig() {
         (bounds.min[1] + bounds.max[1]) / 2,
         (bounds.min[2] + bounds.max[2]) / 2,
       );
-      return { target, theta, phi, distance: fitDistance(bounds, theta, phi, aspect) };
+      return { target, theta, phi, distance: fitDistance(bounds, theta, phi, aspect, orthographic) };
     };
 
     let to: View;
@@ -139,7 +155,7 @@ export function CameraRig() {
     from.theta = to.theta + Math.atan2(Math.sin(from.theta - to.theta), Math.cos(from.theta - to.theta));
     flight.current = { from, to: cloneView(to), time: 0 };
     invalidate();
-  }, [command, aspect, invalidate]);
+  }, [command, aspect, orthographic, invalidate]);
 
   useFrame((_, dt) => {
     const f = flight.current;

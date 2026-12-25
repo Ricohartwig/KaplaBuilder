@@ -118,25 +118,27 @@ export default function KaplaScene({ onReport }: { onReport?: (report: Performan
   const look = SCENE[viewMode === 'blueprint' ? 'blueprint' : theme];
 
   return (
-    <Canvas
-      frameloop="demand"
-      shadows="percentage"
-      dpr={[1, 2]}
-      gl={{ preserveDrawingBuffer: true, antialias: true, toneMapping: NeutralToneMapping }}
-      style={{ cursor: carrying ? 'grabbing' : CURSORS[tool], touchAction: 'none' }}
-      onContextMenu={(e) => e.preventDefault()}
-      // Mittelklick startet unter Windows sonst das automatische Scrollen.
-      onMouseDown={(e) => e.button === 1 && e.preventDefault()}
-      aria-label="3D-Bauplatz"
-    >
-      <color attach="background" args={[look.background]} />
-      <LineScale />
-      <CameraRig />
-      <StudioFloor grid={floorGrid} colors={look.floor} symmetry={symmetry} />
-      {viewMode !== 'blueprint' && <Studio />}
-      <Planks />
-      <GhostPlank />
-      {onReport && <PerformanceProbe onReport={onReport} />}
-    </Canvas>
+    <div className="size-full" style={{ cursor: carrying ? 'grabbing' : CURSORS[tool] }}>
+      <Canvas
+        frameloop="demand"
+        shadows="percentage"
+        dpr={[1, 2]}
+        gl={{ preserveDrawingBuffer: true, antialias: true, toneMapping: NeutralToneMapping }}
+        style={{ touchAction: 'none' }}
+        onContextMenu={(e) => e.preventDefault()}
+        // Mittelklick startet unter Windows sonst das automatische Scrollen.
+        onMouseDown={(e) => e.button === 1 && e.preventDefault()}
+        aria-label="3D-Bauplatz"
+      >
+        <color attach="background" args={[look.background]} />
+        <LineScale />
+        <CameraRig />
+        <StudioFloor grid={floorGrid} colors={look.floor} symmetry={symmetry} />
+        {viewMode !== 'blueprint' && <Studio />}
+        <Planks />
+        <GhostPlank />
+        {onReport && <PerformanceProbe onReport={onReport} />}
+      </Canvas>
+    </div>
   );
 }

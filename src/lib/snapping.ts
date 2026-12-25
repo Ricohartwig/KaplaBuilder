@@ -71,7 +71,12 @@ export function makeRig(poses: readonly PlankPose[]): Rig {
   );
   const bottom = Math.min(...boxes.map((b) => b.min[1]));
   return {
-    boxes: boxes.map((b) => translateBox(b, [0, -bottom, 0])),
+    boxes: boxes.map((b) => {
+      const box = translateBox(b, [0, -bottom, 0]);
+      // Der tiefste Punkt ist per Definition 0, auch wenn die Projektion geneigter Steine leicht rauscht.
+      if (Math.abs(box.min[1]) < 1e-9) box.min[1] = 0;
+      return box;
+    }),
     straight: boxes.every((b) => b.straight),
   };
 }
@@ -123,7 +128,7 @@ export function dropLevel(rig: Rig, x: number, z: number, from: number, world: r
         // Der tiefste Punkt liegt auf einer ebenen Fläche: exakten Wert statt gerundeter Projektion nehmen.
         if (other.straight && Math.abs(rest - (other.max[1] - box.min[1])) < 1e-6) rest = other.max[1] - box.min[1];
       }
-      if (rest > level && rest <= from + CONTACT_EPS) level = rest;
+      if (rest > level + 1e-9 && rest <= from + CONTACT_EPS) level = rest;
     }
   }
   return level;
@@ -183,6 +188,9 @@ function planeGap(a: Box, b: Box): number {
 const NEIGHBOUR_REACH = 1.5;
 /** So weit darf ein Stein in den Nachbarn ragen, um noch bündig herausgeschoben zu werden. */
 const PUSH_OUT = 1.25;
+/** Schräge Steine suchen aus größerer Entfernung Kontakt, denn sie sollen sich anlehnen. */
+const LEAN_REACH = 3;
+const LEAN_PULL = 1.2;
 
 function nearestValue(value: number, candidates: { at: number; reach: number }[]): number | null {
   let best: number | null = null;
@@ -251,7 +259,8 @@ function snapPosition(
   const result: Vec2 = [0, 0];
   for (const i of [0, 1] as const) {
     const dir = i === 0 ? frame.u : frame.v;
-    const candidates: { at: number; reach: number }[] = [];
+    let candidates: { at: number; reach: number }[] = [];
+    const occupied: Vec2[] = [];
     if (snap.magnet) {
       const own = extentAlong(lead, dir);
       for (const other of support) {
@@ -269,21 +278,28 @@ function snapPosition(
         const touch = contactInterval(other, box, dir);
         if (!touch) continue;
         const inside = touch[0] < 0 && touch[1] > 0;
-        for (const t of touch) candidates.push({ at: raw[i] + t, reach: inside ? PUSH_OUT : pull });
+        const reach = lead.straight ? (inside ? PUSH_OUT : pull) : inside ? LEAN_REACH : LEAN_PULL;
+        for (const t of touch) candidates.push({ at: raw[i] + t, reach });
+        occupied.push([raw[i] + touch[0], raw[i] + touch[1]]);
       }
     }
 
-    let value = nearestValue(raw[i], candidates);
-    value ??= Math.round(raw[i] / snap.grid) * snap.grid;
+    // Plätze im Inneren eines Nachbarn scheiden aus, solange es einen freien Rastpunkt in Reichweite gibt.
+    const isFree = (at: number) => !occupied.some(([lo, hi]) => at > lo + CONTACT_EPS && at < hi - CONTACT_EPS);
+    candidates = candidates.filter((c) => isFree(c.at));
+    const value = nearestValue(raw[i], candidates) ?? Math.round(raw[i] / snap.grid) * snap.grid;
 
     // Hysterese: Der letzte Rastpunkt hält etwas länger, damit nichts zwischen zwei Punkten flackert.
+    let settled = value;
     if (last !== null) {
       const kept = last[i];
       const onGrid = Math.abs(kept / snap.grid - Math.round(kept / snap.grid)) < 1e-4;
       const onMagnet = candidates.some((c) => Math.abs(c.at - kept) < 1e-4);
-      if ((onGrid || onMagnet) && Math.abs(raw[i] - kept) < Math.abs(raw[i] - value) + snap.grid * 0.2) value = kept;
+      if ((onMagnet || (onGrid && isFree(kept))) && Math.abs(raw[i] - kept) < Math.abs(raw[i] - value) + snap.grid * 0.2) {
+        settled = kept;
+      }
     }
-    result[i] = value;
+    result[i] = settled;
   }
   return [
     frame.x + result[0] * frame.u[0] + result[1] * frame.v[0],

@@ -59,7 +59,6 @@ export function GhostPlank() {
   const connected = useThree((s) => s.events.connected) as HTMLElement | undefined;
   const tool = useKaplaStore((s) => s.tool);
   const [hovered, setHovered] = useState<KaplaPlank | null>(null);
-  const [blocked, setBlocked] = useState(false);
 
   const visual = useMemo(() => new GhostVisual(), []);
   useEffect(() => () => visual.dispose(), [visual]);
@@ -112,7 +111,7 @@ export function GhostPlank() {
     const emptyHand = () => {
       h.target = [];
       h.placement = null;
-      setBlocked(false);
+      delete document.body.dataset.hand;
       if (visual.visible) {
         visual.hide();
         invalidate();
@@ -159,7 +158,7 @@ export function GhostPlank() {
         );
         h.blocked = posesCollide(h.target.map(cachedBox), world);
       }
-      setBlocked(h.blocked);
+      document.body.dataset.hand = h.blocked ? 'blocked' : 'free';
       visual.show(h.target, world, h.blocked);
       invalidate();
     };
@@ -362,15 +361,6 @@ export function GhostPlank() {
       unsubscribe();
     };
   }, [gl, connected, camera, controls, invalidate, visual]);
-
-  useEffect(() => {
-    if (!blocked) return;
-    const canvas = gl.domElement;
-    canvas.style.cursor = 'not-allowed';
-    return () => {
-      canvas.style.cursor = '';
-    };
-  }, [blocked, gl]);
 
   useFrame((_, dt) => {
     // Nach einer Pause liefert die Uhr einen großen Schritt, die Bewegung soll trotzdem weich beginnen.
