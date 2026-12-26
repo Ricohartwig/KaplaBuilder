@@ -140,11 +140,20 @@ export function planSteps(planks: readonly KaplaPlank[], maxPerStep: number): Ka
     const total = batch.reduce((n, r) => n + members.get(r)!.length, 0);
     const size = total / Math.ceil(total / Math.max(1, maxPerStep));
     let placed = 0;
-    const first = step + 1;
+    let part = 0;
+    let filled = 0;
+    step++;
     for (const r of batch) {
-      step = first + Math.min(Math.ceil(total / size) - 1, Math.floor((placed + 1e-9) / size));
+      const count = members.get(r)!.length;
+      const due = Math.floor((placed + 1e-9) / size);
+      if (filled > 0 && (due > part || filled + count > maxPerStep)) {
+        step++;
+        part = Math.max(due, part);
+        filled = 0;
+      }
       for (const i of members.get(r)!) steps[i] = step;
-      placed += members.get(r)!.length;
+      filled += count;
+      placed += count;
       waiting.delete(r);
     }
   }

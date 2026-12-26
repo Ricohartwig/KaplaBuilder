@@ -3,7 +3,7 @@ import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { cachedBox, castRay, normalizeDeg, signedDeg, type Box, type Ray } from './geometry';
 import type { KaplaPlank, Vec3 } from './kaplaConstants';
 import { cleanCoord } from './snapping';
-import { lastStep } from './stepPlanner';
+import { findProblems, lastStep } from './stepPlanner';
 
 type Rapier = typeof RapierModule;
 type Body = InstanceType<Rapier['RigidBody']>;
@@ -163,15 +163,17 @@ export class Simulation {
     this.held = null;
   }
 
-  /** Aktueller Zustand als Steine. Was sich nicht bewegt hat, behält seine exakte Lage. */
+  /**
+   * Aktueller Zustand als Steine. Was sich nicht bewegt hat, behält seine exakte Lage, außer sie
+   * überschneidet sich dadurch mit einem gekippten Nachbarn.
+   */
   toPlanks(): KaplaPlank[] {
     const euler = new Euler();
     const angle = (rad: number) => {
       const deg = Math.round(MathUtils.radToDeg(rad) * 100) / 100;
       return Math.abs(deg) < 0.3 ? 0 : deg;
     };
-    return this.stones.map((stone) => {
-      if (!this.hasMoved(stone)) return stone.plank;
+    const current = (stone: Stone): KaplaPlank => {
       euler.setFromQuaternion(q.copy(stone.body.rotation() as Quaternion), 'YXZ');
       const c = stone.body.translation();
       const position: Vec3 = [cleanCoord(c.x), cleanCoord(c.y), cleanCoord(c.z)];
@@ -183,7 +185,18 @@ export class Simulation {
       };
       const below = Math.min(0, cachedBox(tilted).min[1]);
       return below === 0 ? tilted : { ...tilted, position: [position[0], cleanCoord(position[1] - below), position[2]] };
-    });
+    };
+    const result = this.stones.map((stone) => (this.hasMoved(stone) ? current(stone) : stone.plank));
+    for (let changed = true; changed; ) {
+      changed = false;
+      const colliding = new Set(findProblems(result).colliding);
+      this.stones.forEach((stone, i) => {
+        if (result[i] !== stone.plank || !colliding.has(stone.plank.id)) return;
+        result[i] = current(stone);
+        changed = true;
+      });
+    }
+    return result;
   }
 
   dispose() {

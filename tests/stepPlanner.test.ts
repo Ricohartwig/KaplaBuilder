@@ -40,6 +40,13 @@ describe('planSteps', () => {
     expect(steps(tent, 1)).toEqual([1, 1]);
   });
 
+  it('hält die Höchstzahl auch bei mehreren Paaren ein, die sich gegenseitig stützen', () => {
+    const lean = (x: number) => [stone([x, 7.4, -2.5], 'flat', 0, [-70, 0]), stone([x, 7.4, 2.5], 'flat', 0, [70, 0])];
+    const pairs = [0, 10, 20, 30, 40].flatMap(lean);
+    const result = steps(pairs, 3);
+    for (const s of new Set(result)) expect(result.filter((r) => r === s).length).toBeLessThanOrEqual(3);
+  });
+
   it('meldet nur Steine, deren Schritt sich ändert', () => {
     const first = { ...stone([0, 0.5, 0]), step: 1 };
     expect(planSteps([first, stone([0, 1.5, 0])], 8).map((p) => p.step)).toEqual([2]);
