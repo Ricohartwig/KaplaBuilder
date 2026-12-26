@@ -68,7 +68,7 @@ export function StudioFloor({ grid, colors, symmetry }: { grid: FloorGrid; color
 
           void main() {
             float r = length(vPlane);
-            float gridFade = 1.0 - smoothstep(60.0, 190.0, r);
+            float gridFade = 1.0 - smoothstep(170.0, 320.0, r);
             float line = max(lines(uMinor, 0.5) * 0.32, lines(uMajor, 0.8)) * gridFade * uLineStrength;
             float pool = exp(-r * r / 9000.0) * uPoolStrength;
             float alpha = line + pool * (1.0 - line);
@@ -97,7 +97,7 @@ export function StudioFloor({ grid, colors, symmetry }: { grid: FloorGrid; color
           renderOrder={-1}
           layers={HELPER_LAYER}
         >
-          <planeGeometry args={[220, 0.18]} />
+          <planeGeometry args={[360, 0.18]} />
           <meshBasicMaterial color="#d9793a" transparent opacity={0.85} depthWrite={false} toneMapped={false} />
         </mesh>
       ))}

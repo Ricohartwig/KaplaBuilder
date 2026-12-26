@@ -15,15 +15,13 @@ import {
   Object3D,
   Points,
   RGBAFormat,
-  ShaderMaterial,
   SphereGeometry,
 } from 'three';
 
 const dummy = new Object3D();
-const PAD = 52;
+const PAD = 160;
 const FLOWER_COLORS = ['#f2d15b', '#f4f0e4', '#e48aa8', '#c9a0e0', '#f0a15a'];
 const BUTTERFLY_COLORS = ['#f0c14a', '#f08a4b', '#f4efe4', '#d978c4', '#7eb6e8'];
-const RIVER_SPAN = 6200;
 const MEADOW = 9800;
 const FOG_NEAR = 2600;
 const FOG_FAR = 12400;
@@ -50,7 +48,7 @@ interface Peak {
   turn: number;
 }
 
-function scatter(count: number, seed: number, minR: number, maxR: number, avoidRiver: boolean): Plant[] {
+function scatter(count: number, seed: number, minR: number, maxR: number): Plant[] {
   const items: Plant[] = [];
   let i = 0;
   while (items.length < count && i < count * 8) {
@@ -59,18 +57,9 @@ function scatter(count: number, seed: number, minR: number, maxR: number, avoidR
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
     i += 1;
-    if (avoidRiver && Math.abs(z - riverZ(x)) < 16) continue;
     items.push({ x, z, scale: 0.85 + hash(seed + i * 9.2) * 0.7, turn: hash(seed + i) * Math.PI * 2, tint: hash(seed + i * 4.2) });
   }
   return items;
-}
-
-function riverZ(x: number) {
-  return Math.sin(x * 0.016) * 12 + Math.sin(x * 0.007) * 7 - 42;
-}
-
-function riverWidth(t: number) {
-  return 9.4 + Math.sin(t * 11.2) * 1.7 + Math.sin(t * 4.1) * 0.9;
 }
 
 function place(mesh: InstancedMesh | null, items: Plant[], y: (item: Plant) => number) {
@@ -92,183 +81,6 @@ function toonRamp() {
   texture.magFilter = NearestFilter;
   texture.needsUpdate = true;
   return texture;
-}
-
-function riverRibbon(y: number, extra: number, segments: number) {
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const uvs: number[] = [];
-  const indices: number[] = [];
-  for (let i = 0; i <= segments; i++) {
-    const t = i / segments;
-    const x = -RIVER_SPAN + RIVER_SPAN * 2 * t;
-    const z = riverZ(x);
-    const ahead = riverZ(x + 1) - z;
-    const len = Math.hypot(1, ahead);
-    const nx = -ahead / len;
-    const nz = 1 / len;
-    const width = riverWidth(t) + extra;
-    positions.push(x - nx * width, y, z - nz * width, x + nx * width, y, z + nz * width);
-    normals.push(0, 1, 0, 0, 1, 0);
-    uvs.push(t, 0, t, 1);
-    if (i < segments) {
-      const a = i * 2;
-      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-  }
-  return {
-    positions: new Float32Array(positions),
-    normals: new Float32Array(normals),
-    uvs: new Float32Array(uvs),
-    indices: new Uint16Array(indices),
-  };
-}
-
-function River({ dark }: { dark: boolean }) {
-  const materialRef = useRef<ShaderMaterial>(null);
-  const material = useMemo(
-    () =>
-      new ShaderMaterial({
-        uniforms: {
-          uTime: { value: 0 },
-          uDeep: { value: new Color(dark ? '#0f3348' : '#165e7a') },
-          uMid: { value: new Color(dark ? '#2a6f86' : '#2f93a8') },
-          uShallow: { value: new Color(dark ? '#4ea0ae' : '#7dccc8') },
-          uFoam: { value: new Color(dark ? '#e4eef0' : '#f7fcfc') },
-          uSky: { value: new Color(dark ? '#9bb4cc' : '#d8f1fa') },
-          uFog: { value: new Color(dark ? '#1c2834' : '#c5d8e6') },
-          uFogNear: { value: FOG_NEAR },
-          uFogFar: { value: FOG_FAR },
-        },
-        vertexShader: /* glsl */ `
-          uniform float uTime;
-          varying vec2 vUv;
-          varying vec3 vWorld;
-          varying vec3 vNormalW;
-          void main() {
-            vUv = uv;
-            vec3 p = position;
-            float along = p.x * 0.055 + uTime * 1.05;
-            float cross = p.z * 0.09 + uTime * 0.72;
-            p.y += sin(along) * 0.012 + sin(cross) * 0.007 + sin(p.x * 0.14 + p.z * 0.1 + uTime * 1.35) * 0.005;
-            vec4 world = modelMatrix * vec4(p, 1.0);
-            vWorld = world.xyz;
-            vNormalW = normalize(vec3(-cos(along) * 0.045, 1.0, -cos(cross) * 0.03));
-            gl_Position = projectionMatrix * viewMatrix * world;
-          }`,
-        fragmentShader: /* glsl */ `
-          uniform float uTime;
-          uniform vec3 uDeep;
-          uniform vec3 uMid;
-          uniform vec3 uShallow;
-          uniform vec3 uFoam;
-          uniform vec3 uSky;
-          uniform vec3 uFog;
-          uniform float uFogNear;
-          uniform float uFogFar;
-          varying vec2 vUv;
-          varying vec3 vWorld;
-          varying vec3 vNormalW;
-
-          float hash21(vec2 p) {
-            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-          }
-          float noise(vec2 p) {
-            vec2 i = floor(p);
-            vec2 f = fract(p);
-            float a = hash21(i);
-            float b = hash21(i + vec2(1.0, 0.0));
-            float c = hash21(i + vec2(0.0, 1.0));
-            float d = hash21(i + vec2(1.0, 1.0));
-            vec2 u = f * f * (3.0 - 2.0 * f);
-            return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-          }
-
-          void main() {
-            float across = abs(vUv.y - 0.5) * 2.0;
-            vec2 flowUv = vec2(vUv.x * 46.0 - uTime * 0.74, vUv.y * 6.2);
-            float n = noise(flowUv) * 0.5 + noise(flowUv * 2.3 + 4.0) * 0.32 + noise(flowUv * 5.6) * 0.18;
-            float current = sin((vUv.x * 38.0 - uTime * 1.7) + n * 6.0 + vUv.y * 3.4);
-            float ripple = current * 0.5 + 0.5;
-            float depth = smoothstep(0.04, 0.9, 1.0 - across);
-            vec3 color = mix(uShallow, uMid, depth);
-            color = mix(color, uDeep, depth * depth * 0.95);
-            color = mix(color, uShallow, (1.0 - depth) * 0.22);
-            color += (n - 0.5) * 0.07;
-            color = mix(color, uMid, ripple * 0.16);
-            float streak = smoothstep(0.62, 0.92, ripple) * (0.35 + n * 0.4);
-            color = mix(color, uShallow, streak * 0.28);
-
-            vec3 nrm = normalize(vNormalW);
-            vec3 view = normalize(cameraPosition - vWorld);
-            vec3 light = normalize(vec3(0.42, 0.78, 0.36));
-            vec3 halfV = normalize(light + view);
-            float spec = pow(max(dot(nrm, halfV), 0.0), 42.0);
-            spec = smoothstep(0.34, 0.68, spec);
-            float fresnel = pow(1.0 - max(dot(nrm, view), 0.0), 2.4);
-            color = mix(color, uSky, fresnel * 0.28);
-            color += vec3(spec * 0.46);
-
-            float foamNoise = noise(vec2(vUv.x * 56.0 - uTime * 0.95, vUv.y * 11.0));
-            float bank = smoothstep(0.54, 0.94, across);
-            float foam = bank * (0.62 + foamNoise * 0.38);
-            foam += smoothstep(0.7, 0.96, ripple) * (1.0 - across * 0.5) * 0.28;
-            foam = smoothstep(0.24, 0.58, foam);
-            color = mix(color, uFoam, clamp(foam, 0.0, 0.92));
-            color = mix(color, floor(color * 6.0 + 0.5) / 6.0, 0.24);
-
-            float dist = length(cameraPosition - vWorld);
-            float fog = smoothstep(uFogNear, uFogFar, dist);
-            color = mix(color, uFog, fog);
-            gl_FragColor = vec4(color, 1.0);
-            #include <colorspace_fragment>
-          }`,
-      }),
-    [dark],
-  );
-
-  const water = useMemo(() => riverRibbon(0.08, 0, 720), []);
-  const bank = useMemo(() => riverRibbon(-0.01, 6.4, 720), []);
-  const shore = useMemo(() => riverRibbon(0.02, 2.4, 720), []);
-
-  useFrame(({ clock }) => {
-    if (materialRef.current) materialRef.current.uniforms.uTime!.value = clock.elapsedTime;
-  });
-  useLayoutEffect(() => {
-    materialRef.current = material;
-    return () => material.dispose();
-  }, [material]);
-
-  return (
-    <group>
-      <mesh renderOrder={-3} receiveShadow>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[bank.positions, 3]} />
-          <bufferAttribute attach="attributes-normal" args={[bank.normals, 3]} />
-          <bufferAttribute attach="attributes-uv" args={[bank.uvs, 2]} />
-          <bufferAttribute attach="index" args={[bank.indices, 1]} />
-        </bufferGeometry>
-        <meshToonMaterial color={dark ? '#3f3428' : '#8a6840'} />
-      </mesh>
-      <mesh renderOrder={-2} receiveShadow>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[shore.positions, 3]} />
-          <bufferAttribute attach="attributes-normal" args={[shore.normals, 3]} />
-          <bufferAttribute attach="attributes-uv" args={[shore.uvs, 2]} />
-          <bufferAttribute attach="index" args={[shore.indices, 1]} />
-        </bufferGeometry>
-        <meshToonMaterial color={dark ? '#5a4a34' : '#c4a06a'} />
-      </mesh>
-      <mesh material={material} renderOrder={-1}>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[water.positions, 3]} />
-          <bufferAttribute attach="attributes-normal" args={[water.normals, 3]} />
-          <bufferAttribute attach="attributes-uv" args={[water.uvs, 2]} />
-          <bufferAttribute attach="index" args={[water.indices, 1]} />
-        </bufferGeometry>
-      </mesh>
-    </group>
-  );
 }
 
 function ringPeaks(
@@ -353,7 +165,7 @@ function Mountains({ dark }: { dark: boolean }) {
 }
 
 function Trees({ dark }: { dark: boolean }) {
-  const trees = useMemo(() => scatter(168, 4, 60, 860, true), []);
+  const trees = useMemo(() => scatter(168, 4, 176, 980), []);
   const trunks = useRef<InstancedMesh>(null);
   const crowns = useRef<InstancedMesh>(null);
   const trunkGeo = useMemo(() => new CylinderGeometry(0.55, 0.85, 5.4, 6), []);
@@ -389,7 +201,7 @@ function Trees({ dark }: { dark: boolean }) {
 }
 
 function Flowers({ dark }: { dark: boolean }) {
-  const flowers = useMemo(() => scatter(180, 18, 56, 470, true), []);
+  const flowers = useMemo(() => scatter(180, 18, 172, 560), []);
   const stems = useRef<InstancedMesh>(null);
   const heads = useRef<InstancedMesh>(null);
   const stemGeo = useMemo(() => new CylinderGeometry(0.06, 0.08, 1.1, 4), []);
@@ -425,39 +237,8 @@ function Flowers({ dark }: { dark: boolean }) {
   );
 }
 
-function Reeds({ dark }: { dark: boolean }) {
-  const reeds = useMemo(() => {
-    const items: Plant[] = [];
-    for (let i = 0; i < 120; i++) {
-      const x = -3600 + hash(40 + i) * 7200;
-      const side = hash(70 + i) > 0.5 ? 1 : -1;
-      items.push({
-        x,
-        z: riverZ(x) + side * (12 + hash(90 + i) * 3.4),
-        scale: 0.8 + hash(110 + i) * 0.6,
-        turn: hash(130 + i) * Math.PI,
-        tint: hash(150 + i),
-      });
-    }
-    return items;
-  }, []);
-  const mesh = useRef<InstancedMesh>(null);
-  const geo = useMemo(() => new ConeGeometry(0.18, 2.4, 4), []);
-
-  useLayoutEffect(() => {
-    place(mesh.current, reeds, (item) => 1.2 * item.scale);
-  }, [reeds]);
-  useLayoutEffect(() => () => geo.dispose(), [geo]);
-
-  return (
-    <instancedMesh ref={mesh} args={[geo, undefined, reeds.length]} castShadow>
-      <meshStandardMaterial color={dark ? '#3d5a34' : '#5d8a42'} roughness={0.85} />
-    </instancedMesh>
-  );
-}
-
 function Rocks({ dark }: { dark: boolean }) {
-  const rocks = useMemo(() => scatter(36, 55, 62, 480, true), []);
+  const rocks = useMemo(() => scatter(36, 55, 174, 560), []);
   return (
     <group>
       {rocks.map((rock, i) => (
@@ -562,7 +343,7 @@ function Ground({ dark }: { dark: boolean }) {
   const meadow = dark ? '#2a4a30' : '#6f9a4c';
   const earth = dark ? '#5a4634' : '#a78458';
   const bank = dark ? '#4a3b2c' : '#8d6a42';
-  const patches = useMemo(() => scatter(80, 30, 64, 1500, false), []);
+  const patches = useMemo(() => scatter(80, 30, 176, 1500), []);
 
   return (
     <group>
@@ -594,7 +375,7 @@ function KeepAlive() {
   return null;
 }
 
-/** Feste Tallandschaft: weite Wiese, Fluss, Bäume, Blumen und ein ferner Bergring ringsherum. */
+/** Feste Tallandschaft: weite Wiese, Bäume, Blumen und ein ferner Bergring ringsherum. */
 export function BuildWorld({ dark }: { dark: boolean }) {
   return (
     <group>
@@ -602,8 +383,6 @@ export function BuildWorld({ dark }: { dark: boolean }) {
       <fog attach="fog" args={[dark ? '#1c2834' : '#c5d8e6', FOG_NEAR, FOG_FAR]} />
       <hemisphereLight args={[dark ? '#9eb6d4' : '#e7f3ff', dark ? '#24301f' : '#6d8a45', 0.72]} />
       <Ground dark={dark} />
-      <River dark={dark} />
-      <Reeds dark={dark} />
       <Trees dark={dark} />
       <Flowers dark={dark} />
       <Rocks dark={dark} />
