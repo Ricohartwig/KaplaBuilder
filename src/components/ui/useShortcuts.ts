@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import * as actions from '@/store/editorActions';
+import { leaveStage, showStep } from '@/store/stageActions';
 import { useKaplaStore, type ViewPreset } from '@/store/useKaplaStore';
 
 const NUMPAD_VIEWS: Record<string, ViewPreset> = {
@@ -20,6 +21,24 @@ function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement && TEXT_INPUTS.has(target.type);
 }
 
+/** Beim Ansehen der Schritte und in der Simulation wird nicht gebaut. Es gelten nur Ansicht und Blättern. */
+function handleStage(e: KeyboardEvent): boolean {
+  const s = useKaplaStore.getState();
+  if (e.ctrlKey || e.metaKey) return ['z', 'y', 'd', 'e', 'r', 'q'].includes(e.key.toLowerCase());
+  const view = NUMPAD_VIEWS[e.code];
+  if (view) s.view(view);
+  else if (e.code === 'Numpad5') s.set({ orthographic: !s.orthographic });
+  else if (e.key === 'Escape') leaveStage();
+  else if (e.key === '?') s.set({ helpOpen: true });
+  else if (e.key.toLowerCase() === 'f') s.view('focus');
+  else if (s.stage === 'steps' && e.key === 'ArrowLeft') showStep(s.shownStep - 1);
+  else if (s.stage === 'steps' && e.key === 'ArrowRight') showStep(s.shownStep + 1);
+  else if (e.key === ' ') {
+    if (!e.repeat) s.view('toggleTop');
+  } else return false;
+  return true;
+}
+
 /** Gibt true zurück, wenn die Taste belegt ist. Dann wird die Browser-Funktion unterdrückt. */
 function handle(e: KeyboardEvent): boolean {
   const s = useKaplaStore.getState();
@@ -30,6 +49,8 @@ function handle(e: KeyboardEvent): boolean {
     s.set({ helpOpen: false });
     return true;
   }
+
+  if (s.stage !== 'edit') return handleStage(e);
 
   // Mit Alt liefert der Mac Sonderzeichen, dort zählt die Tastenposition.
   const key = e.altKey && e.code.startsWith('Key') ? e.code.slice(3).toLowerCase() : e.key.toLowerCase();

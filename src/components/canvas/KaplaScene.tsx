@@ -4,13 +4,17 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { NeutralToneMapping } from 'three';
 import type { KaplaPlank } from '@/lib/kaplaConstants';
+import { findProblems } from '@/lib/stepPlanner';
 import type { BatchStyle } from '@/lib/three/PlankBatch';
 import { linePixelRatio, lineResolution } from '@/lib/three/plankMaterials';
 import { standingPlanks } from '@/store/editorActions';
+import { presentedPlanks } from '@/store/stageActions';
 import { useKaplaStore, type Tool } from '@/store/useKaplaStore';
 import { CameraRig } from './CameraRig';
+import { ExplosionGuides } from './ExplosionGuides';
 import { GhostPlank } from './GhostPlank';
 import { PerformanceProbe, type PerformanceReport } from './PerformanceProbe';
+import { PhysicsSimulation } from './PhysicsSimulation';
 import { PlankInstances } from './PlankMesh';
 import { StudioFloor, type FloorColors } from './StudioFloor';
 import { StudioLight } from './StudioLight';
@@ -32,6 +36,8 @@ const XRAY_FADED: BatchStyle = {
   opacity: 0.16,
   edges: { color: '#5b4a3a', width: 1, opacity: 0.3 },
 };
+const CURRENT: BatchStyle = { surface: 'none', edges: { color: '#2b1606', width: 2.6 } };
+const PROBLEM: BatchStyle = { surface: 'none', edges: { color: '#d3261b', width: 4, depthTest: false } };
 const SELECTED: BatchStyle = { surface: 'none', edges: { color: '#e8761f', width: 3.5 } };
 const SELECTED_THROUGH: BatchStyle = {
   surface: 'none',
@@ -101,8 +107,35 @@ function Planks() {
   );
 }
 
+/** Bauwerk bis zum gezeigten Schritt, neue Steine kräftig umrandet, Problemsteine rot. */
+function StepPlanks() {
+  const planks = useKaplaStore(presentedPlanks);
+  const all = useKaplaStore((s) => s.planks);
+  const viewMode = useKaplaStore((s) => s.viewMode);
+  const shownStep = useKaplaStore((s) => s.shownStep);
+  const check = useKaplaStore((s) => s.stepCheck);
+  const current = useMemo(() => planks.filter((p) => p.step === shownStep), [planks, shownStep]);
+  const earlier = useMemo(() => planks.filter((p) => p.step !== shownStep), [planks, shownStep]);
+  const issues = useMemo(() => findProblems(all), [all]);
+  const marked = useMemo(() => {
+    const wobbling = check?.planks === all ? (check.wobbling.get(shownStep) ?? []) : [];
+    const ids = new Set([...issues.floating, ...issues.colliding, ...wobbling]);
+    return planks.filter((p) => ids.has(p.id));
+  }, [planks, all, issues, check, shownStep]);
+  const base = viewMode === 'blueprint' ? BLUEPRINT : WOOD;
+  return (
+    <>
+      <PlankInstances planks={earlier} style={viewMode === 'xray' ? XRAY_FADED : base} />
+      <PlankInstances planks={current} style={viewMode === 'blueprint' ? BLUEPRINT : XRAY_ACTIVE} />
+      <PlankInstances planks={current} style={CURRENT} />
+      {marked.length > 0 && <PlankInstances planks={marked} style={PROBLEM} helper />}
+      <ExplosionGuides planks={planks} />
+    </>
+  );
+}
+
 function Studio() {
-  const planks = useKaplaStore(standingPlanks);
+  const planks = useKaplaStore((s) => (s.stage === 'steps' ? presentedPlanks(s) : standingPlanks(s)));
   const light = useKaplaStore((s) => s.light);
   const dark = useKaplaStore((s) => s.theme === 'dark');
   return <StudioLight planks={planks} intensity={light} dark={dark} />;
@@ -114,11 +147,12 @@ export default function KaplaScene({ onReport }: { onReport?: (report: Performan
   const floorGrid = useKaplaStore((s) => s.floorGrid);
   const symmetry = useKaplaStore((s) => s.symmetry);
   const tool = useKaplaStore((s) => s.tool);
+  const stage = useKaplaStore((s) => s.stage);
   const carrying = useKaplaStore((s) => s.carry !== null);
   const look = SCENE[viewMode === 'blueprint' ? 'blueprint' : theme];
 
   return (
-    <div className="size-full" style={{ cursor: carrying ? 'grabbing' : CURSORS[tool] }}>
+    <div className="size-full" style={{ cursor: stage !== 'edit' ? 'default' : carrying ? 'grabbing' : CURSORS[tool] }}>
       <Canvas
         frameloop="demand"
         shadows="percentage"
@@ -135,8 +169,14 @@ export default function KaplaScene({ onReport }: { onReport?: (report: Performan
         <CameraRig />
         <StudioFloor grid={floorGrid} colors={look.floor} symmetry={symmetry} />
         {viewMode !== 'blueprint' && <Studio />}
-        <Planks />
-        <GhostPlank />
+        {stage === 'edit' && (
+          <>
+            <Planks />
+            <GhostPlank />
+          </>
+        )}
+        {stage === 'steps' && <StepPlanks />}
+        {stage === 'sim' && <PhysicsSimulation style={viewMode === 'blueprint' ? BLUEPRINT : WOOD} marked={PROBLEM} />}
         {onReport && <PerformanceProbe onReport={onReport} />}
       </Canvas>
     </div>

@@ -1,6 +1,6 @@
 # KaplaBuilder
 
-3D-Editor für Bauwerke aus Kapla-Steinen, läuft komplett im Browser. Der vollständige Plan steht in [SPEC.md](./SPEC.md). Umgesetzt ist Phase 1: Fundament und 3D-Editor.
+3D-Editor für Bauwerke aus Kapla-Steinen, läuft komplett im Browser. Der vollständige Plan steht in [SPEC.md](./SPEC.md). Umgesetzt sind der 3D-Editor, die Bauschritte und die Stabilitätsprüfung.
 
 ## Starten
 
@@ -36,9 +36,17 @@ Danach <http://localhost:3000> öffnen. Der Entwurf wird automatisch im Browser 
 
 Alle Kürzel zeigt `?` in der App. Zeigt man in die Lücke zwischen zwei Pfeilern, legt sich ein passender Balken als Brücke darüber. Mit `Alt` trifft man stattdessen den Boden dahinter.
 
+## Bauschritte und Stabilität
+
+- **Bauschritte** teilt das Bauwerk in eine baubare Reihenfolge ein, spielt den Aufbau ab und zieht die Ebenen auseinander. „Zwischenstände prüfen“ testet nach jedem Schritt, ob alles stehen bleibt.
+- **Stabilität testen** schaltet die Schwerkraft ein. Steine lassen sich anstupsen, ziehen, herausnehmen und fallen lassen. Das Ergebnis lässt sich verwerfen oder übernehmen.
+
+Die Physik rechnet mit verringerter Schwerkraft und Dämpfung, damit hohe Türme nicht durch Rechenfehler einstürzen. `tests/physics.test.ts` sichert das an stabilen und wackeligen Bauwerken ab.
+
 ## Aufbau
 
 - `src/lib`: Maße, Geometrie, Einrasten, Symmetrie, Ebenen und Speichern, ohne React. `src/lib/three` enthält Materialien und das Instancing.
+- `src/lib/stepPlanner.ts` und `src/lib/physics.ts`: Reihenfolge der Schritte und Simulation mit Rapier.
 - `src/store`: Zustand der App (Zustand, Undo mit zundo) und die Aktionen des Editors.
 - `src/components/canvas`: 3D-Szene, Stein in der Hand, Kamera, Licht.
 - `src/components/ui`: Leisten, Bedienfelder, Tastenkürzel.
