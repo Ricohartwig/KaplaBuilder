@@ -16,6 +16,15 @@ export function enterSteps() {
   state().set({ ...REST, stage: 'steps', shownStep: lastStep(state().planks) });
 }
 
+/** Öffnet den Bauplan. Ein ungeordnetes Bauwerk wird vorher in Schritte geteilt. */
+export function openPlan() {
+  const s = state();
+  if (s.planks.length === 0) return;
+  cancelCarry();
+  if (lastStep(s.planks) === 1 && s.planks.length > s.maxPerStep) replanSteps();
+  s.set({ planOpen: true });
+}
+
 export function enterSimulation() {
   if (state().planks.length === 0) return;
   cancelCarry();

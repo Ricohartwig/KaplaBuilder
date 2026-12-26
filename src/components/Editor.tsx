@@ -15,6 +15,7 @@ import { Toast } from './ui/Toast';
 import { TopBar } from './ui/TopBar';
 import { useShortcuts } from './ui/useShortcuts';
 
+const BlueprintModal = dynamic(() => import('./pdf/BlueprintModal').then((m) => m.BlueprintModal), { ssr: false });
 const KaplaScene = dynamic(() => import('./canvas/KaplaScene'), { ssr: false });
 
 type Stage = { state: 'loading' } | { state: 'unsupported' } | { state: 'ready'; debug: boolean };
@@ -78,6 +79,7 @@ function DebugPanel({ report }: { report: PerformanceReport | null }) {
 export function Editor() {
   const [stage, setStage] = useState<Stage>({ state: 'loading' });
   const [report, setReport] = useState<PerformanceReport | null>(null);
+  const planOpen = useKaplaStore((s) => s.planOpen);
   const mode = useKaplaStore((s) => s.stage);
   const theme = useKaplaStore((s) => s.theme);
   useShortcuts();
@@ -127,6 +129,7 @@ export function Editor() {
       <Toast />
       {stage.debug && <DebugPanel report={report} />}
       <ShortcutsModal />
+      {planOpen && <BlueprintModal />}
     </main>
   );
 }

@@ -44,6 +44,7 @@ function handle(e: KeyboardEvent): boolean {
   const s = useKaplaStore.getState();
   const mod = e.ctrlKey || e.metaKey;
 
+  if (s.planOpen) return false;
   if (s.helpOpen) {
     if (e.key !== 'Escape' && e.key !== '?') return false;
     s.set({ helpOpen: false });

@@ -3,6 +3,7 @@
 import {
   Box,
   CircleHelp,
+  FileText,
   Focus,
   Layers,
   Grid2x2,
@@ -21,7 +22,7 @@ import { useStore } from 'zustand';
 import { boundsOf, cachedBox } from '@/lib/geometry';
 import { formatCm } from '@/lib/kaplaConstants';
 import { redo, undo } from '@/store/editorActions';
-import { enterSimulation, enterSteps, leaveStage } from '@/store/stageActions';
+import { enterSimulation, enterSteps, leaveStage, openPlan } from '@/store/stageActions';
 import { useKaplaStore, type ViewMode, type ViewPreset } from '@/store/useKaplaStore';
 import { IconButton, Segmented } from './controls';
 
@@ -144,6 +145,15 @@ export function TopBar() {
         onClick={stage === 'sim' ? leaveStage : enterSimulation}
       >
         <Weight size={15} aria-hidden /> Stabilität testen
+      </button>
+      <button
+        type="button"
+        disabled={planks.length === 0}
+        title="Anleitung zum Nachbauen als PDF"
+        className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold whitespace-nowrap text-accent-ink disabled:opacity-35"
+        onClick={openPlan}
+      >
+        <FileText size={15} aria-hidden /> Bauplan (PDF)
       </button>
       <Divider />
       <IconButton
