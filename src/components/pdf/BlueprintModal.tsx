@@ -56,10 +56,13 @@ export function BlueprintModal() {
   const pictures = useMemo(() => planPictures(planks).length, [planks]);
   const wobbling = stepCheck?.planks === planks ? stepCheck.wobbling : null;
   const total = lastStep(planks);
-  const key = JSON.stringify([projectName, plan]);
+  const key = JSON.stringify([projectName, plan, planks]);
   const stale = result !== null && result.key !== key;
 
   const replan = (max: number) => {
+    // Ein laufender Export gehört noch zur alten Einteilung und darf danach nicht als aktuell gelten.
+    running.current++;
+    setProgress(null);
     set({ maxPerStep: max });
     useKaplaStore.getState().putPlanks(planSteps(useKaplaStore.getState().planks, max));
     setResult(null);
@@ -86,7 +89,7 @@ export function BlueprintModal() {
           return alive();
         },
       );
-      if (blob && alive()) setResult({ url: URL.createObjectURL(blob), size: blob.size, key });
+      if (blob && alive() && useKaplaStore.getState().planks === planks) setResult({ url: URL.createObjectURL(blob), size: blob.size, key });
     } catch (error) {
       console.error(error);
       notify('Der Bauplan ließ sich nicht erstellen');

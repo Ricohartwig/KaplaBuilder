@@ -18,6 +18,11 @@ describe('planPictures', () => {
     ]);
   });
 
+  it('behält die Drehrichtung einer gegenläufigen Säule', () => {
+    const pictures = planPictures(planned(twistColumn(8, -6)));
+    expect(pictures[1]!.repeat).toEqual({ times: 7, turn: -6 });
+  });
+
   it('erkennt auch abwechselnd gekreuzte Lagen', () => {
     const pictures = planPictures(planned(crossTower(10)));
     expect(pictures[1]!.repeat).toEqual({ times: 9, turn: 90 });

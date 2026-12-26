@@ -178,7 +178,7 @@ class Sheetwriter {
     if (step.repeat) {
       const { times, turn } = step.repeat;
       const degrees = String(Math.abs(turn)).replace('.', ',');
-      const how = turn === 0 ? 'genauso' : `jedes Mal ${degrees}° weiter`;
+      const how = turn === 0 ? 'genauso' : `jedes Mal ${degrees}° ${turn > 0 ? 'weiter' : 'zurück'}`;
       this.text(`${times}× wiederholen, ${how}`, start, y + (kids ? 9 : 5), kids ? 18 : 10, { bold: true });
     }
     const wobbly = [...this.options.hold].some((s) => s >= step.from && s <= step.to);
