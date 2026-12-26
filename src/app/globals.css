@@ -118,20 +118,16 @@ body:has(.start-page) {
   height: auto;
   min-height: 100%;
   overflow: auto;
+  background: #1c1815;
+  color: #f5ebde;
 }
 
 .start-page {
   background:
-    radial-gradient(ellipse 80% 55% at 50% 18%, rgb(255 236 200 / 0.72), transparent 62%),
-    radial-gradient(ellipse 70% 50% at 80% 90%, rgb(176 84 28 / 0.16), transparent 60%),
-    var(--stage);
-}
-
-[data-theme='dark'] .start-page {
-  background:
     radial-gradient(ellipse 80% 55% at 50% 12%, rgb(233 138 72 / 0.22), transparent 58%),
     radial-gradient(ellipse 60% 45% at 15% 85%, rgb(90 58 28 / 0.45), transparent 62%),
-    var(--stage);
+    #1c1815;
+  color: #f5ebde;
 }
 
 .start-glow {
@@ -192,47 +188,6 @@ body:has(.start-page) {
 
 .start-card {
   animation: rise 0.45s ease-out;
-}
-
-.start-hero {
-  min-height: min(78vh, 700px);
-  padding: 20px 0 8px;
-  justify-content: flex-end;
-  padding-right: 3vw;
-}
-
-@media (min-width: 900px) {
-  .start-hero .start-card {
-    margin-right: 2vw;
-  }
-}
-
-.start-title {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.start-title canvas {
-  display: block;
-  width: 100% !important;
-  height: 100% !important;
-}
-
-@media (max-width: 640px) {
-  .start-hero {
-    min-height: 720px;
-    align-items: flex-end;
-    justify-content: center;
-    padding: 12px 0 16px;
-  }
 }
 
 @keyframes start-float {

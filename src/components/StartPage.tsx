@@ -1,15 +1,11 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { hasSavedBuild, writeTemplateProject } from '@/lib/savedProject';
 import { TEMPLATE_GROUPS, getTemplate, templatesInGroup, type Template } from '@/lib/templates';
-import { STORAGE_KEY } from '@/store/useKaplaStore';
 import { TemplatePreview } from './TemplatePreview';
-
-const TitleScene = dynamic(() => import('./TitleScene').then((m) => m.TitleScene), { ssr: false });
 
 const WOOD = ['#e8c89a', '#d7ae78', '#c99662', '#efd3a6', '#e2c396'] as const;
 const PAINT = ['#c8453b', '#3b74b4', '#edb93b'] as const;
@@ -37,23 +33,13 @@ const MOTES = Array.from({ length: 22 }, (_, i) => ({
   size: 2 + (i % 3),
 }));
 
-function savedTheme(): 'light' | 'dark' {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const theme = raw ? (JSON.parse(raw) as { state?: { theme?: string } }).state?.theme : undefined;
-    return theme === 'dark' ? 'dark' : 'light';
-  } catch {
-    return 'light';
-  }
-}
-
 export function StartPage() {
   const router = useRouter();
   const [pending, setPending] = useState<Template | null>(null);
   const groups = useMemo(() => TEMPLATE_GROUPS.map((group) => ({ ...group, items: templatesInGroup(group.group) })), []);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = savedTheme();
+    document.documentElement.dataset.theme = 'dark';
   }, []);
 
   const openTemplate = (template: Template) => {
@@ -69,7 +55,7 @@ export function StartPage() {
   };
 
   return (
-    <main className="start-page relative min-h-dvh overflow-x-hidden overflow-y-auto px-4 py-8 text-center sm:px-6">
+    <main data-theme="dark" className="start-page relative min-h-dvh overflow-x-hidden overflow-y-auto px-4 py-8 text-center sm:px-6">
       <div className="start-glow" aria-hidden />
       <div className="start-stones" aria-hidden>
         {STONES.map((stone, i) => (
@@ -111,9 +97,7 @@ export function StartPage() {
       </div>
 
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center gap-8">
-        <div className="start-hero relative flex w-full items-center justify-center">
-          <TitleScene onOpen={() => choose('kleiner-turm')} />
-        <div className="start-card glass relative z-10 flex w-full max-w-md flex-col items-center gap-5 rounded-3xl px-8 py-10">
+        <div className="start-card glass flex w-full max-w-md flex-col items-center gap-5 rounded-3xl px-8 py-10">
           {/* eslint-disable-next-line @next/next/no-img-element -- statisches SVG, Bildoptimierung bringt nichts */}
           <img src="/icon.svg" alt="" width={64} height={64} />
           <div>
@@ -127,7 +111,6 @@ export function StartPage() {
           >
             Bauwerk starten
           </Link>
-        </div>
         </div>
 
         <section className="w-full text-left" aria-labelledby="vorlagen-titel">

@@ -5,5 +5,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
   const query = await searchParams;
   // Messungen und die Testszene öffnen den Bauplatz direkt.
   if (query.debug !== undefined || query.testszene !== undefined) return <Editor />;
-  return <StartPage />;
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: "document.documentElement.dataset.theme='dark'" }} />
+      <StartPage />
+    </>
+  );
 }
