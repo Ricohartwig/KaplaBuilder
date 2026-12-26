@@ -45,6 +45,16 @@ async function start(): Promise<Stage> {
     await loadProject();
   }
   if (!supportsWebGL()) return { state: 'unsupported' };
+  // Die Seite kann ohne Neuladen zurückkommen. Dann darf keine alte Schritt- oder Explosionsansicht bleiben.
+  useKaplaStore.setState({
+    stage: 'edit',
+    shownStep: 1,
+    explosion: 0,
+    spread: 0,
+    selection: [],
+    carry: null,
+    planOpen: false,
+  });
   // Fertige Bauwerke, auch die Vorlagen, sollen ganz ins Bild passen.
   if (useKaplaStore.getState().planks.length > 0) useKaplaStore.getState().view('iso');
   return { state: 'ready', debug: params.has('debug') };

@@ -38,16 +38,28 @@ function face(corners: Vec3[], idx: number[], fill: string, depth: number, scale
   };
 }
 
+/**
+ * Ecken aus `boxCorners`: Index = sx, sy, sz mit -1 vor +1, also
+ * 0:--- 1:--+ 2:-+- 3:-++ 4:+-- 5:+-+ 6:++- 7:+++.
+ */
+const SIDES: { axis: 0 | 1 | 2; sign: 1 | -1; idx: number[] }[] = [
+  { axis: 0, sign: 1, idx: [4, 5, 7, 6] },
+  { axis: 0, sign: -1, idx: [0, 1, 3, 2] },
+  { axis: 1, sign: 1, idx: [2, 3, 7, 6] },
+  { axis: 1, sign: -1, idx: [0, 1, 5, 4] },
+  { axis: 2, sign: 1, idx: [1, 3, 7, 5] },
+  { axis: 2, sign: -1, idx: [0, 2, 6, 4] },
+];
+
+function sideNormal(box: Box, axis: 0 | 1 | 2, sign: 1 | -1): Vec3 {
+  const n = box.ax[axis];
+  return [n[0] * sign, n[1] * sign, n[2] * sign];
+}
+
 /** Sichtbare Flächen eines Steins für eine schräge Draufsicht. */
 function facesOf(box: Box, color: string, scale: number, cx: number, cy: number): PreviewFace[] {
   const corners = boxCorners(box);
-  const faces: { idx: number[]; normal: Vec3 }[] = [
-    { idx: [1, 3, 7, 5], normal: box.ax[1] },
-    { idx: [4, 5, 7, 6], normal: box.ax[2] },
-    { idx: [2, 3, 7, 6], normal: box.ax[0] },
-    { idx: [0, 1, 5, 4], normal: [-box.ax[2][0], -box.ax[2][1], -box.ax[2][2]] },
-    { idx: [0, 1, 3, 2], normal: [-box.ax[0][0], -box.ax[0][1], -box.ax[0][2]] },
-  ];
+  const faces = SIDES.map((side) => ({ idx: side.idx, normal: sideNormal(box, side.axis, side.sign) }));
   return faces.flatMap(({ idx, normal }) => {
     const view = normal[0] - normal[2] + normal[1] * 0.85;
     if (view <= 0.05) return [];
