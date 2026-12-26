@@ -11,6 +11,20 @@ export function nudgeMusicVolume(current: number, direction: 1 | -1): number {
   return clampMusicVolume(clampMusicVolume(current) + direction * MUSIC_VOLUME_STEP);
 }
 
+/** Erkennt Plus und Minus am Zeichen, nicht am Tastencode. Auf Deutsch liegt `?` auf der Taste `Minus`. */
+export function musicVolumeDirection(event: {
+  key: string;
+  code: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+}): 1 | -1 | 0 {
+  if (event.ctrlKey || event.metaKey || event.altKey) return 0;
+  if (event.key === '+' || event.key === '=' || event.code === 'NumpadAdd') return 1;
+  if (event.key === '-' || event.key === '_' || event.code === 'NumpadSubtract') return -1;
+  return 0;
+}
+
 const midi = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
 /** Ruhige Acht-Takt-Schleife in G-Dur, Pentatonik, Tempo 68. 0 ist eine Pause. */
