@@ -62,7 +62,7 @@ export function TopBar() {
   const ThemeIcon: LucideIcon = theme === 'dark' ? Sun : Moon;
 
   return (
-    <header className="glass absolute inset-x-0 top-0 z-20 flex h-13 items-center gap-1 overflow-x-auto border-x-0 border-t-0 px-3">
+    <header className="glass absolute inset-x-0 top-0 z-20 flex h-13 items-center gap-1 overflow-x-auto border-x-0 border-t-0 px-3 max-[700px]:pr-0">
       <Link href="/" aria-label="Zur Startseite" className="flex shrink-0 items-center gap-2 pr-1" title="Zur Startseite">
         {/* eslint-disable-next-line @next/next/no-img-element -- statisches SVG, Bildoptimierung bringt nichts */}
         <img src="/icon.svg" alt="" width={26} height={26} />
@@ -117,7 +117,7 @@ export function TopBar() {
         />
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 px-2 text-xs" aria-live="off">
+      <div className="flex shrink-0 items-center gap-2 px-2 text-xs max-[700px]:hidden" aria-live="off">
         <Grid2x2 size={15} className="text-accent" aria-hidden />
         <span className="font-bold" data-testid="stein-zaehler">
           {planks.length.toLocaleString('de-DE')} {planks.length === 1 ? 'Stein' : 'Steine'}
@@ -161,26 +161,28 @@ export function TopBar() {
       >
         <FileText size={15} aria-hidden /> <span className="max-[1320px]:hidden">Bauplan (PDF)</span>
       </button>
-      <Divider />
-      <IconButton
-        icon={Trees}
-        label={backdrop === 'world' ? 'Normaler Hintergrund' : '3D-Welt'}
-        active={backdrop === 'world'}
-        disabled={stage !== 'edit'}
-        onClick={() => set({ backdrop: backdrop === 'world' ? 'studio' : 'world' })}
-      />
-      <IconButton
-        icon={ThemeIcon}
-        label={theme === 'dark' ? 'Helles Studio' : 'Dunkles Studio'}
-        onClick={() => set({ theme: theme === 'dark' ? 'light' : 'dark' })}
-      />
-      <IconButton icon={CircleHelp} label="Tastenkürzel" shortcut="?" onClick={() => set({ helpOpen: true })} />
-      <IconButton
-        icon={PanelRight}
-        label={panelOpen ? 'Seitenleiste schließen' : 'Seitenleiste öffnen'}
-        active={panelOpen}
-        onClick={() => set({ panelOpen: !panelOpen })}
-      />
+      <div className="sticky right-0 z-10 ml-auto flex shrink-0 items-center gap-1 bg-(--panel) py-1 pr-3 pl-1 -mr-3">
+        <Divider />
+        <IconButton
+          icon={Trees}
+          label={backdrop === 'world' ? 'Normaler Hintergrund' : '3D-Welt'}
+          active={backdrop === 'world'}
+          disabled={stage !== 'edit'}
+          onClick={() => set({ backdrop: backdrop === 'world' ? 'studio' : 'world' })}
+        />
+        <IconButton
+          icon={ThemeIcon}
+          label={theme === 'dark' ? 'Helles Studio' : 'Dunkles Studio'}
+          onClick={() => set({ theme: theme === 'dark' ? 'light' : 'dark' })}
+        />
+        <IconButton icon={CircleHelp} label="Tastenkürzel" shortcut="?" onClick={() => set({ helpOpen: true })} />
+        <IconButton
+          icon={PanelRight}
+          label={panelOpen ? 'Seitenleiste schließen' : 'Seitenleiste öffnen'}
+          active={panelOpen}
+          onClick={() => set({ panelOpen: !panelOpen })}
+        />
+      </div>
     </header>
   );
 }
