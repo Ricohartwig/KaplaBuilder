@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { downloadBuild, parseBuildFile, type BuildFile } from '@/lib/buildFile';
 import { withLayers } from '@/lib/layers';
@@ -29,6 +29,21 @@ export function BuildFileActions() {
     store.view('iso');
     setPending(null);
   };
+
+  useEffect(() => {
+    useKaplaStore.getState().set({ fileDialogOpen: pending !== null });
+    if (!pending) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setPending(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      useKaplaStore.getState().set({ fileDialogOpen: false });
+    };
+  }, [pending]);
 
   const loadFile = async (file: File | undefined) => {
     if (!file) return;
@@ -74,7 +89,14 @@ export function BuildFileActions() {
       {pending &&
         createPortal(
           <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgb(30_18_8_/_0.45)] p-4 sm:items-center" role="presentation">
-            <div role="dialog" aria-modal="true" aria-labelledby="datei-ersetzen-titel" className="glass w-full max-w-md rounded-3xl px-6 py-6 text-left">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="datei-ersetzen-titel"
+              tabIndex={-1}
+              ref={(node) => node?.focus()}
+              className="glass w-full max-w-md rounded-3xl px-6 py-6 text-left"
+            >
               <h2 id="datei-ersetzen-titel" className="text-lg font-bold">
                 Bauwerk ersetzen?
               </h2>
