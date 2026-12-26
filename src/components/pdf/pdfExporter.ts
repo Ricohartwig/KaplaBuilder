@@ -301,7 +301,7 @@ class Sheetwriter {
       const spots = list.map((p) => picture.locate(p.position));
       const left = spots.reduce((a, b) => (b[0] < a[0] ? b : a));
       const y = area.y + left[1] * area.h;
-      if (Math.abs(last - y) < 4.5) continue;
+      if (y > last - 4.5) continue;
       last = y;
       this.doc.setDrawColor('#b9a88f').setLineWidth(0.15).line(MARGIN + 8, y, area.x + left[0] * area.w, y);
       this.text(`${layer}`, MARGIN + 6, y + 1.2, 9, { bold: true, align: 'right', color: ACCENT });
@@ -318,7 +318,7 @@ class Sheetwriter {
       this.text(`${count}×`, x + 36, 234, 14, { bold: true, color: ACCENT });
     });
     const tilted = planks.filter(isTilted).length;
-    this.text(`Jeder Stein misst 11,7 × 2,34 × 0,78 cm.${tilted > 0 ? ` ${tilted} Steine stehen schräg, ihr Winkel steht beim Schritt.` : ''}`, MARGIN, 252, 10, { color: MUTED });
+    this.text(`Jeder Stein misst 11,7 × 2,34 × 0,78 cm.${tilted > 0 ? ` ${tilted === 1 ? 'Ein Stein steht' : `${tilted} Steine stehen`} schräg, der Winkel steht beim Schritt.` : ''}`, MARGIN, 252, 10, { color: MUTED });
     this.text('In den Bildern sind neue Steine kräftig gezeichnet, schon gebaute blass.', MARGIN, 258, 10, { color: MUTED });
   }
 
