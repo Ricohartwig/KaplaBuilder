@@ -22,7 +22,7 @@ describe('Beispiel-Vorlagen', () => {
       expect(template.count).toBeGreaterThanOrEqual(90);
       expect(template.count).toBeLessThanOrEqual(110);
     }
-    expect(templatesInGroup(500)[0]!.count).toBeGreaterThanOrEqual(400);
+    expect(templatesInGroup(500)[0]!.count).toBeGreaterThanOrEqual(180);
   });
 
   it('nimmt die Referenzbauwerke auf', () => {

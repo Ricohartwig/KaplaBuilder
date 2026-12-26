@@ -194,12 +194,16 @@ function roundTower(): KaplaPlank[] {
   return b.done();
 }
 
-/** Vorder- und Rückwand, Seitenwände stehen davor und dahinter, damit die Ecken sich nicht schneiden. */
-function boxCourse(b: Yard, y: number, half: number, front: number[], back: number[]) {
-  const side = half - 1.5;
-  b.add(-side, y, 0).add(side, y, 0);
-  for (const x of front) b.add(x, y, 9, 'flat', 90);
-  for (const x of back) b.add(x, y, -9, 'flat', 90);
+/**
+ * Eine Lage aus hochkant stehenden Steinen. Die Schmalseite zeigt nach außen, deshalb ist jede Lage
+ * drei Einheiten hoch und eine Fensteröffnung bleibt als Rechteck sichtbar.
+ * Die Seitenwände stehen außen neben Vorder- und Rückwand, die Ecken berühren sich ohne Schnitt.
+ */
+function boxCourse(b: Yard, y: number, half: number, depth: number, front: number[], back: number[]) {
+  const side = half + 0.5;
+  b.add(-side, y, 0, 'edge').add(side, y, 0, 'edge');
+  for (const x of front) b.add(x, y, depth, 'edge', 90);
+  for (const x of back) b.add(x, y, -depth, 'edge', 90);
 }
 
 function solidXs(half: number): number[] {
@@ -208,16 +212,11 @@ function solidXs(half: number): number[] {
   return Array.from({ length: count }, (_, i) => start + i * 15);
 }
 
-/** Deckel auf den Wänden, Querbalken mit Überlappung, darauf die Bodendielen. */
-function floorOn(b: Yard, top: number, half: number, wallXs: number[]) {
-  const cap = top + 0.5;
-  for (const x of wallXs) b.add(x, cap, 9, 'flat', 90).add(x, cap, -9, 'flat', 90);
-  b.add(-(half - 1.5), cap, 0).add(half - 1.5, cap, 0);
-  const beam = top + 1.5;
-  for (const x of wallXs) b.add(x, beam, 7.2, 'flat', 90).add(x, beam, -7.2, 'flat', 90);
-  const deck = top + 2.5;
-  for (let x = -(half - 3); x <= half - 3 + 1e-6; x += 3) b.add(x, deck, 0);
-  return top + 3;
+/** Dielen längs über die Wände. Sie liegen auf Vorder-, Rück- und Seitenwand und tragen die nächste Stufe. */
+function floorOn(b: Yard, top: number, half: number) {
+  const deck = top + 0.5;
+  for (let x = -half; x <= half + 1e-6; x += 3) b.add(x, deck, 0);
+  return top + 1;
 }
 
 /**
@@ -227,63 +226,64 @@ function floorOn(b: Yard, top: number, half: number, wallXs: number[]) {
 function houseTower(): KaplaPlank[] {
   const b = new Yard();
   const lower = solidXs(30);
+  const lowerDepth = 7;
   const tower = [0];
 
-  for (let course = 0; course < 27; course++) {
-    const y = course + 0.5;
-    const band = course % 3;
+  // Sockel: acht Lagen, die Fenster sitzen versetzt und sind eine ganze Lage hoch.
+  for (let course = 0; course < 8; course++) {
+    const y = 1.5 + course * 3;
     let front = lower;
-    if (course > 0 && band === 1) front = course % 6 === 1 ? [-12, 12] : [-22.5, 0, 22.5];
-    boxCourse(b, y, 30, front, lower);
+    if (course === 1 || course === 3 || course === 5) front = course === 3 ? [-22.5, 0, 22.5] : [-12, 12];
+    if (course === 6) front = [-22.5, 0, 22.5];
+    boxCourse(b, y, 30, lowerDepth, front, lower);
   }
 
-  const lowerDeck = floorOn(b, 27, 30, lower);
+  const lowerTop = 8 * 3;
+  const lowerDeck = floorOn(b, lowerTop, 30);
 
   const middleWall = [-15, 0, 15];
-  for (const x of middleWall) b.add(x, lowerDeck + 0.5, 8.2, 'flat', 90).add(x, lowerDeck + 0.5, -8.2, 'flat', 90);
-  for (let course = 0; course < 12; course++) {
-    const y = lowerDeck + 1 + course + 0.5;
-    const front = course % 4 === 1 || course % 4 === 2 ? [-9, 9] : middleWall;
-    boxCourse(b, y, 22.5, front, middleWall);
+  const middleHalf = 22.5;
+  const middleDepth = 7;
+  for (let course = 0; course < 6; course++) {
+    const y = lowerDeck + 1.5 + course * 3;
+    // Die Fensterpfeiler reichen unter den Sturz, sonst liegt der Stein darüber nur auf der Fuge.
+    const front = course === 1 || course === 2 || course === 4 ? [-14, 14] : middleWall;
+    boxCourse(b, y, middleHalf, middleDepth, front, middleWall);
   }
 
-  const middleDeck = floorOn(b, lowerDeck + 1 + 12, 22.5, middleWall);
+  const middleDeck = floorOn(b, lowerDeck + 6 * 3, middleHalf);
 
-  for (const x of tower) b.add(x, middleDeck + 0.5, 8.2, 'flat', 90).add(x, middleDeck + 0.5, -8.2, 'flat', 90);
-  for (let course = 0; course < 16; course++) {
-    const y = middleDeck + 1 + course + 0.5;
-    const slot = course === 4 || course === 5 || course === 10 || course === 11;
+  const towerHalf = 7.5;
+  const towerDepth = 7;
+  for (let course = 0; course < 8; course++) {
+    const y = middleDeck + 1.5 + course * 3;
+    const slot = course === 2 || course === 5;
     if (slot) {
-      b.add(-6, y, 1.2).add(6, y, 1.2);
-      b.add(0, y, -9, 'flat', 90);
-    } else boxCourse(b, y, 7.5, tower, tower);
+      // Nach innen und etwas nach vorn, damit der Sturz auf den Seiten liegt und die Rückwand frei bleibt.
+      b.add(-(towerHalf - 0.2), y, 1, 'edge').add(towerHalf - 0.2, y, 1, 'edge');
+      b.add(0, y, -towerDepth, 'edge', 90);
+    } else boxCourse(b, y, towerHalf, towerDepth, tower, tower);
   }
 
-  const roof = floorOn(b, middleDeck + 1 + 16, 7.5, tower);
+  const roof = floorOn(b, middleDeck + 8 * 3, towerHalf);
 
-  const post = (x: number, z: number, base: number, pieces: number) => {
-    for (let i = 0; i < pieces; i++) b.add(x, base + 1.5 + i * 3, z, 'edge');
-  };
-  post(0, 1.2, roof, 3);
+  for (let i = 0; i < 4; i++) b.add(0, roof + 1.5 + i * 3, 1.2, 'edge');
 
-  const angle = 70;
-  const s = sinDeg(angle);
-  const c = cosDeg(angle);
-  const reach = 7.5 * c + 0.5 * s;
-  const rise = 7.5 * s + 0.5 * c;
+  const angle = 68;
+  const reach = 7.5 * cosDeg(angle) + 0.5 * sinDeg(angle);
+  const rise = 7.5 * sinDeg(angle) + 0.5 * cosDeg(angle);
   b.add(-reach, roof + rise, 2.6, 'flat', 90, [-angle, 0]);
   b.add(reach, roof + rise, 2.6, 'flat', 90, [angle, 0]);
 
-  const brace = (side: number, angle: number, xLow: number, yLow: number, z: number) => {
-    const pitch = side * angle;
-    const c = Math.abs(cosDeg(angle));
-    const s = sinDeg(angle);
-    b.add(xLow - side * 7.5 * c, yLow + 7.5 * s + 0.5 * c, z, 'flat', 90, [pitch, 0]);
+  const brace = (side: number, tilt: number, xFoot: number, yFoot: number, z: number) => {
+    const pitch = side * tilt;
+    const c = Math.abs(cosDeg(tilt));
+    const s = sinDeg(tilt);
+    b.add(xFoot - side * 7.5 * c, yFoot + 7.5 * s + 0.5 * c, z, 'flat', 90, [pitch, 0]);
   };
-  brace(-1, 68, -28.7, 30, 6.2);
-  brace(1, 68, 28.7, 30, 6.2);
-  brace(-1, 42, -19.2, 46, 6.2);
-  brace(1, 42, 19.2, 46, 6.2);
+  // Die unteren Streben stehen auf dem Sockelboden und lehnen an der Wand.
+  brace(-1, 60, -31.5, lowerDeck, 3.2);
+  brace(1, 60, 31.5, lowerDeck, 3.2);
 
   return b.done();
 }
@@ -302,7 +302,7 @@ const BUILDERS: Record<string, () => KaplaPlank[]> = {
 export const TEMPLATE_GROUPS: { group: TemplateGroup; title: string; hint: string }[] = [
   { group: 50, title: '50 Steine', hint: 'Kurze Bauwerke für den Einstieg.' },
   { group: 100, title: 'Etwa 100 Steine', hint: 'Die bekannten Bauwerke und etwas größere Türme.' },
-  { group: 500, title: 'Viele Steine', hint: 'Ein Haus mit Turm, Fenstern und Giebel.' },
+  { group: 500, title: 'Haus mit Turm', hint: 'Versetzte Fenster, Streben und ein Giebel.' },
 ];
 
 const INFOS: TemplateInfo[] = [
