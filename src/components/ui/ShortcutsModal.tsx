@@ -47,6 +47,13 @@ const GROUPS: { title: string; rows: [keys: string[], text: string][] }[] = [
     ],
   },
   {
+    title: 'Musik',
+    rows: [
+      [['+'], 'Lauter'],
+      [['−'], 'Leiser'],
+    ],
+  },
+  {
     title: 'Kamera',
     rows: [
       [['Rechtsklick'], 'Drehen'],

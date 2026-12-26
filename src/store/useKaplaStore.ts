@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Vec2 } from '@/lib/geometry';
 import { NATURAL_COLOR, type KaplaPlank, type PlankOrientation, type PlankPose, type Tilt } from '@/lib/kaplaConstants';
+import { clampMusicVolume, DEFAULT_MUSIC_VOLUME } from '@/lib/buildMusic';
 import { withLayers } from '@/lib/layers';
 import { createDebouncedStorage, sanitizePlanks } from '@/lib/persistence';
 import type { SymmetryMode } from '@/lib/symmetry';
@@ -62,6 +63,8 @@ interface SettingsState {
   theme: Theme;
   backdrop: Backdrop;
   floorGrid: FloorGrid;
+  /** 0 stumm bis 1 voll, in Zehntelschritten. */
+  musicVolume: number;
   light: number;
   orthographic: boolean;
   panelOpen: boolean;
@@ -143,6 +146,7 @@ export const useKaplaStore = create<KaplaState>()(
         theme: 'light',
         backdrop: 'studio',
         floorGrid: 'kapla',
+        musicVolume: DEFAULT_MUSIC_VOLUME,
         light: 1,
         orthographic: false,
         panelOpen: true,
@@ -235,6 +239,7 @@ export const useKaplaStore = create<KaplaState>()(
         theme: s.theme,
         backdrop: s.backdrop,
         floorGrid: s.floorGrid,
+        musicVolume: s.musicVolume,
         light: s.light,
         orthographic: s.orthographic,
         panelOpen: s.panelOpen,
@@ -248,6 +253,7 @@ export const useKaplaStore = create<KaplaState>()(
           ...current,
           ...data,
           backdrop: data.backdrop === 'world' ? 'world' : 'studio',
+          musicVolume: clampMusicVolume(data.musicVolume),
           planks: withLayers(sanitizePlanks(data.planks)),
         };
       },

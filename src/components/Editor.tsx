@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { createTestScene } from '@/lib/testScene';
 import { loadProject, STORAGE_KEY, useKaplaStore } from '@/store/useKaplaStore';
 import type { PerformanceReport } from './canvas/PerformanceProbe';
+import { BuildMusic } from './ui/BuildMusic';
 import { HintBar } from './ui/HintBar';
 import { LeftToolbar } from './ui/LeftToolbar';
 import { SimulationBar } from './ui/SimulationBar';
@@ -132,6 +133,7 @@ export function Editor() {
       <div className="absolute inset-0">
         <KaplaScene onReport={stage.debug ? setReport : undefined} />
       </div>
+      <BuildMusic />
       <TopBar />
       {mode === 'edit' && (
         <>

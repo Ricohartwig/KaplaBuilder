@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { nudgeMusicVolume, unlockBuildMusic } from '@/lib/buildMusic';
 import * as actions from '@/store/editorActions';
 import { leaveStage, showStep } from '@/store/stageActions';
 import { useKaplaStore, type ViewPreset } from '@/store/useKaplaStore';
@@ -21,10 +22,28 @@ function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement && TEXT_INPUTS.has(target.type);
 }
 
+function volumeDirection(e: KeyboardEvent): 1 | -1 | 0 {
+  if (e.ctrlKey || e.metaKey || e.altKey) return 0;
+  if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') return 1;
+  if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract' || e.code === 'Minus') return -1;
+  return 0;
+}
+
+function changeVolume(direction: 1 | -1) {
+  const s = useKaplaStore.getState();
+  unlockBuildMusic();
+  s.set({ musicVolume: nudgeMusicVolume(s.musicVolume, direction) });
+}
+
 /** Beim Ansehen der Schritte und in der Simulation wird nicht gebaut. Es gelten nur Ansicht und Blättern. */
 function handleStage(e: KeyboardEvent): boolean {
   const s = useKaplaStore.getState();
   if (e.ctrlKey || e.metaKey) return ['z', 'y', 'd', 'e', 'r', 'q'].includes(e.key.toLowerCase());
+  const volume = volumeDirection(e);
+  if (volume) {
+    changeVolume(volume);
+    return true;
+  }
   const view = NUMPAD_VIEWS[e.code];
   if (view) s.view(view);
   else if (e.code === 'Numpad5') s.set({ orthographic: !s.orthographic });
@@ -63,6 +82,12 @@ function handle(e: KeyboardEvent): boolean {
   }
   if (key === 'e' || key === 'r') {
     actions.rotate(turn);
+    return true;
+  }
+
+  const volume = volumeDirection(e);
+  if (volume) {
+    changeVolume(volume);
     return true;
   }
 

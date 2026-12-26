@@ -27,6 +27,7 @@ import { redo, undo } from '@/store/editorActions';
 import { enterSimulation, enterSteps, leaveStage, openPlan } from '@/store/stageActions';
 import { useKaplaStore, type ViewMode, type ViewPreset } from '@/store/useKaplaStore';
 import { IconButton, Segmented } from './controls';
+import { MusicVolume } from './MusicVolume';
 
 const MODES: { value: ViewMode; label: string; title: string }[] = [
   { value: 'wood', label: 'Holz', title: 'Studio-Holz' },
@@ -163,6 +164,7 @@ export function TopBar() {
       </button>
       <div className="sticky right-0 z-10 ml-auto flex shrink-0 items-center gap-1 bg-(--panel) py-1 pr-3 pl-1 -mr-3">
         <Divider />
+        <MusicVolume />
         <IconButton
           icon={Trees}
           label={backdrop === 'world' ? 'Normaler Hintergrund' : '3D-Welt'}
