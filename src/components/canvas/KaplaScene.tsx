@@ -16,6 +16,7 @@ import { GhostPlank } from './GhostPlank';
 import { PerformanceProbe, type PerformanceReport } from './PerformanceProbe';
 import { PhysicsSimulation } from './PhysicsSimulation';
 import { PlankInstances } from './PlankMesh';
+import { BuildWorld } from './BuildWorld';
 import { StudioFloor, type FloorColors } from './StudioFloor';
 import { StudioLight } from './StudioLight';
 
@@ -138,23 +139,31 @@ function Studio() {
   const planks = useKaplaStore((s) => (s.stage === 'steps' ? presentedPlanks(s) : standingPlanks(s)));
   const light = useKaplaStore((s) => s.light);
   const dark = useKaplaStore((s) => s.theme === 'dark');
-  return <StudioLight planks={planks} intensity={light} dark={dark} />;
+  const world = useKaplaStore((s) => s.backdrop === 'world');
+  return <StudioLight planks={planks} intensity={light} dark={dark} reach={world ? 240 : 30} />;
 }
 
 export default function KaplaScene({ onReport }: { onReport?: (report: PerformanceReport) => void }) {
   const viewMode = useKaplaStore((s) => s.viewMode);
   const theme = useKaplaStore((s) => s.theme);
+  const backdrop = useKaplaStore((s) => s.backdrop);
   const floorGrid = useKaplaStore((s) => s.floorGrid);
   const symmetry = useKaplaStore((s) => s.symmetry);
   const tool = useKaplaStore((s) => s.tool);
   const stage = useKaplaStore((s) => s.stage);
   const carrying = useKaplaStore((s) => s.carry !== null);
+  const world = backdrop === 'world' && viewMode !== 'blueprint' && stage === 'edit';
   const look = SCENE[viewMode === 'blueprint' ? 'blueprint' : theme];
+  const floor = world
+    ? theme === 'dark'
+      ? { line: '#e2d2b4', pool: '#6a543c', poolStrength: 0.35, lineStrength: 0.34 }
+      : { line: '#6d5438', pool: '#c4a574', poolStrength: 0.42, lineStrength: 0.46 }
+    : look.floor;
 
   return (
     <div className="size-full" style={{ cursor: stage !== 'edit' ? 'default' : carrying ? 'grabbing' : CURSORS[tool] }}>
       <Canvas
-        frameloop="demand"
+        frameloop={world ? 'always' : 'demand'}
         shadows="percentage"
         dpr={[1, 2]}
         gl={{ preserveDrawingBuffer: true, antialias: true, toneMapping: NeutralToneMapping }}
@@ -164,10 +173,11 @@ export default function KaplaScene({ onReport }: { onReport?: (report: Performan
         onMouseDown={(e) => e.button === 1 && e.preventDefault()}
         aria-label="3D-Bauplatz"
       >
-        <color attach="background" args={[look.background]} />
+        <color attach="background" args={[world ? (theme === 'dark' ? '#1a2430' : '#b9d4ea') : look.background]} />
         <LineScale />
         <CameraRig />
-        <StudioFloor grid={floorGrid} colors={look.floor} symmetry={symmetry} />
+        {world && <BuildWorld dark={theme === 'dark'} />}
+        <StudioFloor grid={floorGrid} colors={floor} symmetry={symmetry} />
         {viewMode !== 'blueprint' && <Studio />}
         {stage === 'edit' && (
           <>
