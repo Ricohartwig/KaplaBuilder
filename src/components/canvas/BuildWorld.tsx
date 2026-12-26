@@ -99,12 +99,12 @@ function River({ dark }: { dark: boolean }) {
   );
 
   const geometry = useMemo(() => {
-    const segments = 120;
+    const segments = 180;
     const positions: number[] = [];
     const uvs: number[] = [];
     const indices: number[] = [];
     for (let i = 0; i <= segments; i++) {
-      const x = -340 + (680 * i) / segments;
+      const x = -680 + (1360 * i) / segments;
       const z = riverZ(x);
       const width = 9 + Math.sin(i * 0.35) * 1.8;
       positions.push(x, 0.04, z - width, x, 0.04, z + width);
@@ -139,22 +139,22 @@ function River({ dark }: { dark: boolean }) {
 function Mountains({ dark }: { dark: boolean }) {
   const peaks = useMemo(
     () =>
-      Array.from({ length: 22 }, (_, i) => ({
-        x: -280 + i * 26 + hash(i) * 10,
-        z: -168 - hash(i + 9) * 28,
-        h: 72 + hash(i + 3) * 48,
-        w: 32 + hash(i + 6) * 22,
+      Array.from({ length: 34 }, (_, i) => ({
+        x: -520 + i * 31 + hash(i) * 12,
+        z: -248 - hash(i + 9) * 36,
+        h: 78 + hash(i + 3) * 52,
+        w: 34 + hash(i + 6) * 24,
         snow: hash(i + 12) > 0.4,
       })),
     [],
   );
   const far = useMemo(
     () =>
-      Array.from({ length: 14 }, (_, i) => ({
-        x: -260 + i * 40 + hash(i + 20) * 12,
-        z: -230 - hash(i + 4) * 24,
-        h: 90 + hash(i + 8) * 40,
-        w: 40 + hash(i + 11) * 18,
+      Array.from({ length: 22 }, (_, i) => ({
+        x: -500 + i * 48 + hash(i + 20) * 14,
+        z: -340 - hash(i + 4) * 28,
+        h: 96 + hash(i + 8) * 44,
+        w: 42 + hash(i + 11) * 20,
       })),
     [],
   );
@@ -181,8 +181,8 @@ function Mountains({ dark }: { dark: boolean }) {
           )}
         </group>
       ))}
-      <mesh position={[0, 8, -280]} receiveShadow>
-        <planeGeometry args={[900, 48]} />
+      <mesh position={[0, 8, -400]} receiveShadow>
+        <planeGeometry args={[1600, 56]} />
         <meshStandardMaterial color={dark ? '#314056' : '#8eaa86'} roughness={1} side={DoubleSide} />
       </mesh>
     </group>
@@ -190,7 +190,7 @@ function Mountains({ dark }: { dark: boolean }) {
 }
 
 function Trees({ dark }: { dark: boolean }) {
-  const trees = useMemo(() => scatter(64, 4, 60, 168, true), []);
+  const trees = useMemo(() => scatter(120, 4, 60, 340, true), []);
   const trunks = useRef<InstancedMesh>(null);
   const crowns = useRef<InstancedMesh>(null);
   const trunkGeo = useMemo(() => new CylinderGeometry(0.55, 0.85, 5.4, 6), []);
@@ -226,7 +226,7 @@ function Trees({ dark }: { dark: boolean }) {
 }
 
 function Flowers({ dark }: { dark: boolean }) {
-  const flowers = useMemo(() => scatter(90, 18, 56, 150, true), []);
+  const flowers = useMemo(() => scatter(160, 18, 56, 310, true), []);
   const stems = useRef<InstancedMesh>(null);
   const heads = useRef<InstancedMesh>(null);
   const stemGeo = useMemo(() => new CylinderGeometry(0.06, 0.08, 1.1, 4), []);
@@ -265,8 +265,8 @@ function Flowers({ dark }: { dark: boolean }) {
 function Reeds({ dark }: { dark: boolean }) {
   const reeds = useMemo(() => {
     const items: Plant[] = [];
-    for (let i = 0; i < 48; i++) {
-      const x = -220 + hash(40 + i) * 440;
+    for (let i = 0; i < 86; i++) {
+      const x = -500 + hash(40 + i) * 1000;
       const side = hash(70 + i) > 0.5 ? 1 : -1;
       items.push({
         x,
@@ -294,7 +294,7 @@ function Reeds({ dark }: { dark: boolean }) {
 }
 
 function Rocks({ dark }: { dark: boolean }) {
-  const rocks = useMemo(() => scatter(16, 55, 62, 140, true), []);
+  const rocks = useMemo(() => scatter(30, 55, 62, 300, true), []);
   return (
     <group>
       {rocks.map((rock, i) => (
@@ -358,9 +358,9 @@ function Pollen({ dark }: { dark: boolean }) {
   const seeds = useMemo(
     () =>
       Array.from({ length: 140 }, (_, i) => ({
-        x: (hash(200 + i) - 0.5) * 220,
+        x: (hash(200 + i) - 0.5) * 420,
         y: 1.2 + hash(240 + i) * 10,
-        z: (hash(280 + i) - 0.5) * 220,
+        z: (hash(280 + i) - 0.5) * 420,
         drift: 0.15 + hash(320 + i) * 0.35,
         phase: hash(360 + i) * Math.PI * 2,
       })),
@@ -395,56 +395,16 @@ function Pollen({ dark }: { dark: boolean }) {
   );
 }
 
-function Clouds({ dark }: { dark: boolean }) {
-  const group = useRef<Group>(null);
-  const clouds = useMemo(
-    () =>
-      Array.from({ length: 7 }, (_, i) => ({
-        x: -180 + i * 58 + hash(400 + i) * 20,
-        y: 48 + hash(420 + i) * 16,
-        z: -90 - hash(440 + i) * 70,
-        s: 8 + hash(460 + i) * 7,
-      })),
-    [],
-  );
-
-  useFrame(({ clock }) => {
-    if (!group.current) return;
-    group.current.position.x = ((clock.elapsedTime * 1.4) % 80) - 40;
-  });
-
-  return (
-    <group ref={group}>
-      {clouds.map((cloud, i) => (
-        <group key={i} position={[cloud.x, cloud.y, cloud.z]} scale={cloud.s}>
-          <mesh>
-            <sphereGeometry args={[1, 8, 6]} />
-            <meshStandardMaterial color={dark ? '#8ea0b4' : '#f7fbff'} roughness={1} />
-          </mesh>
-          <mesh position={[0.8, -0.1, 0.2]} scale={0.7}>
-            <sphereGeometry args={[1, 8, 6]} />
-            <meshStandardMaterial color={dark ? '#8ea0b4' : '#f7fbff'} roughness={1} />
-          </mesh>
-          <mesh position={[-0.7, -0.15, -0.1]} scale={0.62}>
-            <sphereGeometry args={[1, 8, 6]} />
-            <meshStandardMaterial color={dark ? '#8ea0b4' : '#f7fbff'} roughness={1} />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  );
-}
-
 function Ground({ dark }: { dark: boolean }) {
   const meadow = dark ? '#2a4a30' : '#6f9a4c';
   const earth = dark ? '#5a4634' : '#a78458';
   const bank = dark ? '#4a3b2c' : '#8d6a42';
-  const patches = useMemo(() => scatter(28, 30, 64, 260, false), []);
+  const patches = useMemo(() => scatter(52, 30, 64, 560, false), []);
 
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position-y={-0.08} receiveShadow>
-        <circleGeometry args={[780, 80]} />
+        <circleGeometry args={[1500, 96]} />
         <meshStandardMaterial color={meadow} roughness={0.96} />
       </mesh>
       {patches.map((patch, i) => (
@@ -471,12 +431,12 @@ function KeepAlive() {
   return null;
 }
 
-/** Große feste Landschaft: Wiese, Erde, Fluss, Bäume, Blumen, Berge, Wolken und kleine Tiere. */
+/** Größere feste Landschaft: Wiese, Erde, Fluss, Bäume, Blumen, Berge und kleine Tiere. */
 export function BuildWorld({ dark }: { dark: boolean }) {
   return (
     <group>
       <color attach="background" args={[dark ? '#1a2430' : '#b9d4ea']} />
-      <fog attach="fog" args={[dark ? '#1c2834' : '#c5d8e6', 210, 640]} />
+      <fog attach="fog" args={[dark ? '#1c2834' : '#c5d8e6', 280, 1100]} />
       <hemisphereLight args={[dark ? '#9eb6d4' : '#e7f3ff', dark ? '#24301f' : '#6d8a45', 0.72]} />
       <Ground dark={dark} />
       <River dark={dark} />
@@ -485,7 +445,6 @@ export function BuildWorld({ dark }: { dark: boolean }) {
       <Flowers dark={dark} />
       <Rocks dark={dark} />
       <Mountains dark={dark} />
-      <Clouds dark={dark} />
       {Array.from({ length: 9 }, (_, i) => (
         <Butterfly key={i} seed={i + 1} />
       ))}
