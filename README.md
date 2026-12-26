@@ -43,6 +43,15 @@ Alle Kürzel zeigt `?` in der App. Zeigt man in die Lücke zwischen zwei Pfeiler
 
 Die Physik rechnet mit verringerter Schwerkraft und Dämpfung, damit hohe Türme nicht durch Rechenfehler einstürzen. `tests/physics.test.ts` sichert das an stabilen und wackeligen Bauwerken ab.
 
+## Bauplan als PDF
+
+„Bauplan (PDF)“ öffnet die Einstellungen mit Vorschau. Der Plan enthält Titelblatt, Übersicht aller Ebenen, einen Legebogen der ersten Lage in Originalgröße und die Bauschritte mit abzählbaren Steinen und Draufsicht.
+
+- **Seiten:** „Kinder“ zeigt einen großen Schritt je Seite, sonst zwei oder vier.
+- **Legebogen:** mit 100 % drucken. Die Kontrolllinie muss genau 10 cm lang sein.
+- **Festhalten:** Vor dem Erstellen wird jeder Zwischenstand geprüft. Wackelige Schritte tragen den Hinweis „Gut festhalten!“.
+- **Steinvorrat:** Wer seine Steine einträgt, sieht vor dem Druck, was fehlt.
+
 ## Aufbau
 
 - `src/lib`: Maße, Geometrie, Einrasten, Symmetrie, Ebenen und Speichern, ohne React. `src/lib/three` enthält Materialien und das Instancing.

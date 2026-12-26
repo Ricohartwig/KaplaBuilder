@@ -187,7 +187,7 @@ export function BlueprintModal() {
             {result && progress === null && (
               <a
                 href={result.url}
-                download={`${projectName.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'Bauplan'}.pdf`}
+                download={`${projectName.replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim() || 'Bauplan'}.pdf`}
                 className={`flex h-10 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold ${stale ? 'bg-raised' : 'bg-accent text-accent-ink'}`}
               >
                 <Download size={16} aria-hidden /> PDF speichern ({(result.size / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB)

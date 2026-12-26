@@ -109,6 +109,12 @@ class Sheetwriter {
     const fresh = step.repeat ? step.fresh.filter((p) => p.step === step.from) : step.fresh;
     const boxes = fresh.map(cachedBox);
     const bounds = boundsOf(boxes)!;
+    // Einzelne Steine nicht bildfüllend zeichnen, sonst fehlt der Bezug zur Umgebung.
+    for (const axis of [0, 2] as const) {
+      const spare = Math.max(0, 26 - (bounds.max[axis] - bounds.min[axis])) / 2;
+      bounds.min[axis] -= spare;
+      bounds.max[axis] += spare;
+    }
     const bottoms = new Set(boxes.map((b) => Math.round(b.min[1] * 100)));
     const below = step.earlier.filter((p) => bottoms.has(Math.round(cachedBox(p).max[1] * 100)));
     const pad = 2;
@@ -151,11 +157,10 @@ class Sheetwriter {
     // Blick quer zur Neigung, damit der Winkel unverzerrt erscheint.
     const theta = flat < 0.01 ? Math.PI / 4 : Math.atan2(long[2], -long[0]);
     const view: View = { theta, phi: Math.PI / 2 };
-    const lowest = Math.min(...tilted.map((p) => cachedBox(p).min[1])) - 4;
-    const around = step.earlier.filter((p) => cachedBox(p).max[1] > lowest);
-    this.image(this.renderer.picture(step.earlier, step.fresh, w, h, { view, focus: [...tilted, ...around.slice(-12)] }), x, y, w, h);
+    const caption = 6;
+    this.image(this.renderer.picture(step.earlier, step.fresh, w, h - caption, { view, focus: this.nearby(step) }), x, y, w, h - caption);
     const angles = [...new Set(tilted.map(slopeOf))].sort((a, b) => a - b);
-    this.text(`${angles.map((a) => `${a}°`).join(', ')} zum Boden`, x + w / 2, y + h - 1.5, 8, { align: 'center', bold: true, color: ACCENT });
+    this.text(`${angles.map((a) => `${a}°`).join(', ')} zum Boden`, x + w / 2, y + h - 2, 8, { align: 'center', bold: true, color: ACCENT });
     this.doc.setDrawColor(LINE).setLineWidth(0.2).rect(x, y, w, h);
   }
 
@@ -167,7 +172,7 @@ class Sheetwriter {
     const height = boundsOf(step.fresh.map(cachedBox))!.max[1];
     this.text(label, x, y + big * PT * 0.8, big, { bold: true, color: ACCENT });
     const start = x + this.textWidth(label, big, true) + 4;
-    if (!kids) this.text(`${formatCm(height)} cm hoch`, x + w, y + 5, 8, { align: 'right', color: MUTED });
+    if (!kids && !step.repeat) this.text(`${formatCm(height)} cm hoch`, x + w, y + 5, 8, { align: 'right', color: MUTED });
 
     let top = y + (kids ? 15 : 9);
     if (step.repeat) {
@@ -190,7 +195,7 @@ class Sheetwriter {
     if (tilted) extras.push((...r) => this.sideView(step, ...r));
     if (second) {
       extras.push((ex, ey, ew, eh) => {
-        this.image(this.renderer.picture(step.earlier, step.fresh, ew, eh, { view: second, focus: this.window(step) }), ex, ey, ew, eh);
+        this.image(this.renderer.picture(step.earlier, step.fresh, ew, eh, { view: second, focus: this.nearby(step) }), ex, ey, ew, eh);
         this.text(kids ? 'Von hinten' : 'Andere Seite', ex + 1.5, ey + 4, 7, { color: MUTED });
         this.doc.setDrawColor(LINE).setLineWidth(0.2).rect(ex, ey, ew, eh);
       });
@@ -211,6 +216,17 @@ class Sheetwriter {
       const offset = (w - each * shown.length - 3 * (shown.length - 1)) / 2;
       shown.forEach((draw, i) => draw(x + offset + i * (each + 3), top + main + 3, each, strip));
     }
+  }
+
+  /** Neue Steine und was direkt um sie herum steht, für die kleinen Nebenbilder */
+  private nearby(step: PlanStep): KaplaPlank[] {
+    const { min, max } = boundsOf(step.fresh.map(cachedBox))!;
+    const around = step.earlier.filter((p) => {
+      const b = cachedBox(p);
+      const near = ([0, 2] as const).every((k) => b.max[k] < max[k] + 8 && b.min[k] > min[k] - 8);
+      return near && b.max[1] > min[1] - 6;
+    });
+    return [...step.fresh, ...around];
   }
 
   /** Bei hohen Bauwerken nur der obere Teil, damit neue Steine groß genug bleiben. */
