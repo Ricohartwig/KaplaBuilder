@@ -67,7 +67,7 @@ function fitDistance(bounds: Bounds, theta: number, phi: number, aspect: number,
     const along = Math.abs(corner.dot(up)) / (HALF_TAN * FILL_Y);
     distance = Math.max(distance, Math.max(across, along) + (orthographic ? 0 : corner.dot(back)));
   }
-  return Math.min(720, distance);
+  return Math.min(980, distance);
 }
 
 export function CameraRig() {
@@ -119,10 +119,10 @@ export function CameraRig() {
     if (framedWorld.current) return;
     framedWorld.current = true;
     view.current = {
-      target: new Vector3(0, 6, -18),
+      target: new Vector3(0, 7, -16),
       theta: ISO.theta,
-      phi: 1.22,
-      distance: 158,
+      phi: 1.39,
+      distance: 214,
     };
     apply();
   }, [world, apply]);
@@ -199,14 +199,14 @@ export function CameraRig() {
         makeDefault={!orthographic}
         fov={FOV}
         near={1}
-        far={2500}
+        far={22000}
         onUpdate={(c) => c.layers.enable(HELPER_LAYER)}
       />
       <OrthographicCamera
         ref={ortho}
         makeDefault={orthographic}
         near={1}
-        far={2500}
+        far={22000}
         onUpdate={(c) => c.layers.enable(HELPER_LAYER)}
       />
       <OrbitControls
@@ -216,7 +216,7 @@ export function CameraRig() {
         dampingFactor={0.12}
         rotateSpeed={0.85}
         minDistance={12}
-        maxDistance={980}
+        maxDistance={1180}
         minZoom={0.8}
         maxZoom={90}
         minPolarAngle={TOP_PHI}

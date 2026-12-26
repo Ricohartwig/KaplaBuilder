@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit „Bauwerk starten“ auf den eigenen Bauplatz. Im Baumodus schaltet ein Knopf rechts oben zwischen dem normalen Hintergrund und einer noch größeren 3D-Welt mit Wiese, Erde, Fluss, Bäumen, Blumen, Schmetterlingen und fest stehenden Bergen um. Darunter liegen zwölf Beispiel-Vorlagen in drei Größen: 50, etwa 100 und 500 Steine. Ein Klick öffnet das Bauwerk im Editor. Liegt schon ein eigener Entwurf vor, fragt die Startseite vorher nach. Der Entwurf wird automatisch im Browser gespeichert.
+Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit „Bauwerk starten“ auf den eigenen Bauplatz. Im Baumodus schaltet ein Knopf rechts oben zwischen dem normalen Hintergrund und einer 3D-Welt im Comic-Stil um: eine weite Wiese in einem Tal, ringsherum ferne Berge, dazu Erde, ein fließender Fluss, Bäume, Blumen und Schmetterlinge. Darunter liegen zwölf Beispiel-Vorlagen in drei Größen: 50, etwa 100 und 500 Steine. Ein Klick öffnet das Bauwerk im Editor. Liegt schon ein eigener Entwurf vor, fragt die Startseite vorher nach. Der Entwurf wird automatisch im Browser gespeichert.
 
 | Befehl | Zweck |
 | --- | --- |
