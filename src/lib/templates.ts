@@ -11,7 +11,7 @@ const BLUE = PLANK_COLORS[3]!.value;
 const GREEN = PLANK_COLORS[4]!.value;
 const YELLOW = PLANK_COLORS[5]!.value;
 
-export type TemplateGroup = 50 | 100 | 500 | 5000;
+export type TemplateGroup = 50 | 100 | 500;
 
 export interface TemplateInfo {
   id: string;
@@ -102,22 +102,6 @@ function roof(b: Yard, angle: number, cx: number, y: number, z: number, color = 
   b.add(cx + reach, height, z, 'flat', 90, [angle, 0], color);
 }
 
-/** Quadratische Lage aus parallelen Steinen. `size` ist ein Vielfaches von 15. */
-function filledSquare(b: Yard, y: number, size: number, alongX: boolean, color = NATURAL_COLOR) {
-  const across = size / 3;
-  const along = size / 15;
-  const halfA = ((across - 1) * 3) / 2;
-  const halfL = ((along - 1) * 15) / 2;
-  for (let i = 0; i < across; i++) {
-    for (let j = 0; j < along; j++) {
-      const a = -halfA + i * 3;
-      const l = -halfL + j * 15;
-      if (alongX) b.add(l, y, a, 'flat', 90, [0, 0], color);
-      else b.add(a, y, l, 'flat', 0, [0, 0], color);
-    }
-  }
-}
-
 function smallTower(): KaplaPlank[] {
   const b = new Yard();
   crossTower(b, 25, 0, 0);
@@ -127,39 +111,6 @@ function smallTower(): KaplaPlank[] {
 function twist(layers: number, degrees: number): KaplaPlank[] {
   const b = new Yard();
   for (let i = 0; i < layers; i++) b.add(0, i + 0.5, 0, 'flat', i * degrees);
-  return b.done();
-}
-
-/** Lange Mauer aus zwei Steinreihen, oben Zinnen. */
-function wall(): KaplaPlank[] {
-  const b = new Yard();
-  const rows = [-1.5, 1.5];
-  for (let l = 0; l < 6; l++) {
-    for (const z of rows) {
-      for (let i = 0; i < 4; i++) b.add(-22.5 + i * 15, l + 0.5, z, 'flat', 90, [0, 0], l === 5 ? DARK : NATURAL_COLOR);
-    }
-  }
-  b.add(-15, 6.5, 0, 'flat', 0).add(15, 6.5, 0, 'flat', 0);
-  return b.done();
-}
-
-/** Drei Stufen, jede Lage um 90° gedreht. */
-function pyramid(): KaplaPlank[] {
-  const b = new Yard();
-  let y = 0.5;
-  const tier = (n: number, layers: number, color: string) => {
-    for (let l = 0; l < layers; l++, y++) {
-      const span = ((n - 1) * 3) / 2;
-      for (let i = 0; i < n; i++) {
-        const o = -span + i * 3;
-        if (l % 2 === 0) b.add(o, y, 0, 'flat', 0, [0, 0], color);
-        else b.add(0, y, o, 'flat', 90, [0, 0], color);
-      }
-    }
-  };
-  tier(6, 5, NATURAL_COLOR);
-  tier(4, 4, DARK);
-  tier(2, 2, NATURAL_COLOR);
   return b.done();
 }
 
@@ -236,38 +187,6 @@ function towerBridge(): KaplaPlank[] {
   return b.done();
 }
 
-function castleTower(b: Yard, cx: number, cz: number, layers: number, color = NATURAL_COLOR) {
-  for (let l = 0; l < layers; l++) ring(b, cx, cz, l + 0.5, 19.7, 8, (l % 2) * 22.5, 'flat', false, color);
-  const top = layers;
-  ring(b, cx, cz, top + 0.5, 19.7, 16, 0, 'flat', true);
-  ring(b, cx, cz, top + 2.5, 21, 8, 0, 'edge');
-  ring(b, cx, cz, top + 5.5, 21, 8, 22.5, 'edge');
-  ring(b, cx, cz, top + 7.5, 21, 8, 11.25, 'flat', true, DARK);
-}
-
-function smallCastle(): KaplaPlank[] {
-  const b = new Yard();
-  for (const cx of [-42, 42]) {
-    for (let l = 0; l < 4; l++) ring(b, cx, 0, l + 0.5, 19.7, 8, (l % 2) * 22.5, 'flat');
-  }
-  for (const x of [-12, 12]) {
-    for (let l = 0; l < 7; l++) {
-      for (const s of [-6, 6]) {
-        if (l % 2) b.add(x + s, l + 0.5, 0);
-        else b.add(x, l + 0.5, s, 'flat', 90);
-      }
-    }
-  }
-  for (const x of [-15, 0, 15]) for (const z of [-6, 6]) b.add(x, 7.5, z, 'flat', 90);
-  for (let x = -18; x <= 18; x += 6) b.add(x, 9.5, 0, 'edge', 0, [0, 0], DARK);
-  b.add(0, 0.5, 10, 'flat', 90);
-  const angle = (Math.asin(1 / 12) * 180) / Math.PI;
-  const s = sinDeg(angle);
-  const c = cosDeg(angle);
-  b.add(0, 7.5 * s + 0.5 * c, 11.5 + 12 * c - 7.5 * c + 0.5 * s, 'flat', 0, [angle, 0]);
-  return b.done();
-}
-
 function roundTower(): KaplaPlank[] {
   const b = new Yard();
   for (let l = 0; l < 11; l++) ring(b, 0, 0, l + 0.5, 19.7, 8, (l % 2) * 22.5, 'flat', false, l % 2 ? DARK : NATURAL_COLOR);
@@ -275,106 +194,126 @@ function roundTower(): KaplaPlank[] {
   return b.done();
 }
 
-function gateWall(b: Yard, x: number, z: number, alongX: boolean, layers: number) {
-  for (let l = 0; l < layers; l++) {
-    for (const s of [-6, 6]) {
-      if (alongX) {
-        if (l % 2) b.add(x + s, l + 0.5, z);
-        else b.add(x, l + 0.5, z + s, 'flat', 90);
-      } else if (l % 2) b.add(x, l + 0.5, z + s, 'flat', 90);
-      else b.add(x + s, l + 0.5, z);
-    }
-  }
+/** Vorder- und Rückwand, Seitenwände stehen davor und dahinter, damit die Ecken sich nicht schneiden. */
+function boxCourse(b: Yard, y: number, half: number, front: number[], back: number[]) {
+  const side = half - 1.5;
+  b.add(-side, y, 0).add(side, y, 0);
+  for (const x of front) b.add(x, y, 9, 'flat', 90);
+  for (const x of back) b.add(x, y, -9, 'flat', 90);
 }
 
-function greatCastle(): KaplaPlank[] {
-  const b = new Yard();
-  const corners: [number, number][] = [
-    [-48, -48],
-    [48, -48],
-    [-48, 48],
-    [48, 48],
-  ];
-  for (const [cx, cz] of corners) castleTower(b, cx, cz, 6);
-
-  for (const z of [-48, 48]) {
-    for (const x of [-12, 12]) gateWall(b, x, z, true, 6);
-    for (const x of [-15, 0, 15]) for (const s of [-6, 6]) b.add(x, 6.5, z + s, 'flat', 90);
-    for (let x = -18; x <= 18; x += 6) b.add(x, 8.5, z, 'edge', 0, [0, 0], DARK);
-  }
-  for (const x of [-48, 48]) {
-    for (const z of [-12, 12]) gateWall(b, x, z, false, 6);
-    for (const z of [-15, 0, 15]) for (const s of [-6, 6]) b.add(x + s, 6.5, z);
-    for (let z = -18; z <= 18; z += 6) b.add(x, 8.5, z, 'edge', 90, [0, 0], DARK);
-  }
-  return b.done();
+function solidXs(half: number): number[] {
+  const count = Math.round((half * 2) / 15);
+  const start = -((count - 1) * 15) / 2;
+  return Array.from({ length: count }, (_, i) => start + i * 15);
 }
 
-/** Breiter Sockel, hoher Schaft und eine kleine Krone. Über 5000 Steine. */
-function giantTower(): KaplaPlank[] {
+/** Deckel auf den Wänden, Querbalken mit Überlappung, darauf die Bodendielen. */
+function floorOn(b: Yard, top: number, half: number, wallXs: number[]) {
+  const cap = top + 0.5;
+  for (const x of wallXs) b.add(x, cap, 9, 'flat', 90).add(x, cap, -9, 'flat', 90);
+  b.add(-(half - 1.5), cap, 0).add(half - 1.5, cap, 0);
+  const beam = top + 1.5;
+  for (const x of wallXs) b.add(x, beam, 7.2, 'flat', 90).add(x, beam, -7.2, 'flat', 90);
+  const deck = top + 2.5;
+  for (let x = -(half - 3); x <= half - 3 + 1e-6; x += 3) b.add(x, deck, 0);
+  return top + 3;
+}
+
+/**
+ * Haus mit versetzten Fenstern, schmalerem Obergeschoss, Turm, Streben und Giebel.
+ * Die Maße folgen dem Vorbild: breiter Sockel, drei Fensterreihen darüber, ein Turm mit zwei Schlitzen.
+ */
+function houseTower(): KaplaPlank[] {
   const b = new Yard();
-  let y = 0.5;
-  const tier = (size: number, layers: number, color: string) => {
-    for (let l = 0; l < layers; l++, y++) filledSquare(b, y, size, l % 2 === 1, color);
+  const lower = solidXs(30);
+  const tower = [0];
+
+  for (let course = 0; course < 27; course++) {
+    const y = course + 0.5;
+    const band = course % 3;
+    let front = lower;
+    if (course > 0 && band === 1) front = course % 6 === 1 ? [-12, 12] : [-22.5, 0, 22.5];
+    boxCourse(b, y, 30, front, lower);
+  }
+
+  const lowerDeck = floorOn(b, 27, 30, lower);
+
+  const middleWall = [-15, 0, 15];
+  for (const x of middleWall) b.add(x, lowerDeck + 0.5, 8.2, 'flat', 90).add(x, lowerDeck + 0.5, -8.2, 'flat', 90);
+  for (let course = 0; course < 12; course++) {
+    const y = lowerDeck + 1 + course + 0.5;
+    const front = course % 4 === 1 || course % 4 === 2 ? [-9, 9] : middleWall;
+    boxCourse(b, y, 22.5, front, middleWall);
+  }
+
+  const middleDeck = floorOn(b, lowerDeck + 1 + 12, 22.5, middleWall);
+
+  for (const x of tower) b.add(x, middleDeck + 0.5, 8.2, 'flat', 90).add(x, middleDeck + 0.5, -8.2, 'flat', 90);
+  for (let course = 0; course < 16; course++) {
+    const y = middleDeck + 1 + course + 0.5;
+    const slot = course === 4 || course === 5 || course === 10 || course === 11;
+    if (slot) {
+      b.add(-6, y, 1.2).add(6, y, 1.2);
+      b.add(0, y, -9, 'flat', 90);
+    } else boxCourse(b, y, 7.5, tower, tower);
+  }
+
+  const roof = floorOn(b, middleDeck + 1 + 16, 7.5, tower);
+
+  const post = (x: number, z: number, base: number, pieces: number) => {
+    for (let i = 0; i < pieces; i++) b.add(x, base + 1.5 + i * 3, z, 'edge');
   };
-  tier(45, 16, DARK);
-  for (let band = 0; band < 11; band++) tier(30, 20, band % 2 === 0 ? NATURAL_COLOR : DARK);
-  tier(30, 8, NATURAL_COLOR);
-  tier(15, 6, RED);
-  for (const x of [-6, 6]) b.add(x, y, 0, 'flat', 0, [0, 0], YELLOW);
-  for (const z of [-6, 6]) b.add(0, y + 1, z, 'flat', 90, [0, 0], YELLOW);
-  return b.done();
-}
+  post(0, 1.2, roof, 3);
 
-function greatPyramid(): KaplaPlank[] {
-  const b = new Yard();
-  let y = 0.5;
-  const tier = (size: number, layers: number, color: string) => {
-    for (let l = 0; l < layers; l++, y++) filledSquare(b, y, size, l % 2 === 1, color);
+  const angle = 70;
+  const s = sinDeg(angle);
+  const c = cosDeg(angle);
+  const reach = 7.5 * c + 0.5 * s;
+  const rise = 7.5 * s + 0.5 * c;
+  b.add(-reach, roof + rise, 2.6, 'flat', 90, [-angle, 0]);
+  b.add(reach, roof + rise, 2.6, 'flat', 90, [angle, 0]);
+
+  const brace = (side: number, angle: number, xLow: number, yLow: number, z: number) => {
+    const pitch = side * angle;
+    const c = Math.abs(cosDeg(angle));
+    const s = sinDeg(angle);
+    b.add(xLow - side * 7.5 * c, yLow + 7.5 * s + 0.5 * c, z, 'flat', 90, [pitch, 0]);
   };
-  tier(45, 8, NATURAL_COLOR);
-  tier(30, 5, DARK);
-  tier(15, 8, NATURAL_COLOR);
+  brace(-1, 68, -28.7, 30, 6.2);
+  brace(1, 68, 28.7, 30, 6.2);
+  brace(-1, 42, -19.2, 46, 6.2);
+  brace(1, 42, 19.2, 46, 6.2);
+
   return b.done();
 }
 
 const BUILDERS: Record<string, () => KaplaPlank[]> = {
   'kleiner-turm': smallTower,
   drehsaeule: () => twist(50, 6),
-  mauer: wall,
-  pyramide: pyramid,
   bruecke: beamBridge,
   segelschiff: ship,
   turmbruecke: towerBridge,
-  ritterburg: smallCastle,
   'hohe-drehsaeule': () => twist(100, 5),
   rundturm: roundTower,
-  'grosse-ritterburg': greatCastle,
-  'grosse-pyramide': greatPyramid,
-  riesenturm: giantTower,
+  'haus-mit-turm': houseTower,
 };
 
 export const TEMPLATE_GROUPS: { group: TemplateGroup; title: string; hint: string }[] = [
   { group: 50, title: '50 Steine', hint: 'Kurze Bauwerke für den Einstieg.' },
   { group: 100, title: 'Etwa 100 Steine', hint: 'Die bekannten Bauwerke und etwas größere Türme.' },
-  { group: 500, title: '500 Steine', hint: 'Große Bauwerke für Fortgeschrittene.' },
-  { group: 5000, title: '5000 Steine', hint: 'Ein gewaltiger Turm aus tausenden Steinen.' },
+  { group: 500, title: 'Viele Steine', hint: 'Ein Haus mit Turm, Fenstern und Giebel.' },
 ];
 
 const INFOS: TemplateInfo[] = [
   { id: 'kleiner-turm', name: 'Kleiner Turm', group: 50, blurb: 'Zwei Steine pro Lage, immer über Kreuz.' },
   { id: 'drehsaeule', name: 'Drehsäule', group: 50, blurb: 'Ein Stein pro Lage, jede Lage etwas weitergedreht.' },
-  { id: 'mauer', name: 'Mauer mit Zinnen', group: 50, blurb: 'Eine gerade Mauer mit Zinnen obendrauf.' },
-  { id: 'pyramide', name: 'Stufenpyramide', group: 50, blurb: 'Drei Stufen, jede Lage quer zur vorigen.' },
   { id: 'bruecke', name: 'Balkenbrücke', group: 50, blurb: 'Zwei Türme und eine Fahrbahn dazwischen.' },
   { id: 'segelschiff', name: 'Segelschiff', group: 100, blurb: 'Rumpf mit kleinen Winkeln, Deck und zwei Masten.' },
   { id: 'turmbruecke', name: 'Turmbrücke', group: 100, blurb: 'Zwei Türme, Fahrbahn und schräge Dächer.' },
-  { id: 'ritterburg', name: 'Ritterburg', group: 100, blurb: 'Zwei Türme, Tor, Zinnen und eine Rampe.' },
   { id: 'hohe-drehsaeule', name: 'Hohe Drehsäule', group: 100, blurb: 'Hundert Lagen, jede um fünf Grad gedreht.' },
   { id: 'rundturm', name: 'Rundturm', group: 100, blurb: 'Achteckige Ringe, Lage für Lage versetzt.' },
-  { id: 'grosse-ritterburg', name: 'Große Ritterburg', group: 500, blurb: 'Vier Ecktürme, Mauern, Tor und Bergfried.' },
-  { id: 'grosse-pyramide', name: 'Große Stufenpyramide', group: 500, blurb: 'Drei breite Stufen aus hunderten Steinen.' },
-  { id: 'riesenturm', name: 'Riesenturm', group: 5000, blurb: 'Breiter Sockel, hoher Schaft und eine Krone aus über 5000 Steinen.' },
+  { id: 'haus-mit-turm', name: 'Haus mit Turm', group: 500, blurb: 'Versetzte Fenster, ein schmalerer Aufbau, Streben und ein Giebel.' },
 ];
 
 const cache = new Map<string, Template>();

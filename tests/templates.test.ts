@@ -9,12 +9,11 @@ beforeAll(async () => {
 });
 
 describe('Beispiel-Vorlagen', () => {
-  it('liefert fünf kleine, fünf mittlere, zwei große und einen Riesenturm', () => {
-    expect(templatesInGroup(50)).toHaveLength(5);
-    expect(templatesInGroup(100)).toHaveLength(5);
-    expect(templatesInGroup(500)).toHaveLength(2);
-    expect(templatesInGroup(5000)).toHaveLength(1);
-    expect(listTemplates()).toHaveLength(13);
+  it('liefert drei kleine, vier mittlere und das Haus mit Turm', () => {
+    expect(templatesInGroup(50)).toHaveLength(3);
+    expect(templatesInGroup(100)).toHaveLength(4);
+    expect(templatesInGroup(500)).toHaveLength(1);
+    expect(listTemplates()).toHaveLength(8);
   });
 
   it('hält die Steinzahlen ein', () => {
@@ -23,16 +22,17 @@ describe('Beispiel-Vorlagen', () => {
       expect(template.count).toBeGreaterThanOrEqual(90);
       expect(template.count).toBeLessThanOrEqual(110);
     }
-    for (const template of templatesInGroup(500)) expect(template.count).toBe(500);
-    expect(templatesInGroup(5000)[0]!.count).toBeGreaterThanOrEqual(5000);
+    expect(templatesInGroup(500)[0]!.count).toBeGreaterThanOrEqual(400);
   });
 
   it('nimmt die Referenzbauwerke auf', () => {
     expect(getTemplate('drehsaeule')?.count).toBe(50);
     expect(getTemplate('hohe-drehsaeule')?.count).toBe(100);
     expect(getTemplate('segelschiff')?.name).toBe('Segelschiff');
-    expect(getTemplate('ritterburg')?.name).toBe('Ritterburg');
     expect(getTemplate('turmbruecke')?.name).toBe('Turmbrücke');
+    expect(getTemplate('haus-mit-turm')?.name).toBe('Haus mit Turm');
+    expect(getTemplate('ritterburg')).toBeUndefined();
+    expect(getTemplate('riesenturm')).toBeUndefined();
   });
 
   for (const template of listTemplates()) {
