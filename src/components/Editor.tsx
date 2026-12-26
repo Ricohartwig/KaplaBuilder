@@ -55,6 +55,7 @@ async function start(): Promise<Stage> {
     selection: [],
     carry: null,
     planOpen: false,
+    fileDialogOpen: false,
   });
   // Fertige Bauwerke, auch die Vorlagen, sollen ganz ins Bild passen.
   if (useKaplaStore.getState().planks.length > 0) useKaplaStore.getState().view('iso');
