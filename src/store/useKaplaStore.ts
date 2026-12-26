@@ -10,6 +10,7 @@ import type { SymmetryMode } from '@/lib/symmetry';
 export type Tool = 'build' | 'select' | 'delete' | 'pick';
 export type ViewMode = 'wood' | 'blueprint' | 'xray';
 export type Theme = 'light' | 'dark';
+export type Backdrop = 'studio' | 'world';
 export type FloorGrid = 'kapla' | 'cm' | 'none';
 export type CollisionMode = 'block' | 'warn';
 /** pitch: ein Ende hebt sich, roll: der Stein kippt um seine lange Achse */
@@ -59,6 +60,7 @@ interface SettingsState {
   activeStep: number;
   viewMode: ViewMode;
   theme: Theme;
+  backdrop: Backdrop;
   floorGrid: FloorGrid;
   light: number;
   orthographic: boolean;
@@ -139,6 +141,7 @@ export const useKaplaStore = create<KaplaState>()(
         activeStep: 1,
         viewMode: 'wood',
         theme: 'light',
+        backdrop: 'studio',
         floorGrid: 'kapla',
         light: 1,
         orthographic: false,
@@ -230,6 +233,7 @@ export const useKaplaStore = create<KaplaState>()(
         activeStep: s.activeStep,
         viewMode: s.viewMode,
         theme: s.theme,
+        backdrop: s.backdrop,
         floorGrid: s.floorGrid,
         light: s.light,
         orthographic: s.orthographic,
@@ -240,7 +244,12 @@ export const useKaplaStore = create<KaplaState>()(
       }),
       merge: (stored, current) => {
         const data = (stored ?? {}) as Partial<Persisted>;
-        return { ...current, ...data, planks: withLayers(sanitizePlanks(data.planks)) };
+        return {
+          ...current,
+          ...data,
+          backdrop: data.backdrop === 'world' ? 'world' : 'studio',
+          planks: withLayers(sanitizePlanks(data.planks)),
+        };
       },
     },
   ),

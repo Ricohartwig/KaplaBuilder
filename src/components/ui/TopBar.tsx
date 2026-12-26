@@ -8,6 +8,7 @@ import {
   Layers,
   Grid2x2,
   Moon,
+  Trees,
   PanelRight,
   Redo2,
   Square,
@@ -48,6 +49,7 @@ export function TopBar() {
   const planks = useKaplaStore((s) => s.planks);
   const viewMode = useKaplaStore((s) => s.viewMode);
   const theme = useKaplaStore((s) => s.theme);
+  const backdrop = useKaplaStore((s) => s.backdrop);
   const orthographic = useKaplaStore((s) => s.orthographic);
   const panelOpen = useKaplaStore((s) => s.panelOpen);
   const canUndo = useStore(useKaplaStore.temporal, (s) => s.pastStates.length > 0);
@@ -157,6 +159,13 @@ export function TopBar() {
         <FileText size={15} aria-hidden /> Bauplan (PDF)
       </button>
       <Divider />
+      <IconButton
+        icon={Trees}
+        label={backdrop === 'world' ? 'Normaler Hintergrund' : '3D-Welt'}
+        active={backdrop === 'world'}
+        disabled={stage !== 'edit'}
+        onClick={() => set({ backdrop: backdrop === 'world' ? 'studio' : 'world' })}
+      />
       <IconButton
         icon={ThemeIcon}
         label={theme === 'dark' ? 'Helles Studio' : 'Dunkles Studio'}

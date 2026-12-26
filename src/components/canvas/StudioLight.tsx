@@ -13,13 +13,14 @@ interface Props {
   planks: readonly KaplaPlank[];
   intensity: number;
   dark: boolean;
+  reach?: number;
 }
 
 /**
  * Warmes Studiolicht ohne externe Dateien. Schatten werden nur neu berechnet, wenn sich Steine
  * oder Licht ändern. Beim Drehen der Kamera kosten sie nichts.
  */
-export function StudioLight({ planks, intensity, dark }: Props) {
+export function StudioLight({ planks, intensity, dark, reach = 30 }: Props) {
   const invalidate = useThree((s) => s.invalidate);
   const sun = useRef<DirectionalLight>(null);
 
@@ -30,8 +31,8 @@ export function StudioLight({ planks, intensity, dark }: Props) {
     const size =
       Math.hypot(bounds.max[0] - bounds.min[0], bounds.max[1] - bounds.min[1], bounds.max[2] - bounds.min[2]) / 2;
     // In groben Stufen, damit sich die Schattenschärfe nicht bei jedem Stein ändert.
-    return { centre, radius: Math.max(30, Math.ceil((size + 6) / 15) * 15) };
-  }, [planks]);
+    return { centre, radius: Math.max(reach, Math.ceil((size + 6) / 15) * 15) };
+  }, [planks, reach]);
 
   useLayoutEffect(() => {
     const light = sun.current;

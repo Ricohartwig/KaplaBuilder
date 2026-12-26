@@ -72,6 +72,7 @@ function fitDistance(bounds: Bounds, theta: number, phi: number, aspect: number,
 
 export function CameraRig() {
   const orthographic = useKaplaStore((s) => s.orthographic);
+  const world = useKaplaStore((s) => s.backdrop === 'world' && s.stage === 'edit' && s.viewMode !== 'blueprint');
   const command = useKaplaStore((s) => s.viewCommand);
   const invalidate = useThree((s) => s.invalidate);
   const height = useThree((s) => s.size.height);
@@ -108,6 +109,23 @@ export function CameraRig() {
   useLayoutEffect(() => {
     apply();
   }, [apply]);
+
+  const framedWorld = useRef(false);
+  useEffect(() => {
+    if (!world) {
+      framedWorld.current = false;
+      return;
+    }
+    if (framedWorld.current) return;
+    framedWorld.current = true;
+    view.current = {
+      target: new Vector3(0, 6, -16),
+      theta: ISO.theta,
+      phi: 1.28,
+      distance: 96,
+    };
+    apply();
+  }, [world, apply]);
 
   const remember = useCallback(() => {
     const c = controls.current;
