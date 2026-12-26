@@ -9,11 +9,12 @@ beforeAll(async () => {
 });
 
 describe('Beispiel-Vorlagen', () => {
-  it('liefert fünf kleine, fünf mittlere und zwei große Bauwerke', () => {
+  it('liefert fünf kleine, fünf mittlere, zwei große und einen Riesenturm', () => {
     expect(templatesInGroup(50)).toHaveLength(5);
     expect(templatesInGroup(100)).toHaveLength(5);
     expect(templatesInGroup(500)).toHaveLength(2);
-    expect(listTemplates()).toHaveLength(12);
+    expect(templatesInGroup(5000)).toHaveLength(1);
+    expect(listTemplates()).toHaveLength(13);
   });
 
   it('hält die Steinzahlen ein', () => {
@@ -23,6 +24,7 @@ describe('Beispiel-Vorlagen', () => {
       expect(template.count).toBeLessThanOrEqual(110);
     }
     for (const template of templatesInGroup(500)) expect(template.count).toBe(500);
+    expect(templatesInGroup(5000)[0]!.count).toBeGreaterThanOrEqual(5000);
   });
 
   it('nimmt die Referenzbauwerke auf', () => {
@@ -38,6 +40,6 @@ describe('Beispiel-Vorlagen', () => {
       expect(findProblems(template.planks)).toEqual({ floating: [], colliding: [] });
       expect(template.planks.every((plank) => plank.step >= 1)).toBe(true);
       expect(settle(rapier, template.planks)).toEqual([]);
-    });
+    }, template.count > 1000 ? 180_000 : 20_000);
   }
 });

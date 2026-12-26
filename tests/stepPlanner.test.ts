@@ -18,6 +18,11 @@ describe('planSteps', () => {
     expect(steps(tower)).toEqual([4, 1, 3, 2]);
   });
 
+  it('legt einen schwebenden Stein erst, wenn der Stein darunter dran war', () => {
+    const planks = [stone([0, 8.5, 0]), stone([0, 1.5, 0]), stone([0, 0.5, 0])];
+    expect(steps(planks)).toEqual([3, 2, 1]);
+  });
+
   it('schiebt nie einen Stein unter einen anderen, auch ohne Berührung', () => {
     const bridge = [stone([-6, 7.5, 0], 'upright'), stone([6, 7.5, 0], 'upright'), stone([0, 15.5, 0], 'flat', 90)];
     const late = stone([0, 16.5, 0]);

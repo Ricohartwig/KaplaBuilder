@@ -11,7 +11,7 @@ const BLUE = PLANK_COLORS[3]!.value;
 const GREEN = PLANK_COLORS[4]!.value;
 const YELLOW = PLANK_COLORS[5]!.value;
 
-export type TemplateGroup = 50 | 100 | 500;
+export type TemplateGroup = 50 | 100 | 500 | 5000;
 
 export interface TemplateInfo {
   id: string;
@@ -310,6 +310,22 @@ function greatCastle(): KaplaPlank[] {
   return b.done();
 }
 
+/** Breiter Sockel, hoher Schaft und eine kleine Krone. Über 5000 Steine. */
+function giantTower(): KaplaPlank[] {
+  const b = new Yard();
+  let y = 0.5;
+  const tier = (size: number, layers: number, color: string) => {
+    for (let l = 0; l < layers; l++, y++) filledSquare(b, y, size, l % 2 === 1, color);
+  };
+  tier(45, 16, DARK);
+  for (let band = 0; band < 11; band++) tier(30, 20, band % 2 === 0 ? NATURAL_COLOR : DARK);
+  tier(30, 8, NATURAL_COLOR);
+  tier(15, 6, RED);
+  for (const x of [-6, 6]) b.add(x, y, 0, 'flat', 0, [0, 0], YELLOW);
+  for (const z of [-6, 6]) b.add(0, y + 1, z, 'flat', 90, [0, 0], YELLOW);
+  return b.done();
+}
+
 function greatPyramid(): KaplaPlank[] {
   const b = new Yard();
   let y = 0.5;
@@ -335,12 +351,14 @@ const BUILDERS: Record<string, () => KaplaPlank[]> = {
   rundturm: roundTower,
   'grosse-ritterburg': greatCastle,
   'grosse-pyramide': greatPyramid,
+  riesenturm: giantTower,
 };
 
 export const TEMPLATE_GROUPS: { group: TemplateGroup; title: string; hint: string }[] = [
   { group: 50, title: '50 Steine', hint: 'Kurze Bauwerke für den Einstieg.' },
   { group: 100, title: 'Etwa 100 Steine', hint: 'Die bekannten Bauwerke und etwas größere Türme.' },
   { group: 500, title: '500 Steine', hint: 'Große Bauwerke für Fortgeschrittene.' },
+  { group: 5000, title: '5000 Steine', hint: 'Ein gewaltiger Turm aus tausenden Steinen.' },
 ];
 
 const INFOS: TemplateInfo[] = [
@@ -356,6 +374,7 @@ const INFOS: TemplateInfo[] = [
   { id: 'rundturm', name: 'Rundturm', group: 100, blurb: 'Achteckige Ringe, Lage für Lage versetzt.' },
   { id: 'grosse-ritterburg', name: 'Große Ritterburg', group: 500, blurb: 'Vier Ecktürme, Mauern, Tor und Bergfried.' },
   { id: 'grosse-pyramide', name: 'Große Stufenpyramide', group: 500, blurb: 'Drei breite Stufen aus hunderten Steinen.' },
+  { id: 'riesenturm', name: 'Riesenturm', group: 5000, blurb: 'Breiter Sockel, hoher Schaft und eine Krone aus über 5000 Steinen.' },
 ];
 
 const cache = new Map<string, Template>();
