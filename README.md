@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Danach <http://localhost:3000> öffnen. Die Startseite führt mit „Bauwerk starten“ auf den eigenen Bauplatz. Darunter liegen zwölf Beispiel-Vorlagen in drei Größen: 50, etwa 100 und 500 Steine. Ein Klick öffnet das Bauwerk im Editor. Liegt schon ein eigener Entwurf vor, fragt die Startseite vorher nach. Der Entwurf wird automatisch im Browser gespeichert.
+Danach <http://localhost:3000> öffnen. Hinter der Startkarte baut sich der kleine Turm Stein für Stein auf. Ein Klick darauf öffnet genau dieses Bauwerk. „Bauwerk starten“ führt auf den eigenen Bauplatz. Darunter liegen zwölf Beispiel-Vorlagen in drei Größen: 50, etwa 100 und 500 Steine. Ein Klick öffnet das Bauwerk im Editor. Liegt schon ein eigener Entwurf vor, fragt die Startseite vorher nach. Der Entwurf wird automatisch im Browser gespeichert.
 
 | Befehl | Zweck |
 | --- | --- |
