@@ -27,12 +27,22 @@ export function hasSavedBuild(): boolean {
   return savedPlanks().length > 0;
 }
 
-/** Schreibt die Vorlage in denselben Speicher, den der Editor lädt. Einstellungen bleiben erhalten. */
-export function writeTemplateProject(template: Template): void {
+export function savedProjectName(): string {
+  const name = readStored()?.state?.projectName;
+  return typeof name === 'string' && name.trim() ? name.trim().slice(0, 60) : 'Mein Bauwerk';
+}
+
+/** Schreibt Steine und Namen in denselben Speicher, den der Editor lädt. Einstellungen bleiben erhalten. */
+export function writeBuildProject(name: string, planks: readonly KaplaPlank[]): void {
   const stored = readStored();
   const state = { ...(stored?.state ?? {}) };
-  state.planks = template.planks;
-  state.projectName = template.name;
-  state.activeStep = lastStep(template.planks);
+  state.planks = planks;
+  state.projectName = name;
+  state.activeStep = lastStep(planks);
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, version: stored?.version ?? 1 }));
+}
+
+/** Schreibt die Vorlage in denselben Speicher, den der Editor lädt. Einstellungen bleiben erhalten. */
+export function writeTemplateProject(template: Template): void {
+  writeBuildProject(template.name, template.planks);
 }

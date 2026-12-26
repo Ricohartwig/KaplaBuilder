@@ -6,6 +6,7 @@ import { boundsOf, cachedBox, signedDeg } from '@/lib/geometry';
 import { NATURAL_COLOR, ORIENTATIONS, PLANK_COLORS, boxesNeeded, formatCm, type KaplaPlank } from '@/lib/kaplaConstants';
 import { deleteSelection, duplicateSelection, setStep } from '@/store/editorActions';
 import { useKaplaStore, type FloorGrid } from '@/store/useKaplaStore';
+import { BuildFileActions } from './BuildFileActions';
 import { OrientationIcon } from './OrientationIcon';
 import { Kbd, Section, Segmented, Stepper } from './controls';
 
@@ -81,9 +82,12 @@ function Inspector() {
 
   if (planks.length === 0 || !stats.bounds) {
     return (
-      <p className="py-2 text-xs leading-relaxed text-muted">
-        Noch kein Stein gesetzt. Fahre mit der Maus auf den Boden und klicke, der erste Stein liegt schon in deiner Hand.
-      </p>
+      <div className="space-y-3">
+        <p className="py-2 text-xs leading-relaxed text-muted">
+          Noch kein Stein gesetzt. Fahre mit der Maus auf den Boden und klicke, der erste Stein liegt schon in deiner Hand.
+        </p>
+        <BuildFileActions />
+      </div>
     );
   }
   const { min, max } = stats.bounds;
@@ -91,6 +95,7 @@ function Inspector() {
     <div className="space-y-4">
       {selected.length > 0 && <SelectionCard selected={selected} />}
       <Section title="Bauwerk">
+        <BuildFileActions />
         <Row label="Steine">{planks.length.toLocaleString('de-DE')}</Row>
         <Row label="Breite">{formatCm(max[0] - min[0])} cm</Row>
         <Row label="Tiefe">{formatCm(max[2] - min[2])} cm</Row>

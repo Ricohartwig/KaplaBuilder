@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { hasSavedBuild, writeTemplateProject } from '@/lib/savedProject';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { downloadBuild, parseBuildFile, type BuildFile } from '@/lib/buildFile';
+import { hasSavedBuild, savedPlanks, savedProjectName, writeBuildProject, writeTemplateProject } from '@/lib/savedProject';
 import { TEMPLATE_GROUPS, getTemplate, templatesInGroup, type Template } from '@/lib/templates';
 import { TemplatePreview } from './TemplatePreview';
 
@@ -33,9 +34,14 @@ const MOTES = Array.from({ length: 22 }, (_, i) => ({
   size: 2 + (i % 3),
 }));
 
+type Pending = { kind: 'template'; template: Template } | { kind: 'file'; build: BuildFile };
+
 export function StartPage() {
   const router = useRouter();
-  const [pending, setPending] = useState<Template | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [fileNote, setFileNote] = useState<string | null>(null);
   const groups = useMemo(() => TEMPLATE_GROUPS.map((group) => ({ ...group, items: templatesInGroup(group.group) })), []);
 
   useEffect(() => {
@@ -47,12 +53,49 @@ export function StartPage() {
     router.push('/bauen');
   };
 
+  const openBuild = (build: BuildFile) => {
+    writeBuildProject(build.name, build.planks);
+    router.push('/bauen');
+  };
+
   const choose = (id: string) => {
     const template = getTemplate(id);
     if (!template) return;
-    if (hasSavedBuild()) setPending(template);
+    if (hasSavedBuild()) setPending({ kind: 'template', template });
     else openTemplate(template);
   };
+
+  const loadFile = async (file: File | undefined) => {
+    if (!file) return;
+    setFileError(null);
+    setFileNote(null);
+    const read = parseBuildFile(await file.text());
+    if (!read.ok) {
+      setFileError(read.error);
+      return;
+    }
+    if (hasSavedBuild()) setPending({ kind: 'file', build: read.build });
+    else openBuild(read.build);
+  };
+
+  const confirmPending = () => {
+    if (!pending) return;
+    if (pending.kind === 'template') openTemplate(pending.template);
+    else openBuild(pending.build);
+  };
+
+  const saveBuild = () => {
+    const planks = savedPlanks();
+    if (planks.length === 0) {
+      setFileError('Noch kein Bauwerk gespeichert.');
+      return;
+    }
+    setFileError(null);
+    downloadBuild(savedProjectName(), planks);
+    setFileNote('Bauwerk gesichert.');
+  };
+
+  const pendingName = pending?.kind === 'template' ? pending.template.name : pending?.build.name;
 
   return (
     <main data-theme="dark" className="start-page relative min-h-dvh overflow-x-hidden overflow-y-auto px-4 py-8 text-center sm:px-6">
@@ -111,6 +154,40 @@ export function StartPage() {
           >
             Bauwerk starten
           </Link>
+          <div className="flex w-full flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              className="flex h-11 flex-1 items-center justify-center rounded-2xl bg-raised text-sm font-bold"
+              onClick={() => fileInput.current?.click()}
+            >
+              Bauwerk laden
+            </button>
+            <button
+              type="button"
+              className="flex h-11 flex-1 items-center justify-center rounded-2xl bg-raised text-sm font-bold"
+              onClick={saveBuild}
+            >
+              Bauwerk sichern
+            </button>
+          </div>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            aria-label="Bauwerksdatei wählen"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              void loadFile(file);
+            }}
+          />
+          {fileError && (
+            <p className="text-sm font-semibold text-red-300" role="alert">
+              {fileError}
+            </p>
+          )}
+          {fileNote && <p className="text-sm font-semibold text-accent">{fileNote}</p>}
         </div>
 
         <section className="w-full text-left" aria-labelledby="vorlagen-titel">
@@ -150,7 +227,7 @@ export function StartPage() {
         </section>
       </div>
 
-      {pending && (
+      {pending && pendingName && (
         <div className="fixed inset-0 z-30 flex items-end justify-center bg-[rgb(30_18_8_/_0.45)] p-4 sm:items-center" role="presentation">
           <div
             role="dialog"
@@ -162,15 +239,15 @@ export function StartPage() {
               Eigenes Bauwerk ersetzen?
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Du hast schon ein gespeichertes Bauwerk. Wenn du „{pending.name}“ öffnest, wird es durch die Vorlage ersetzt.
+              Du hast schon ein gespeichertes Bauwerk. Wenn du „{pendingName}“ öffnest, wird es ersetzt.
             </p>
             <div className="mt-5 flex flex-col gap-2 sm:flex-row-reverse">
               <button
                 type="button"
                 className="flex h-11 flex-1 items-center justify-center rounded-2xl bg-accent text-sm font-bold text-accent-ink"
-                onClick={() => openTemplate(pending)}
+                onClick={confirmPending}
               >
-                Vorlage öffnen
+                {pending.kind === 'template' ? 'Vorlage öffnen' : 'Datei öffnen'}
               </button>
               <button
                 type="button"

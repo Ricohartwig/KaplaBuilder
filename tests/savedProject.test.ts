@@ -9,7 +9,7 @@ vi.stubGlobal('localStorage', {
 });
 
 const { STORAGE_KEY } = await import('@/store/useKaplaStore');
-const { hasSavedBuild, writeTemplateProject } = await import('@/lib/savedProject');
+const { hasSavedBuild, savedProjectName, writeBuildProject, writeTemplateProject } = await import('@/lib/savedProject');
 const { getTemplate } = await import('@/lib/templates');
 
 const stone = (id: string): KaplaPlank => ({
@@ -42,5 +42,15 @@ describe('Gespeichertes Projekt', () => {
     expect(saved.state.projectName).toBe('Kleiner Turm');
     expect(saved.state.planks).toHaveLength(50);
     expect(saved.state.planks[0]?.id).not.toBe('eigen');
+  });
+
+  it('schreibt ein geladenes Bauwerk und behält andere Einstellungen', () => {
+    disk.set(STORAGE_KEY, JSON.stringify({ state: { planks: [stone('eigen')], theme: 'dark', projectName: 'Mein Bauwerk' }, version: 1 }));
+    writeBuildProject('Brücke', [stone('neu')]);
+    const saved = JSON.parse(disk.get(STORAGE_KEY)!) as { state: { planks: KaplaPlank[]; theme: string; projectName: string } };
+    expect(saved.state.theme).toBe('dark');
+    expect(saved.state.projectName).toBe('Brücke');
+    expect(saved.state.planks.map((plank) => plank.id)).toEqual(['neu']);
+    expect(savedProjectName()).toBe('Brücke');
   });
 });
