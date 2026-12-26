@@ -41,7 +41,7 @@ function cellRange(min: number, max: number): [number, number] {
 
 /** Nahe Paare für Kollision und Auflage. Ein hoher Turm darf dafür nicht jedes Steinpaar prüfen. */
 function nearPairs(boxes: readonly Box[], visit: (i: number, j: number) => void) {
-  const buckets = new Map<string, number[]>();
+  const buckets = new Map<number, number[]>();
   const pad = 2 * TOUCH;
   boxes.forEach((box, i) => {
     const [x0, x1] = cellRange(box.min[0] - pad, box.max[0] + pad);
@@ -50,7 +50,7 @@ function nearPairs(boxes: readonly Box[], visit: (i: number, j: number) => void)
     for (let x = x0; x <= x1; x++) {
       for (let y = y0; y <= y1; y++) {
         for (let z = z0; z <= z1; z++) {
-          const key = `${x},${y},${z}`;
+          const key = ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
           const list = buckets.get(key);
           if (list) list.push(i);
           else buckets.set(key, [i]);
@@ -58,16 +58,20 @@ function nearPairs(boxes: readonly Box[], visit: (i: number, j: number) => void)
       }
     }
   });
-  const seen = new Set<number>();
   const n = boxes.length;
+  const seen = n <= 8000 ? new Uint8Array(n * n) : null;
+  const seenKeys = seen ? null : new Set<number>();
   for (const list of buckets.values()) {
     for (let a = 0; a < list.length; a++) {
       for (let b = a + 1; b < list.length; b++) {
         const i = Math.min(list[a]!, list[b]!);
         const j = Math.max(list[a]!, list[b]!);
         const key = i * n + j;
-        if (seen.has(key)) continue;
-        seen.add(key);
+        if (seen) {
+          if (seen[key]) continue;
+          seen[key] = 1;
+        } else if (seenKeys!.has(key)) continue;
+        else seenKeys!.add(key);
         visit(i, j);
       }
     }
@@ -100,14 +104,61 @@ function straightInterval(a: Box, b: Box): [number, number] | null {
   return [lo, hi];
 }
 
-function link(planks: readonly KaplaPlank[], boxes: readonly Box[]): Links {
+/** Paare, deren Hüllen sich in X und Z nahekommen. Nötig, damit ein Stein über einem anderen später gebaut wird. */
+function xzPairs(boxes: readonly Box[], visit: (i: number, j: number) => void) {
+  const buckets = new Map<number, number[]>();
+  boxes.forEach((box, i) => {
+    const [x0, x1] = cellRange(box.min[0] - TOUCH, box.max[0] + TOUCH);
+    const [z0, z1] = cellRange(box.min[2] - TOUCH, box.max[2] + TOUCH);
+    for (let x = x0; x <= x1; x++) {
+      for (let z = z0; z <= z1; z++) {
+        const key = (x + 512) * 1024 + (z + 512);
+        const list = buckets.get(key);
+        if (list) list.push(i);
+        else buckets.set(key, [i]);
+      }
+    }
+  });
+  const n = boxes.length;
+  const seen = n <= 8000 ? new Uint8Array(n * n) : null;
+  const seenKeys = seen ? null : new Set<number>();
+  for (const list of buckets.values()) {
+    for (let a = 0; a < list.length; a++) {
+      for (let b = a + 1; b < list.length; b++) {
+        const i = Math.min(list[a]!, list[b]!);
+        const j = Math.max(list[a]!, list[b]!);
+        const key = i * n + j;
+        if (seen) {
+          if (seen[key]) continue;
+          seen[key] = 1;
+        } else if (seenKeys!.has(key)) continue;
+        else seenKeys!.add(key);
+        const left = boxes[i]!;
+        const right = boxes[j]!;
+        if (left.max[0] < right.min[0] - TOUCH || right.max[0] < left.min[0] - TOUCH) continue;
+        if (left.max[2] < right.min[2] - TOUCH || right.max[2] < left.min[2] - TOUCH) continue;
+        visit(i, j);
+      }
+    }
+  }
+}
+
+function link(planks: readonly KaplaPlank[], boxes: readonly Box[], farBelow: boolean): Links {
   const below: number[][] = planks.map(() => []);
   const holds: number[][] = planks.map(() => []);
   const mutual: [number, number][] = [];
   const colliding = new Set<number>();
-  const consider = (i: number, j: number) => {
+  const consider = (i: number, j: number, withFarBelow: boolean) => {
     const a = boxes[i]!;
     const b = boxes[j]!;
+    if (withFarBelow && axisAligned(a) && axisAligned(b) && (a.max[1] <= b.min[1] + TOUCH || b.max[1] <= a.min[1] + TOUCH)) {
+      const bAbove = b.min[1] >= a.max[1] - TOUCH;
+      const gap = bAbove ? b.min[1] - a.max[1] : a.min[1] - b.max[1];
+      const [top, bottom] = bAbove ? [j, i] : [i, j];
+      below[top]!.push(bottom);
+      if (gap <= TOUCH) holds[top]!.push(bottom);
+      return;
+    }
     const apart = a.straight && b.straight && (a.max[1] < b.min[1] - CONTACT_EPS || b.max[1] < a.min[1] - CONTACT_EPS);
     if (!apart && boxesCollide(a, b) && boxesCollide(grow(a, -OVERLAP), b)) {
       colliding.add(i).add(j);
@@ -115,11 +166,14 @@ function link(planks: readonly KaplaPlank[], boxes: readonly Box[]): Links {
     }
     const interval = a.straight && b.straight ? straightInterval(a, b) : contactInterval(a, b, UP);
     const bothStraight = a.straight && b.straight;
-    if (interval && (interval[1] < -interval[0] ? -interval[1] : interval[0]) <= TOUCH) {
+    if (interval) {
       const bAbove = interval[1] < -interval[0];
-      const [top, bottom] = bAbove ? [j, i] : [i, j];
-      below[top]!.push(bottom);
-      holds[top]!.push(bottom);
+      const gap = bAbove ? -interval[1] : interval[0];
+      if (gap <= TOUCH || withFarBelow) {
+        const [top, bottom] = bAbove ? [j, i] : [i, j];
+        below[top]!.push(bottom);
+        if (gap <= TOUCH) holds[top]!.push(bottom);
+      }
     }
     if (bothStraight || apart || !boxesCollide(grow(a, 2 * TOUCH), b)) return;
     if (a.straight !== b.straight) {
@@ -136,7 +190,8 @@ function link(planks: readonly KaplaPlank[], boxes: readonly Box[]): Links {
     }
   };
 
-  nearPairs(boxes, consider);
+  if (farBelow) xzPairs(boxes, (i, j) => consider(i, j, true));
+  else nearPairs(boxes, (i, j) => consider(i, j, false));
   return { below, holds, mutual, colliding };
 }
 
@@ -157,7 +212,7 @@ function groundedStones(boxes: readonly Box[], holds: number[][]): boolean[] {
 
 export function findProblems(planks: readonly KaplaPlank[]): Problems {
   const boxes = planks.map(cachedBox);
-  const { holds, colliding } = link(planks, boxes);
+  const { holds, colliding } = link(planks, boxes, false);
   const grounded = groundedStones(boxes, holds);
   return {
     floating: planks.filter((_, i) => !grounded[i] && !colliding.has(i)).map((p) => p.id),
@@ -170,9 +225,43 @@ export function findProblems(planks: readonly KaplaPlank[]): Problems {
  * Steine, die sich nur gegenseitig halten, landen im selben Schritt. Je Schritt höchstens
  * `maxPerStep` Steine einer Höhe. Liefert nur die Steine, deren Schritt sich ändert.
  */
+/** Höchste Steine unter jedem Stein. Reicht für die Baureihenfolge und bleibt auch bei großen Türmen klein. */
+function ceilingBelow(boxes: readonly Box[]): number[][] {
+  const best = boxes.map(() => -Infinity);
+  const below = boxes.map(() => [] as number[]);
+  const stack = (i: number, j: number, record: boolean) => {
+    const a = boxes[i]!;
+    const b = boxes[j]!;
+    let top = -1;
+    let bottom = -1;
+    if (axisAligned(a) && axisAligned(b)) {
+      if (b.min[1] >= a.max[1] - TOUCH) {
+        top = j;
+        bottom = i;
+      } else if (a.min[1] >= b.max[1] - TOUCH) {
+        top = i;
+        bottom = j;
+      }
+    } else {
+      const interval = a.straight && b.straight ? straightInterval(a, b) : contactInterval(a, b, UP);
+      if (!interval) return;
+      const bAbove = interval[1] < -interval[0];
+      top = bAbove ? j : i;
+      bottom = bAbove ? i : j;
+    }
+    if (top < 0) return;
+    if (!record) best[top] = Math.max(best[top]!, boxes[bottom]!.max[1]);
+    else if (boxes[bottom]!.max[1] >= best[top]! - TOUCH) below[top]!.push(bottom);
+  };
+  xzPairs(boxes, (i, j) => stack(i, j, false));
+  xzPairs(boxes, (i, j) => stack(i, j, true));
+  return below;
+}
+
 export function planSteps(planks: readonly KaplaPlank[], maxPerStep: number): KaplaPlank[] {
   const boxes = planks.map(cachedBox);
-  const { below, mutual } = link(planks, boxes);
+  const { mutual } = link(planks, boxes, false);
+  const below = ceilingBelow(boxes);
 
   const parent = planks.map((_, i) => i);
   const root = (i: number): number => {

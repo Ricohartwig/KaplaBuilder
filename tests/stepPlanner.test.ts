@@ -18,6 +18,11 @@ describe('planSteps', () => {
     expect(steps(tower)).toEqual([4, 1, 3, 2]);
   });
 
+  it('baut den Bodenstein, bevor ein schräges Dach darüber kommt', () => {
+    const planks = [stone([0, 10, 0], 'flat', 0, [35, 0]), stone([0, 0.5, 0])];
+    expect(steps(planks)).toEqual([2, 1]);
+  });
+
   it('legt einen schwebenden Stein erst, wenn der Stein darunter dran war', () => {
     const planks = [stone([0, 8.5, 0]), stone([0, 1.5, 0]), stone([0, 0.5, 0])];
     expect(steps(planks)).toEqual([3, 2, 1]);
