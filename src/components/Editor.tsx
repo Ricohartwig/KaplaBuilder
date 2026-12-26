@@ -7,6 +7,8 @@ import { loadProject, useKaplaStore } from '@/store/useKaplaStore';
 import type { PerformanceReport } from './canvas/PerformanceProbe';
 import { HintBar } from './ui/HintBar';
 import { LeftToolbar } from './ui/LeftToolbar';
+import { SimulationBar } from './ui/SimulationBar';
+import { TimelineBar } from './ui/TimelineBar';
 import { RightPanel } from './ui/RightPanel';
 import { ShortcutsModal } from './ui/ShortcutsModal';
 import { Toast } from './ui/Toast';
@@ -76,6 +78,7 @@ function DebugPanel({ report }: { report: PerformanceReport | null }) {
 export function Editor() {
   const [stage, setStage] = useState<Stage>({ state: 'loading' });
   const [report, setReport] = useState<PerformanceReport | null>(null);
+  const mode = useKaplaStore((s) => s.stage);
   const theme = useKaplaStore((s) => s.theme);
   useShortcuts();
 
@@ -112,9 +115,15 @@ export function Editor() {
         <KaplaScene onReport={stage.debug ? setReport : undefined} />
       </div>
       <TopBar />
-      <LeftToolbar />
-      <RightPanel />
-      <HintBar />
+      {mode === 'edit' && (
+        <>
+          <LeftToolbar />
+          <RightPanel />
+          <HintBar />
+        </>
+      )}
+      {mode === 'steps' && <TimelineBar />}
+      {mode === 'sim' && <SimulationBar />}
       <Toast />
       {stage.debug && <DebugPanel report={report} />}
       <ShortcutsModal />

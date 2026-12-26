@@ -15,6 +15,9 @@ export type CollisionMode = 'block' | 'warn';
 /** pitch: ein Ende hebt sich, roll: der Stein kippt um seine lange Achse */
 export type TiltAxis = 'pitch' | 'roll';
 export type AngleStep = 1 | 5 | 15;
+/** edit: bauen, steps: Bauschritte ansehen, sim: Schwerkraft */
+export type Stage = 'edit' | 'steps' | 'sim';
+export type SimTool = 'push' | 'drag' | 'remove' | 'drop';
 export type ViewPreset = 'iso' | 'front' | 'side' | 'top' | 'focus' | 'toggleTop';
 
 export interface HeldPose {
@@ -51,9 +54,28 @@ interface SettingsState {
   light: number;
   orthographic: boolean;
   panelOpen: boolean;
+  maxPerStep: number;
+}
+
+export interface SimControls {
+  running: boolean;
+  slow: boolean;
+  tool: SimTool;
+  /** Erhöht sich beim Zurücksetzen */
+  run: number;
 }
 
 interface TransientState {
+  stage: Stage;
+  shownStep: number;
+  /** 0 bis 1 */
+  explosion: number;
+  spread: number;
+  guides: boolean;
+  sim: SimControls;
+  simStatus: { moved: string[]; resting: boolean };
+  /** Ergebnis der letzten Prüfung aller Zwischenstände, gültig für genau diese Steine */
+  stepCheck: { planks: KaplaPlank[]; wobbling: Map<number, string[]> } | null;
   tool: Tool;
   selection: string[];
   carry: Carry | null;
@@ -108,6 +130,16 @@ export const useKaplaStore = create<KaplaState>()(
         light: 1,
         orthographic: false,
         panelOpen: true,
+        maxPerStep: 8,
+
+        stage: 'edit',
+        shownStep: 1,
+        explosion: 0,
+        spread: 0,
+        guides: true,
+        sim: { running: true, slow: false, tool: 'push', run: 0 },
+        simStatus: { moved: [], resting: false },
+        stepCheck: null,
 
         tool: 'build',
         selection: [],
@@ -186,6 +218,7 @@ export const useKaplaStore = create<KaplaState>()(
         light: s.light,
         orthographic: s.orthographic,
         panelOpen: s.panelOpen,
+        maxPerStep: s.maxPerStep,
       }),
       merge: (stored, current) => {
         const data = (stored ?? {}) as Partial<Persisted>;

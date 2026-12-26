@@ -13,6 +13,7 @@ import {
 import { boundsOf, cachedBox, type Bounds } from '@/lib/geometry';
 import { HELPER_LAYER } from '@/lib/three/GhostVisual';
 import { selectedPlanks } from '@/store/editorActions';
+import { presentedPlanks } from '@/store/stageActions';
 import { useKaplaStore, type ViewPreset } from '@/store/useKaplaStore';
 
 const FOV = 32;
@@ -127,7 +128,7 @@ export function CameraRig() {
     handled.current = command;
     const destination = (preset: ViewPreset): View => {
       const selected = selectedPlanks();
-      const planks = selected.length > 0 && preset === 'focus' ? selected : useKaplaStore.getState().planks;
+      const planks = selected.length > 0 && preset === 'focus' ? selected : presentedPlanks(useKaplaStore.getState());
       const bounds = boundsOf(planks.map(cachedBox));
       const angles = preset === 'focus' || preset === 'toggleTop' ? view.current : PRESETS[preset];
       const { theta, phi } = angles;

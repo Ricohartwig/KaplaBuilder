@@ -40,6 +40,13 @@ const GROUPS: { title: string; rows: [keys: string[], text: string][] }[] = [
     ],
   },
   {
+    title: 'Bauschritte',
+    rows: [
+      [['←', '→'], 'Schritt zurück und vor'],
+      [['Esc'], 'Zurück zum Bauen'],
+    ],
+  },
+  {
     title: 'Kamera',
     rows: [
       [['Rechtsklick'], 'Drehen'],

@@ -205,13 +205,13 @@ export async function checkSteps(
   planks: readonly KaplaPlank[],
   onProgress: (done: number, total: number) => boolean,
 ): Promise<Map<number, string[]> | null> {
-  const module = await loadRapier();
+  const rapierModule = await loadRapier();
   const total = lastStep(planks);
   const result = new Map<number, string[]>();
   for (let step = 1; step <= total; step++) {
     if (!onProgress(step - 1, total)) return null;
     await new Promise((resolve) => setTimeout(resolve));
-    const moved = settle(module, planks.filter((p) => p.step <= step));
+    const moved = settle(rapierModule, planks.filter((p) => p.step <= step));
     if (moved.length > 0) result.set(step, moved);
   }
   return onProgress(total, total) ? result : null;

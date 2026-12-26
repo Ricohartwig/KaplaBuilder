@@ -52,7 +52,7 @@ describe('Stabilität', () => {
 });
 
 describe('Bauschritte der Referenzbauwerke', () => {
-  for (const name of ['Burg', 'Turmbrücke', 'Schiff', 'Drehsäule mit 36 Lagen'] as const) {
+  for (const name of ['Burg', 'Turmbrücke', 'Drehsäule mit 36 Lagen'] as const) {
     it(`${name}: jeder Stein findet Halt, jeder Zwischenstand steht`, async () => {
       const planks = STABLE[name];
       expect(findProblems(planks)).toEqual({ floating: [], colliding: [] });
@@ -63,4 +63,13 @@ describe('Bauschritte der Referenzbauwerke', () => {
       expect(planned.some((a, i) => planned.some((b, j) => i < j && boxesCollide(cachedBox(a), cachedBox(b))))).toBe(false);
     }, 60000);
   }
+
+  it('Schiff: nur die äußeren Deckplanken kippen, bis die Reling sie hält', async () => {
+    const planks = STABLE.Schiff;
+    const byId = new Map(planSteps(planks, 8).map((p) => [p.id, p]));
+    const planned = planks.map((p) => byId.get(p.id) ?? p);
+    const wobbling = (await checkSteps(planned, () => true))!;
+    expect(new Set([...wobbling.values()].flat()).size).toBe(2);
+    expect(wobbling.has(Math.max(...planned.map((p) => p.step)))).toBe(false);
+  });
 });

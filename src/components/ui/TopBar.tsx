@@ -4,6 +4,7 @@ import {
   Box,
   CircleHelp,
   Focus,
+  Layers,
   Grid2x2,
   Moon,
   PanelRight,
@@ -12,6 +13,7 @@ import {
   Sun,
   Trash,
   Undo2,
+  Weight,
   type LucideIcon,
 } from 'lucide-react';
 import { useMemo } from 'react';
@@ -19,6 +21,7 @@ import { useStore } from 'zustand';
 import { boundsOf, cachedBox } from '@/lib/geometry';
 import { formatCm } from '@/lib/kaplaConstants';
 import { redo, undo } from '@/store/editorActions';
+import { enterSimulation, enterSteps, leaveStage } from '@/store/stageActions';
 import { useKaplaStore, type ViewMode, type ViewPreset } from '@/store/useKaplaStore';
 import { IconButton, Segmented } from './controls';
 
@@ -48,6 +51,10 @@ export function TopBar() {
   const canUndo = useStore(useKaplaStore.temporal, (s) => s.pastStates.length > 0);
   const canRedo = useStore(useKaplaStore.temporal, (s) => s.futureStates.length > 0);
   const bounds = useMemo(() => boundsOf(planks.map(cachedBox)), [planks]);
+  const stage = useKaplaStore((s) => s.stage);
+  const editing = stage === 'edit';
+  const stageButton = (active: boolean) =>
+    `flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold whitespace-nowrap disabled:opacity-35 ${active ? 'bg-accent text-accent-ink' : 'bg-raised enabled:hover:bg-accent-soft'}`;
   const ThemeIcon: LucideIcon = theme === 'dark' ? Sun : Moon;
 
   return (
@@ -70,12 +77,12 @@ export function TopBar() {
       />
 
       <Divider />
-      <IconButton icon={Undo2} label="Rückgängig" shortcut="Strg+Z" onClick={undo} disabled={!canUndo} />
-      <IconButton icon={Redo2} label="Wiederholen" shortcut="Strg+Y" onClick={redo} disabled={!canRedo} />
+      <IconButton icon={Undo2} label="Rückgängig" shortcut="Strg+Z" onClick={undo} disabled={!canUndo || !editing} />
+      <IconButton icon={Redo2} label="Wiederholen" shortcut="Strg+Y" onClick={redo} disabled={!canRedo || !editing} />
       <IconButton
         icon={Trash}
         label="Alles abräumen"
-        disabled={planks.length === 0}
+        disabled={planks.length === 0 || !editing}
         onClick={() => {
           clearPlanks();
           notify('Abgeräumt. Mit Strg+Z kommt alles zurück');
@@ -118,6 +125,26 @@ export function TopBar() {
           </span>
         )}
       </div>
+      <button
+        type="button"
+        disabled={planks.length === 0}
+        aria-pressed={stage === 'steps'}
+        title="Aufbau Schritt für Schritt ansehen"
+        className={stageButton(stage === 'steps')}
+        onClick={stage === 'steps' ? leaveStage : enterSteps}
+      >
+        <Layers size={15} aria-hidden /> Bauschritte
+      </button>
+      <button
+        type="button"
+        disabled={planks.length === 0}
+        aria-pressed={stage === 'sim'}
+        title="Schwerkraft einschalten und sehen, ob das Bauwerk hält"
+        className={stageButton(stage === 'sim')}
+        onClick={stage === 'sim' ? leaveStage : enterSimulation}
+      >
+        <Weight size={15} aria-hidden /> Stabilität testen
+      </button>
       <Divider />
       <IconButton
         icon={ThemeIcon}
