@@ -9,12 +9,17 @@ import {
   DoubleSide,
   Group,
   InstancedMesh,
+  Mesh,
   Object3D,
+  Points,
   ShaderMaterial,
+  SphereGeometry,
 } from 'three';
 
 const dummy = new Object3D();
 const PAD = 52;
+const FLOWER_COLORS = ['#f2d15b', '#f4f0e4', '#e48aa8', '#c9a0e0', '#f0a15a'];
+const BUTTERFLY_COLORS = ['#f0c14a', '#f08a4b', '#f4efe4', '#d978c4', '#7eb6e8'];
 
 function hash(n: number) {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -38,14 +43,14 @@ function scatter(count: number, seed: number, minR: number, maxR: number, avoidR
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
     i += 1;
-    if (avoidRiver && Math.abs(z - riverZ(x)) < 14) continue;
+    if (avoidRiver && Math.abs(z - riverZ(x)) < 16) continue;
     items.push({ x, z, scale: 0.85 + hash(seed + i * 9.2) * 0.7, turn: hash(seed + i) * Math.PI * 2, tint: hash(seed + i * 4.2) });
   }
   return items;
 }
 
 function riverZ(x: number) {
-  return Math.sin(x * 0.022) * 8 + Math.sin(x * 0.009) * 5 - 34;
+  return Math.sin(x * 0.016) * 12 + Math.sin(x * 0.007) * 7 - 42;
 }
 
 function place(mesh: InstancedMesh | null, items: Plant[], y: (item: Plant) => number) {
@@ -83,7 +88,7 @@ function River({ dark }: { dark: boolean }) {
           uniform vec3 uShallow;
           varying vec2 vUv;
           void main() {
-            float wave = sin(vUv.x * 28.0 + uTime * 1.6) * 0.5 + sin(vUv.y * 18.0 - uTime * 1.1) * 0.5;
+            float wave = sin(vUv.x * 36.0 + uTime * 1.6) * 0.5 + sin(vUv.y * 18.0 - uTime * 1.1) * 0.5;
             float foam = smoothstep(0.35, 0.9, abs(vUv.y - 0.5) * 2.0);
             vec3 color = mix(uDeep, uShallow, 0.45 + wave * 0.18);
             color = mix(color, vec3(0.86, 0.94, 0.95), foam * 0.28);
@@ -94,14 +99,14 @@ function River({ dark }: { dark: boolean }) {
   );
 
   const geometry = useMemo(() => {
-    const segments = 80;
+    const segments = 120;
     const positions: number[] = [];
     const uvs: number[] = [];
     const indices: number[] = [];
     for (let i = 0; i <= segments; i++) {
-      const x = -180 + (360 * i) / segments;
+      const x = -340 + (680 * i) / segments;
       const z = riverZ(x);
-        const width = 8 + Math.sin(i * 0.35) * 1.6;
+      const width = 9 + Math.sin(i * 0.35) * 1.8;
       positions.push(x, 0.04, z - width, x, 0.04, z + width);
       uvs.push(i / segments, 0, i / segments, 1);
       if (i < segments) {
@@ -132,27 +137,36 @@ function River({ dark }: { dark: boolean }) {
 }
 
 function Mountains({ dark }: { dark: boolean }) {
-  const group = useRef<Group>(null);
   const peaks = useMemo(
     () =>
-      Array.from({ length: 16 }, (_, i) => ({
-        x: -200 + i * 26 + hash(i) * 8,
-        z: -92 - hash(i + 9) * 18,
-        h: 56 + hash(i + 3) * 36,
-        w: 26 + hash(i + 6) * 18,
-        snow: hash(i + 12) > 0.45,
+      Array.from({ length: 22 }, (_, i) => ({
+        x: -280 + i * 26 + hash(i) * 10,
+        z: -168 - hash(i + 9) * 28,
+        h: 72 + hash(i + 3) * 48,
+        w: 32 + hash(i + 6) * 22,
+        snow: hash(i + 12) > 0.4,
+      })),
+    [],
+  );
+  const far = useMemo(
+    () =>
+      Array.from({ length: 14 }, (_, i) => ({
+        x: -260 + i * 40 + hash(i + 20) * 12,
+        z: -230 - hash(i + 4) * 24,
+        h: 90 + hash(i + 8) * 40,
+        w: 40 + hash(i + 11) * 18,
       })),
     [],
   );
 
-  useFrame(({ camera }) => {
-    if (!group.current) return;
-    group.current.position.x = camera.position.x * 0.28;
-    group.current.position.z = camera.position.z * 0.18;
-  });
-
   return (
-    <group ref={group}>
+    <group>
+      {far.map((peak, i) => (
+        <mesh key={`far-${i}`} position={[peak.x, peak.h * 0.38, peak.z]} receiveShadow>
+          <coneGeometry args={[peak.w, peak.h, 5]} />
+          <meshStandardMaterial color={dark ? '#3a4558' : '#8aa0a4'} roughness={1} />
+        </mesh>
+      ))}
       {peaks.map((peak, i) => (
         <group key={i} position={[peak.x, 0, peak.z]}>
           <mesh position-y={peak.h * 0.42} castShadow receiveShadow>
@@ -167,8 +181,8 @@ function Mountains({ dark }: { dark: boolean }) {
           )}
         </group>
       ))}
-      <mesh position={[0, 10, -168]} receiveShadow>
-        <planeGeometry args={[560, 36]} />
+      <mesh position={[0, 8, -280]} receiveShadow>
+        <planeGeometry args={[900, 48]} />
         <meshStandardMaterial color={dark ? '#314056' : '#8eaa86'} roughness={1} side={DoubleSide} />
       </mesh>
     </group>
@@ -176,7 +190,7 @@ function Mountains({ dark }: { dark: boolean }) {
 }
 
 function Trees({ dark }: { dark: boolean }) {
-  const trees = useMemo(() => scatter(36, 4, 58, 96, true), []);
+  const trees = useMemo(() => scatter(64, 4, 60, 168, true), []);
   const trunks = useRef<InstancedMesh>(null);
   const crowns = useRef<InstancedMesh>(null);
   const trunkGeo = useMemo(() => new CylinderGeometry(0.55, 0.85, 5.4, 6), []);
@@ -211,21 +225,231 @@ function Trees({ dark }: { dark: boolean }) {
   );
 }
 
+function Flowers({ dark }: { dark: boolean }) {
+  const flowers = useMemo(() => scatter(90, 18, 56, 150, true), []);
+  const stems = useRef<InstancedMesh>(null);
+  const heads = useRef<InstancedMesh>(null);
+  const stemGeo = useMemo(() => new CylinderGeometry(0.06, 0.08, 1.1, 4), []);
+  const headGeo = useMemo(() => new SphereGeometry(0.28, 6, 5), []);
+
+  useLayoutEffect(() => {
+    place(stems.current, flowers, (item) => 0.55 * item.scale);
+    place(heads.current, flowers, (item) => 1.15 * item.scale);
+    flowers.forEach((item, i) => {
+      const color = FLOWER_COLORS[Math.floor(item.tint * FLOWER_COLORS.length)] ?? FLOWER_COLORS[0]!;
+      heads.current?.setColorAt(i, new Color(dark ? color : color).offsetHSL(0, dark ? -0.08 : 0, dark ? -0.12 : 0));
+    });
+    if (heads.current?.instanceColor) heads.current.instanceColor.needsUpdate = true;
+  }, [flowers, dark]);
+
+  useLayoutEffect(
+    () => () => {
+      stemGeo.dispose();
+      headGeo.dispose();
+    },
+    [stemGeo, headGeo],
+  );
+
+  return (
+    <group>
+      <instancedMesh ref={stems} args={[stemGeo, undefined, flowers.length]}>
+        <meshStandardMaterial color={dark ? '#2f5a32' : '#3f7a3a'} roughness={0.9} />
+      </instancedMesh>
+      <instancedMesh ref={heads} args={[headGeo, undefined, flowers.length]}>
+        <meshStandardMaterial color="#ffffff" roughness={0.7} />
+      </instancedMesh>
+    </group>
+  );
+}
+
+function Reeds({ dark }: { dark: boolean }) {
+  const reeds = useMemo(() => {
+    const items: Plant[] = [];
+    for (let i = 0; i < 48; i++) {
+      const x = -220 + hash(40 + i) * 440;
+      const side = hash(70 + i) > 0.5 ? 1 : -1;
+      items.push({
+        x,
+        z: riverZ(x) + side * (11 + hash(90 + i) * 3),
+        scale: 0.8 + hash(110 + i) * 0.6,
+        turn: hash(130 + i) * Math.PI,
+        tint: hash(150 + i),
+      });
+    }
+    return items;
+  }, []);
+  const mesh = useRef<InstancedMesh>(null);
+  const geo = useMemo(() => new ConeGeometry(0.18, 2.4, 4), []);
+
+  useLayoutEffect(() => {
+    place(mesh.current, reeds, (item) => 1.2 * item.scale);
+  }, [reeds]);
+  useLayoutEffect(() => () => geo.dispose(), [geo]);
+
+  return (
+    <instancedMesh ref={mesh} args={[geo, undefined, reeds.length]} castShadow>
+      <meshStandardMaterial color={dark ? '#3d5a34' : '#5d8a42'} roughness={0.85} />
+    </instancedMesh>
+  );
+}
+
+function Rocks({ dark }: { dark: boolean }) {
+  const rocks = useMemo(() => scatter(16, 55, 62, 140, true), []);
+  return (
+    <group>
+      {rocks.map((rock, i) => (
+        <mesh
+          key={i}
+          position={[rock.x, 0.35 * rock.scale, rock.z]}
+          rotation={[rock.tint, rock.turn, rock.tint * 0.4]}
+          scale={[rock.scale * 1.4, rock.scale * 0.7, rock.scale]}
+          castShadow
+          receiveShadow
+        >
+          <dodecahedronGeometry args={[1.1, 0]} />
+          <meshStandardMaterial color={dark ? '#5c6168' : '#8d8680'} roughness={0.95} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function Butterfly({ seed }: { seed: number }) {
+  const group = useRef<Group>(null);
+  const left = useRef<Mesh>(null);
+  const right = useRef<Mesh>(null);
+  const color = BUTTERFLY_COLORS[seed % BUTTERFLY_COLORS.length]!;
+  const radius = 34 + hash(seed + 3) * 46;
+  const height = 3.6 + hash(seed + 5) * 2.4;
+  const speed = 0.28 + hash(seed + 7) * 0.22;
+  const phase = hash(seed + 9) * Math.PI * 2;
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime * speed + phase;
+    if (group.current) {
+      group.current.position.set(Math.cos(t) * radius, height + Math.sin(t * 2.4) * 0.8, Math.sin(t * 0.85) * radius * 0.72 - 6);
+      group.current.rotation.y = t + Math.PI / 2;
+    }
+    const flap = Math.sin(clock.elapsedTime * 16 + seed) * 0.85;
+    if (left.current) left.current.rotation.z = 0.35 + flap;
+    if (right.current) right.current.rotation.z = -0.35 - flap;
+  });
+
+  return (
+    <group ref={group}>
+      <mesh>
+        <sphereGeometry args={[0.12, 6, 5]} />
+        <meshStandardMaterial color="#3a2a22" roughness={0.7} />
+      </mesh>
+      <mesh ref={left} position={[-0.08, 0, 0]}>
+        <circleGeometry args={[0.55, 8]} />
+        <meshStandardMaterial color={color} roughness={0.55} side={DoubleSide} />
+      </mesh>
+      <mesh ref={right} position={[0.08, 0, 0]}>
+        <circleGeometry args={[0.55, 8]} />
+        <meshStandardMaterial color={color} roughness={0.55} side={DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
+
+function Pollen({ dark }: { dark: boolean }) {
+  const points = useRef<Points>(null);
+  const seeds = useMemo(
+    () =>
+      Array.from({ length: 140 }, (_, i) => ({
+        x: (hash(200 + i) - 0.5) * 220,
+        y: 1.2 + hash(240 + i) * 10,
+        z: (hash(280 + i) - 0.5) * 220,
+        drift: 0.15 + hash(320 + i) * 0.35,
+        phase: hash(360 + i) * Math.PI * 2,
+      })),
+    [],
+  );
+  const positions = useMemo(() => new Float32Array(seeds.length * 3), [seeds.length]);
+
+  useFrame(({ clock }) => {
+    const attr = points.current?.geometry.getAttribute('position');
+    if (!attr) return;
+    seeds.forEach((seed, i) => {
+      const t = clock.elapsedTime * seed.drift + seed.phase;
+      attr.setXYZ(i, seed.x + Math.sin(t) * 1.6, seed.y + Math.sin(t * 1.7) * 0.7, seed.z + Math.cos(t * 0.8) * 1.6);
+    });
+    attr.needsUpdate = true;
+  });
+
+  return (
+    <points ref={points}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+      </bufferGeometry>
+      <pointsMaterial
+        color={dark ? '#f0d78a' : '#fff6d2'}
+        size={dark ? 0.55 : 0.38}
+        transparent
+        opacity={dark ? 0.85 : 0.7}
+        depthWrite={false}
+        sizeAttenuation
+      />
+    </points>
+  );
+}
+
+function Clouds({ dark }: { dark: boolean }) {
+  const group = useRef<Group>(null);
+  const clouds = useMemo(
+    () =>
+      Array.from({ length: 7 }, (_, i) => ({
+        x: -180 + i * 58 + hash(400 + i) * 20,
+        y: 48 + hash(420 + i) * 16,
+        z: -90 - hash(440 + i) * 70,
+        s: 8 + hash(460 + i) * 7,
+      })),
+    [],
+  );
+
+  useFrame(({ clock }) => {
+    if (!group.current) return;
+    group.current.position.x = ((clock.elapsedTime * 1.4) % 80) - 40;
+  });
+
+  return (
+    <group ref={group}>
+      {clouds.map((cloud, i) => (
+        <group key={i} position={[cloud.x, cloud.y, cloud.z]} scale={cloud.s}>
+          <mesh>
+            <sphereGeometry args={[1, 8, 6]} />
+            <meshStandardMaterial color={dark ? '#8ea0b4' : '#f7fbff'} roughness={1} />
+          </mesh>
+          <mesh position={[0.8, -0.1, 0.2]} scale={0.7}>
+            <sphereGeometry args={[1, 8, 6]} />
+            <meshStandardMaterial color={dark ? '#8ea0b4' : '#f7fbff'} roughness={1} />
+          </mesh>
+          <mesh position={[-0.7, -0.15, -0.1]} scale={0.62}>
+            <sphereGeometry args={[1, 8, 6]} />
+            <meshStandardMaterial color={dark ? '#8ea0b4' : '#f7fbff'} roughness={1} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 function Ground({ dark }: { dark: boolean }) {
   const meadow = dark ? '#2a4a30' : '#6f9a4c';
   const earth = dark ? '#5a4634' : '#a78458';
   const bank = dark ? '#4a3b2c' : '#8d6a42';
-  const patches = useMemo(() => scatter(18, 30, 60, 170, false), []);
+  const patches = useMemo(() => scatter(28, 30, 64, 260, false), []);
 
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position-y={-0.08} receiveShadow>
-        <circleGeometry args={[420, 72]} />
+        <circleGeometry args={[780, 80]} />
         <meshStandardMaterial color={meadow} roughness={0.96} />
       </mesh>
       {patches.map((patch, i) => (
         <mesh key={i} rotation-x={-Math.PI / 2} position={[patch.x, -0.05, patch.z]} receiveShadow>
-          <circleGeometry args={[7 + patch.scale * 8, 18]} />
+          <circleGeometry args={[8 + patch.scale * 10, 18]} />
           <meshStandardMaterial color={earth} roughness={1} />
         </mesh>
       ))}
@@ -247,17 +471,25 @@ function KeepAlive() {
   return null;
 }
 
-/** Wiese, Erde, Fluss, Bäume und eine Bergkulisse, die langsamer mitzieht als die Kamera. */
+/** Große feste Landschaft: Wiese, Erde, Fluss, Bäume, Blumen, Berge, Wolken und kleine Tiere. */
 export function BuildWorld({ dark }: { dark: boolean }) {
   return (
     <group>
       <color attach="background" args={[dark ? '#1a2430' : '#b9d4ea']} />
-      <fog attach="fog" args={[dark ? '#1c2834' : '#c5d8e6', 140, 380]} />
+      <fog attach="fog" args={[dark ? '#1c2834' : '#c5d8e6', 210, 640]} />
       <hemisphereLight args={[dark ? '#9eb6d4' : '#e7f3ff', dark ? '#24301f' : '#6d8a45', 0.72]} />
       <Ground dark={dark} />
       <River dark={dark} />
+      <Reeds dark={dark} />
       <Trees dark={dark} />
+      <Flowers dark={dark} />
+      <Rocks dark={dark} />
       <Mountains dark={dark} />
+      <Clouds dark={dark} />
+      {Array.from({ length: 9 }, (_, i) => (
+        <Butterfly key={i} seed={i + 1} />
+      ))}
+      <Pollen dark={dark} />
       <KeepAlive />
     </group>
   );

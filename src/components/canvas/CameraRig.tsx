@@ -119,10 +119,10 @@ export function CameraRig() {
     if (framedWorld.current) return;
     framedWorld.current = true;
     view.current = {
-      target: new Vector3(0, 6, -14),
+      target: new Vector3(0, 6, -16),
       theta: ISO.theta,
-      phi: 1.26,
-      distance: 98,
+      phi: 1.24,
+      distance: 112,
     };
     apply();
   }, [world, apply]);
@@ -216,7 +216,7 @@ export function CameraRig() {
         dampingFactor={0.12}
         rotateSpeed={0.85}
         minDistance={12}
-        maxDistance={420}
+        maxDistance={560}
         minZoom={0.8}
         maxZoom={90}
         minPolarAngle={TOP_PHI}
