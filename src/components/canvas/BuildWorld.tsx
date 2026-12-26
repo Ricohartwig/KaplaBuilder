@@ -39,7 +39,7 @@ function scatter(count: number, seed: number, minR: number, maxR: number, avoidR
     const z = Math.sin(a) * r;
     i += 1;
     if (avoidRiver && Math.abs(z - riverZ(x)) < 14) continue;
-    items.push({ x, z, scale: 0.75 + hash(seed + i * 9.2) * 0.85, turn: hash(seed + i) * Math.PI * 2, tint: hash(seed + i * 4.2) });
+    items.push({ x, z, scale: 0.85 + hash(seed + i * 9.2) * 0.7, turn: hash(seed + i) * Math.PI * 2, tint: hash(seed + i * 4.2) });
   }
   return items;
 }
@@ -176,15 +176,15 @@ function Mountains({ dark }: { dark: boolean }) {
 }
 
 function Trees({ dark }: { dark: boolean }) {
-  const trees = useMemo(() => scatter(36, 4, 40, 95, true), []);
+  const trees = useMemo(() => scatter(36, 4, 58, 96, true), []);
   const trunks = useRef<InstancedMesh>(null);
   const crowns = useRef<InstancedMesh>(null);
   const trunkGeo = useMemo(() => new CylinderGeometry(0.55, 0.85, 5.4, 6), []);
-  const crownGeo = useMemo(() => new ConeGeometry(3.6, 9.2, 7), []);
+  const crownGeo = useMemo(() => new ConeGeometry(3.4, 8.8, 7), []);
 
   useLayoutEffect(() => {
     place(trunks.current, trees, (item) => 2.7 * item.scale);
-    place(crowns.current, trees, (item) => 8.6 * item.scale);
+    place(crowns.current, trees, (item) => 8.4 * item.scale);
     trees.forEach((item, i) => {
       crowns.current?.setColorAt(i, new Color(dark ? '#1d5c3c' : '#2f7d45').offsetHSL(0, 0, (item.tint - 0.5) * 0.1));
     });

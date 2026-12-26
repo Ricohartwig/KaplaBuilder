@@ -119,10 +119,10 @@ export function CameraRig() {
     if (framedWorld.current) return;
     framedWorld.current = true;
     view.current = {
-      target: new Vector3(0, 6, -16),
+      target: new Vector3(0, 6, -14),
       theta: ISO.theta,
-      phi: 1.28,
-      distance: 96,
+      phi: 1.26,
+      distance: 98,
     };
     apply();
   }, [world, apply]);

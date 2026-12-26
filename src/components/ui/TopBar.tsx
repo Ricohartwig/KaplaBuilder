@@ -62,7 +62,7 @@ export function TopBar() {
   const ThemeIcon: LucideIcon = theme === 'dark' ? Sun : Moon;
 
   return (
-    <header className="glass absolute inset-x-0 top-0 z-20 flex h-13 items-center gap-1 border-x-0 border-t-0 px-3">
+    <header className="glass absolute inset-x-0 top-0 z-20 flex h-13 items-center gap-1 overflow-x-auto border-x-0 border-t-0 px-3">
       <Link href="/" aria-label="Zur Startseite" className="flex shrink-0 items-center gap-2 pr-1" title="Zur Startseite">
         {/* eslint-disable-next-line @next/next/no-img-element -- statisches SVG, Bildoptimierung bringt nichts */}
         <img src="/icon.svg" alt="" width={26} height={26} />
@@ -77,7 +77,7 @@ export function TopBar() {
         onChange={(e) => set({ projectName: e.target.value })}
         onBlur={(e) => !e.target.value.trim() && set({ projectName: 'Mein Bauwerk' })}
         onKeyDown={(e) => (e.key === 'Enter' || e.key === 'Escape') && e.currentTarget.blur()}
-        className="h-8 w-40 min-w-24 rounded-lg border border-transparent bg-transparent px-2 font-medium select-text hover:border-line focus:border-accent focus:bg-raised focus:outline-none"
+        className="h-8 w-40 min-w-20 shrink rounded-lg border border-transparent bg-transparent px-2 font-medium select-text hover:border-line focus:border-accent focus:bg-raised focus:outline-none max-[1280px]:w-28"
       />
 
       <Divider />
@@ -133,30 +133,33 @@ export function TopBar() {
         type="button"
         disabled={planks.length === 0}
         aria-pressed={stage === 'steps'}
+        aria-label="Bauschritte"
         title="Aufbau Schritt für Schritt ansehen"
         className={stageButton(stage === 'steps')}
         onClick={stage === 'steps' ? leaveStage : enterSteps}
       >
-        <Layers size={15} aria-hidden /> Bauschritte
+        <Layers size={15} aria-hidden /> <span className="max-[1440px]:hidden">Bauschritte</span>
       </button>
       <button
         type="button"
         disabled={planks.length === 0}
         aria-pressed={stage === 'sim'}
+        aria-label="Stabilität testen"
         title="Schwerkraft einschalten und sehen, ob das Bauwerk hält"
         className={stageButton(stage === 'sim')}
         onClick={stage === 'sim' ? leaveStage : enterSimulation}
       >
-        <Weight size={15} aria-hidden /> Stabilität testen
+        <Weight size={15} aria-hidden /> <span className="max-[1440px]:hidden">Stabilität testen</span>
       </button>
       <button
         type="button"
         disabled={planks.length === 0}
+        aria-label="Bauplan (PDF)"
         title="Anleitung zum Nachbauen als PDF"
         className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold whitespace-nowrap text-accent-ink disabled:opacity-35"
         onClick={openPlan}
       >
-        <FileText size={15} aria-hidden /> Bauplan (PDF)
+        <FileText size={15} aria-hidden /> <span className="max-[1320px]:hidden">Bauplan (PDF)</span>
       </button>
       <Divider />
       <IconButton
