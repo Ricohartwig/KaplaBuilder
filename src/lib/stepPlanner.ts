@@ -260,8 +260,12 @@ function ceilingBelow(boxes: readonly Box[]): number[][] {
 
 export function planSteps(planks: readonly KaplaPlank[], maxPerStep: number): KaplaPlank[] {
   const boxes = planks.map(cachedBox);
-  const { mutual } = link(planks, boxes, false);
+  const { below: beside, mutual } = link(planks, boxes, false);
   const below = ceilingBelow(boxes);
+  // Ein geneigter Stein, der seitlich an einem aufrechten lehnt, hat oft keinen senkrechten Kontakt und kommt trotzdem erst nach seiner Stütze.
+  beside.forEach((list, i) => {
+    for (const j of list) if (!below[i]!.includes(j)) below[i]!.push(j);
+  });
 
   const parent = planks.map((_, i) => i);
   const root = (i: number): number => {

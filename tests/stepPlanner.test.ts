@@ -23,6 +23,18 @@ describe('planSteps', () => {
     expect(steps(planks)).toEqual([2, 1]);
   });
 
+  it('baut den aufrechten Stein, bevor ein geneigter seitlich daran lehnt', () => {
+    const s = Math.sin(Math.PI / 3);
+    const c = Math.cos(Math.PI / 3);
+    const reach = 0.5 + 7.5 * c + 0.5 * s;
+    const y = 7.5 * s + 0.5 * c;
+    // Der geneigte Stein steht weiter hinten und käme ohne die Stütze zuerst dran.
+    const wall = stone([0, 7.5, 4], 'upright');
+    const lean = stone([0, y, 4 - reach], 'flat', 0, [-60, 0]);
+    expect(findProblems([wall, lean])).toEqual({ floating: [], colliding: [] });
+    expect(steps([wall, lean], 1)).toEqual([1, 2]);
+  });
+
   it('legt einen schwebenden Stein erst, wenn der Stein darunter dran war', () => {
     const planks = [stone([0, 8.5, 0]), stone([0, 1.5, 0]), stone([0, 0.5, 0])];
     expect(steps(planks)).toEqual([3, 2, 1]);
