@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NATURAL_COLOR, type KaplaPlank, type PlankOrientation, type Tilt, type Vec3 } from '@/lib/kaplaConstants';
 import { findProblems, planSteps } from '@/lib/stepPlanner';
+import { roof } from './referenceBuilds';
 
 let n = 0;
 const stone = (position: Vec3, orientation: PlankOrientation = 'flat', rotationY = 0, tilt: Tilt = [0, 0]): KaplaPlank => ({
@@ -41,8 +42,10 @@ describe('planSteps', () => {
   });
 
   it('hält die Höchstzahl auch bei mehreren Paaren ein, die sich gegenseitig stützen', () => {
-    const lean = (x: number) => [stone([x, 7.4, -2.5], 'flat', 0, [-70, 0]), stone([x, 7.4, 2.5], 'flat', 0, [70, 0])];
-    const pairs = [0, 10, 20, 30, 40].flatMap(lean);
+    const pairs = [0, 10, 20, 30, 40].flatMap((x) =>
+      roof(60).map((p) => ({ ...p, id: `${p.id}-${x}`, position: [p.position[0] + x, p.position[1], p.position[2]] as Vec3 })),
+    );
+    expect(roof(60)).toHaveLength(2);
     const result = steps(pairs, 3);
     for (const s of new Set(result)) expect(result.filter((r) => r === s).length).toBeLessThanOrEqual(3);
   });
