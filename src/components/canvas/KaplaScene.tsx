@@ -140,7 +140,7 @@ function Studio() {
   const light = useKaplaStore((s) => s.light);
   const dark = useKaplaStore((s) => s.theme === 'dark');
   const world = useKaplaStore((s) => s.backdrop === 'world');
-  return <StudioLight planks={planks} intensity={light} dark={dark} reach={world ? 240 : 30} />;
+  return <StudioLight planks={planks} intensity={light} dark={dark} reach={world ? 380 : 30} />;
 }
 
 export default function KaplaScene({ onReport }: { onReport?: (report: PerformanceReport) => void }) {
