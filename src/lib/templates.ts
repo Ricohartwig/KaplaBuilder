@@ -260,7 +260,7 @@ function houseTower(): KaplaPlank[] {
     const slot = course === 2 || course === 5;
     if (slot) {
       // Nach innen und etwas nach vorn, damit der Sturz auf den Seiten liegt und die Rückwand frei bleibt.
-      b.add(-(towerHalf - 0.2), y, 1, 'edge').add(towerHalf - 0.2, y, 1, 'edge');
+      b.add(-(towerHalf + 0.1), y, 1, 'edge').add(towerHalf + 0.1, y, 1, 'edge');
       b.add(0, y, -towerDepth, 'edge', 90);
     } else boxCourse(b, y, towerHalf, towerDepth, tower, tower);
   }
@@ -285,7 +285,10 @@ function houseTower(): KaplaPlank[] {
   brace(-1, 60, -31.5, lowerDeck, 3.2);
   brace(1, 60, 31.5, lowerDeck, 3.2);
 
-  return b.done();
+  // Die Streben kippen, solange die Wand daneben noch zu niedrig ist. Sie kommen deshalb erst nach der obersten Lage.
+  const planks = b.done();
+  const wallReady = Math.max(...planks.filter((p) => Math.abs(p.position[1] - 41.5) < 0.2).map((p) => p.step));
+  return planks.map((p) => (Math.abs(p.tilt[0]) === 60 ? { ...p, step: wallReady + 1 } : p));
 }
 
 const BUILDERS: Record<string, () => KaplaPlank[]> = {
