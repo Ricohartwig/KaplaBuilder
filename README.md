@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Danach <http://localhost:3000> öffnen. Der Entwurf wird automatisch im Browser gespeichert.
+Danach <http://localhost:3000> öffnen. Die Startseite führt mit „Bauwerk starten“ auf den Bauplatz. Der Entwurf wird automatisch im Browser gespeichert.
 
 | Befehl | Zweck |
 | --- | --- |
