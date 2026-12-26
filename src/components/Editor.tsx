@@ -45,6 +45,8 @@ async function start(): Promise<Stage> {
     await loadProject();
   }
   if (!supportsWebGL()) return { state: 'unsupported' };
+  // Fertige Bauwerke, auch die Vorlagen, sollen ganz ins Bild passen.
+  if (useKaplaStore.getState().planks.length > 0) useKaplaStore.getState().view('iso');
   return { state: 'ready', debug: params.has('debug') };
 }
 

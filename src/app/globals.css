@@ -113,6 +113,13 @@ button:not(:disabled) {
   }
 }
 
+html:has(.start-page),
+body:has(.start-page) {
+  height: auto;
+  min-height: 100%;
+  overflow: auto;
+}
+
 .start-page {
   background:
     radial-gradient(ellipse 80% 55% at 50% 18%, rgb(255 236 200 / 0.72), transparent 62%),
@@ -138,7 +145,7 @@ button:not(:disabled) {
 
 .start-stones,
 .start-motes {
-  position: absolute;
+  position: fixed;
   inset: 0;
   pointer-events: none;
   perspective: 900px;
