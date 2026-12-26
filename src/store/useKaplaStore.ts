@@ -38,6 +38,15 @@ interface DocumentState {
   projectName: string;
 }
 
+export interface PlanSettings {
+  author: string;
+  description: string;
+  style: 'wood' | 'color' | 'print';
+  layout: 'kids' | 'two' | 'four';
+  template: boolean;
+  check: boolean;
+}
+
 interface SettingsState {
   held: HeldPose;
   color: string;
@@ -55,6 +64,9 @@ interface SettingsState {
   orthographic: boolean;
   panelOpen: boolean;
   maxPerStep: number;
+  plan: PlanSettings;
+  /** Vorhandene Steine je Farbe. Ohne Eintrag gilt: genug da. */
+  stock: Record<string, number>;
 }
 
 export interface SimControls {
@@ -80,6 +92,7 @@ interface TransientState {
   selection: string[];
   carry: Carry | null;
   helpOpen: boolean;
+  planOpen: boolean;
   toast: { text: string; nonce: number } | null;
   viewCommand: { preset: ViewPreset; nonce: number } | null;
 }
@@ -131,6 +144,8 @@ export const useKaplaStore = create<KaplaState>()(
         orthographic: false,
         panelOpen: true,
         maxPerStep: 8,
+        plan: { author: '', description: '', style: 'color', layout: 'kids', template: true, check: true },
+        stock: {},
 
         stage: 'edit',
         shownStep: 1,
@@ -145,6 +160,7 @@ export const useKaplaStore = create<KaplaState>()(
         selection: [],
         carry: null,
         helpOpen: false,
+        planOpen: false,
         toast: null,
         viewCommand: null,
 
@@ -219,6 +235,8 @@ export const useKaplaStore = create<KaplaState>()(
         orthographic: s.orthographic,
         panelOpen: s.panelOpen,
         maxPerStep: s.maxPerStep,
+        plan: s.plan,
+        stock: s.stock,
       }),
       merge: (stored, current) => {
         const data = (stored ?? {}) as Partial<Persisted>;
