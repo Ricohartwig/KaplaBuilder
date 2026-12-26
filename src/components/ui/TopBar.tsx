@@ -17,6 +17,7 @@ import {
   Weight,
   type LucideIcon,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useMemo } from 'react';
 import { useStore } from 'zustand';
 import { boundsOf, cachedBox } from '@/lib/geometry';
@@ -60,11 +61,11 @@ export function TopBar() {
 
   return (
     <header className="glass absolute inset-x-0 top-0 z-20 flex h-13 items-center gap-1 border-x-0 border-t-0 px-3">
-      <div className="flex shrink-0 items-center gap-2 pr-1">
+      <Link href="/" aria-label="Zur Startseite" className="flex shrink-0 items-center gap-2 pr-1" title="Zur Startseite">
         {/* eslint-disable-next-line @next/next/no-img-element -- statisches SVG, Bildoptimierung bringt nichts */}
         <img src="/icon.svg" alt="" width={26} height={26} />
         <span className="text-[15px] font-bold tracking-tight max-[1180px]:hidden">KaplaStudio</span>
-      </div>
+      </Link>
       <input
         type="text"
         aria-label="Projektname"

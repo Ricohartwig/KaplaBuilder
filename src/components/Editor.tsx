@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { createTestScene } from '@/lib/testScene';
-import { loadProject, useKaplaStore } from '@/store/useKaplaStore';
+import { loadProject, STORAGE_KEY, useKaplaStore } from '@/store/useKaplaStore';
 import type { PerformanceReport } from './canvas/PerformanceProbe';
 import { HintBar } from './ui/HintBar';
 import { LeftToolbar } from './ui/LeftToolbar';
@@ -39,7 +39,11 @@ async function start(): Promise<Stage> {
     await loadProject();
     useKaplaStore.setState({ planks: createTestScene(Math.min(5000, Math.round(testCount))), projectName: 'Testszene' });
     useKaplaStore.temporal.getState().clear();
-  } else await loadProject();
+  } else {
+    // Nach einer Testszene wieder das echte Projekt laden, nicht deren eigenen Speicher.
+    useKaplaStore.persist.setOptions({ name: STORAGE_KEY });
+    await loadProject();
+  }
   if (!supportsWebGL()) return { state: 'unsupported' };
   return { state: 'ready', debug: params.has('debug') };
 }
