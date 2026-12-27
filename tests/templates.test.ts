@@ -9,11 +9,12 @@ beforeAll(async () => {
 });
 
 describe('Beispiel-Vorlagen', () => {
-  it('liefert drei kleine, vier mittlere und das Haus mit Turm', () => {
+  it('liefert drei kleine, vier mittlere, zwei größere und das Haus mit Turm', () => {
     expect(templatesInGroup(50)).toHaveLength(3);
     expect(templatesInGroup(100)).toHaveLength(4);
+    expect(templatesInGroup(200)).toHaveLength(1);
     expect(templatesInGroup(500)).toHaveLength(1);
-    expect(listTemplates()).toHaveLength(8);
+    expect(listTemplates()).toHaveLength(9);
   });
 
   it('hält die Steinzahlen ein', () => {
@@ -22,6 +23,7 @@ describe('Beispiel-Vorlagen', () => {
       expect(template.count).toBeGreaterThanOrEqual(90);
       expect(template.count).toBeLessThanOrEqual(110);
     }
+    expect(getTemplate('helix-turm')?.count).toBe(120);
     expect(templatesInGroup(500)[0]!.count).toBeGreaterThanOrEqual(180);
   });
 
@@ -30,6 +32,7 @@ describe('Beispiel-Vorlagen', () => {
     expect(getTemplate('hohe-drehsaeule')?.count).toBe(100);
     expect(getTemplate('segelschiff')?.name).toBe('Segelschiff');
     expect(getTemplate('turmbruecke')?.name).toBe('Turmbrücke');
+    expect(getTemplate('helix-turm')?.name).toBe('Helix-Turm');
     expect(getTemplate('haus-mit-turm')?.name).toBe('Haus mit Turm');
     expect(getTemplate('ritterburg')).toBeUndefined();
     expect(getTemplate('riesenturm')).toBeUndefined();

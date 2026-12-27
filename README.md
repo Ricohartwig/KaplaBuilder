@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit „Bauwerk starten“ auf den eigenen Bauplatz. „Bauwerk laden“ öffnet eine gesicherte Datei, „Bauwerk sichern“ speichert das eigene Bauwerk als JSON. Im Editor liegen „Sichern“ und „Laden“ rechts beim Bauwerk. Im Baumodus schaltet ein Knopf rechts oben zwischen dem normalen Hintergrund und einer 3D-Welt im Comic-Stil um: eine weite Wiese in einem Tal, ringsherum ferne Berge, dazu ein großer Bauplatz, Bäume, Blumen und Schmetterlinge. Dazu läuft eine ruhige Hintergrundmusik. Die Lautstärke stellen die Tasten `+` und `−` oder die Knöpfe rechts oben. Darunter liegen acht Beispiel-Vorlagen: 50 Steine, etwa 100 Steine und ein Haus mit Turm. Ein Klick öffnet das Bauwerk im Editor. Liegt schon ein eigener Entwurf vor, fragt die Startseite vorher nach. Der Entwurf wird automatisch im Browser gespeichert.
+Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit „Bauwerk starten“ auf den eigenen Bauplatz. „Bauwerk laden“ öffnet eine gesicherte Datei. Im Editor liegen „Sichern“ und „Laden“ rechts beim Bauwerk. Im Baumodus schaltet ein Knopf rechts oben zwischen dem normalen Hintergrund und einer 3D-Welt im Comic-Stil um: eine weite Wiese in einem Tal, ringsherum ferne Berge, dazu ein großer Bauplatz, Bäume, Blumen und Schmetterlinge. Dazu läuft eine ruhige Hintergrundmusik. Die Lautstärke stellen die Tasten `+` und `−` oder die Knöpfe rechts oben. Darunter liegen neun Beispiel-Vorlagen, darunter der Helix-Turm und das Haus mit Turm. Ein Klick öffnet das Bauwerk im Editor. Liegt schon ein eigener Entwurf vor, fragt die Startseite vorher nach. Der Entwurf wird automatisch im Browser gespeichert.
 
 | Befehl | Zweck |
 | --- | --- |

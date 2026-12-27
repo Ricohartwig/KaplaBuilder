@@ -11,7 +11,7 @@ const BLUE = PLANK_COLORS[3]!.value;
 const GREEN = PLANK_COLORS[4]!.value;
 const YELLOW = PLANK_COLORS[5]!.value;
 
-export type TemplateGroup = 50 | 100 | 500;
+export type TemplateGroup = 50 | 100 | 200 | 500;
 
 export interface TemplateInfo {
   id: string;
@@ -187,6 +187,26 @@ function towerBridge(): KaplaPlank[] {
   return b.done();
 }
 
+/** Quadrat aus zwei Steinen je Lage, Lage für Lage weitergedreht. */
+function helixTower(): KaplaPlank[] {
+  const b = new Yard();
+  for (let l = 0; l < 60; l++) {
+    const y = l + 0.5;
+    const turn = l * 4;
+    const place = (x: number, z: number, rotation: number) => {
+      b.add(x * cosDeg(turn) - z * sinDeg(turn), y, x * sinDeg(turn) + z * cosDeg(turn), 'flat', rotation - turn);
+    };
+    if (l % 2 === 0) {
+      place(-6, 0, 0);
+      place(6, 0, 0);
+    } else {
+      place(0, -6, 90);
+      place(0, 6, 90);
+    }
+  }
+  return b.done();
+}
+
 function roundTower(): KaplaPlank[] {
   const b = new Yard();
   for (let l = 0; l < 11; l++) ring(b, 0, 0, l + 0.5, 19.7, 8, (l % 2) * 22.5, 'flat', false, l % 2 ? DARK : NATURAL_COLOR);
@@ -299,12 +319,14 @@ const BUILDERS: Record<string, () => KaplaPlank[]> = {
   turmbruecke: towerBridge,
   'hohe-drehsaeule': () => twist(100, 5),
   rundturm: roundTower,
+  'helix-turm': helixTower,
   'haus-mit-turm': houseTower,
 };
 
 export const TEMPLATE_GROUPS: { group: TemplateGroup; title: string; hint: string }[] = [
   { group: 50, title: '50 Steine', hint: 'Kurze Bauwerke für den Einstieg.' },
   { group: 100, title: 'Etwa 100 Steine', hint: 'Die bekannten Bauwerke und etwas größere Türme.' },
+  { group: 200, title: '100–200 Steine', hint: 'Ein höherer, gedrehter Turm.' },
   { group: 500, title: 'Haus mit Turm', hint: 'Versetzte Fenster, Streben und ein Giebel.' },
 ];
 
@@ -316,6 +338,7 @@ const INFOS: TemplateInfo[] = [
   { id: 'turmbruecke', name: 'Turmbrücke', group: 100, blurb: 'Zwei Türme, Fahrbahn und schräge Dächer.' },
   { id: 'hohe-drehsaeule', name: 'Hohe Drehsäule', group: 100, blurb: 'Hundert Lagen, jede um fünf Grad gedreht.' },
   { id: 'rundturm', name: 'Rundturm', group: 100, blurb: 'Achteckige Ringe, Lage für Lage versetzt.' },
+  { id: 'helix-turm', name: 'Helix-Turm', group: 200, blurb: 'Ein Quadrat, das sich Lage für Lage weiterdreht.' },
   { id: 'haus-mit-turm', name: 'Haus mit Turm', group: 500, blurb: 'Versetzte Fenster, ein schmalerer Aufbau, Streben und ein Giebel.' },
 ];
 
