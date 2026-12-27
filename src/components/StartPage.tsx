@@ -123,7 +123,7 @@ export function StartPage() {
           <img src="/icon.svg" alt="" width={28} height={28} />
           <span className="text-[13px] font-bold tracking-[0.16em]">KAPLASTUDIO</span>
         </Link>
-        <nav className="flex items-center gap-5 text-[13px]" aria-label="Startbereiche">
+        <nav className="start-nav" aria-label="Startbereiche">
           {NAV.map((item) => (
             <button
               key={item.id}
