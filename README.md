@@ -28,7 +28,8 @@ Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit
 | `Q` / `E` | Drehen (Schritt 1°, 5° oder 15°), mit Umschalt 45°, mit Strg 90° |
 | `T` / `Umschalt+T` | Kippen, `K` wechselt die Kipprichtung |
 | `Alt` halten | Frei setzen, ohne Einrasten |
-| `B` `V` `X` `I` | Bauen, Auswählen, Löschen, Pipette |
+| `B` `V` `X` `I` `L` | Bauen, Auswählen, Löschen, Pipette, Maßband |
+| Maßband | Zwei Punkte anklicken. Angezeigt wird der Abstand in Zentimetern, bevor ein Balken dazwischenkommt. |
 | Pfeiltasten | Gewählte Steine um ein Rastermaß schieben |
 | `M` | Symmetrie wechseln |
 | `Strg+Z` / `Strg+Y` / `Strg+D` | Rückgängig, Wiederholen, Duplizieren |

@@ -13,6 +13,7 @@ import { useKaplaStore, type Tool } from '@/store/useKaplaStore';
 import { CameraRig } from './CameraRig';
 import { ExplosionGuides } from './ExplosionGuides';
 import { GhostPlank } from './GhostPlank';
+import { MeasureTape } from './MeasureTape';
 import { PerformanceProbe, type PerformanceReport } from './PerformanceProbe';
 import { PhysicsSimulation } from './PhysicsSimulation';
 import { PlankInstances } from './PlankMesh';
@@ -60,7 +61,13 @@ const SCENE: Record<'light' | 'dark' | 'blueprint', { background: string; floor:
   },
 };
 
-const CURSORS: Record<Tool, string> = { build: 'grabbing', select: 'default', delete: 'pointer', pick: 'crosshair' };
+const CURSORS: Record<Tool, string> = {
+  build: 'grabbing',
+  select: 'default',
+  delete: 'pointer',
+  pick: 'crosshair',
+  measure: 'crosshair',
+};
 
 /** Hält die Linienbreite in Pixeln konstant, auch wenn sich Fenster oder Pixeldichte ändern. */
 function LineScale() {
@@ -192,6 +199,7 @@ export default function KaplaScene({
           <>
             <Planks />
             <GhostPlank />
+            <MeasureTape />
           </>
         )}
         {stage === 'steps' && <StepPlanks />}

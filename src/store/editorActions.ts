@@ -180,7 +180,7 @@ export function setStep(step: number) {
 
 export function setTool(tool: Tool) {
   cancelCarry();
-  state().set({ tool, selection: tool === 'select' ? state().selection : [] });
+  state().set({ tool, selection: tool === 'select' ? state().selection : [], measure: { a: null, b: null } });
 }
 
 export function cycleSymmetry() {

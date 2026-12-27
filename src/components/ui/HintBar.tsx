@@ -6,7 +6,7 @@ import { Kbd } from './controls';
 
 type Hint = [keys: string[], text: string];
 
-const HINTS: Record<'build' | 'select' | 'selected' | 'delete' | 'pick' | 'carry', Hint[]> = {
+const HINTS: Record<'build' | 'select' | 'selected' | 'delete' | 'pick' | 'measure' | 'carry', Hint[]> = {
   build: [
     [['Klick'], 'setzen'],
     [['Q', 'E'], 'drehen'],
@@ -36,6 +36,12 @@ const HINTS: Record<'build' | 'select' | 'selected' | 'delete' | 'pick' | 'carry
   pick: [
     [['Klick'], 'Stein übernehmen'],
     [['B'], 'zurück zum Bauen'],
+  ],
+  measure: [
+    [['Klick'], 'ersten Punkt'],
+    [['Klick'], 'zweiten Punkt'],
+    [['Esc'], 'Messung löschen'],
+    [['Alt'], 'frei'],
   ],
   carry: [
     [['Klick'], 'absetzen'],

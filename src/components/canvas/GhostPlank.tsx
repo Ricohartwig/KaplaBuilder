@@ -271,6 +271,7 @@ export function GhostPlank() {
         place();
         return;
       }
+      if (s.tool === 'measure') return;
       const plank = plankUnderPointer();
       if (s.tool === 'delete') {
         if (plank) s.removePlanks([plank.id]);
@@ -382,7 +383,9 @@ export function GhostPlank() {
   return (
     <>
       <primitive object={visual} />
-      {hovered && tool !== 'build' && <PlankInstances planks={[hovered]} style={HOVER_STYLES[tool]} helper />}
+      {hovered && (tool === 'select' || tool === 'delete' || tool === 'pick') && (
+        <PlankInstances planks={[hovered]} style={HOVER_STYLES[tool]} helper />
+      )}
     </>
   );
 }

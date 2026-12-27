@@ -2,14 +2,14 @@ import { temporal } from 'zundo';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Vec2 } from '@/lib/geometry';
-import { NATURAL_COLOR, type KaplaPlank, type PlankOrientation, type PlankPose, type Tilt } from '@/lib/kaplaConstants';
+import { NATURAL_COLOR, type KaplaPlank, type PlankOrientation, type PlankPose, type Tilt, type Vec3 } from '@/lib/kaplaConstants';
 import { clampMusicVolume, DEFAULT_MUSIC_VOLUME } from '@/lib/buildMusic';
 import { sanitizeStock } from '@/lib/stock';
 import { withLayers } from '@/lib/layers';
 import { createDebouncedStorage, sanitizePlanks } from '@/lib/persistence';
 import type { SymmetryMode } from '@/lib/symmetry';
 
-export type Tool = 'build' | 'select' | 'delete' | 'pick';
+export type Tool = 'build' | 'select' | 'delete' | 'pick' | 'measure';
 export type ViewMode = 'wood' | 'blueprint' | 'xray';
 export type Theme = 'light' | 'dark';
 export type Backdrop = 'studio' | 'world';
@@ -98,6 +98,8 @@ interface TransientState {
   stepCheck: { planks: KaplaPlank[]; wobbling: Map<number, string[]> } | null;
   tool: Tool;
   selection: string[];
+  /** Erster und zweiter Messpunkt. Null, solange noch nicht geklickt wurde. */
+  measure: { a: Vec3 | null; b: Vec3 | null };
   carry: Carry | null;
   helpOpen: boolean;
   planOpen: boolean;
@@ -171,6 +173,7 @@ export const useKaplaStore = create<KaplaState>()(
 
         tool: 'build',
         selection: [],
+        measure: { a: null, b: null },
         carry: null,
         helpOpen: false,
         planOpen: false,

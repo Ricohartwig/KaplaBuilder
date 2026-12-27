@@ -1,8 +1,9 @@
 'use client';
 
-import { Eraser, Hammer, MousePointer2, Pipette, RotateCcw, RotateCw, type LucideIcon } from 'lucide-react';
+import { Eraser, Hammer, MousePointer2, Pipette, RotateCcw, RotateCw, Ruler, type LucideIcon } from 'lucide-react';
 import { signedDeg } from '@/lib/geometry';
-import { ORIENTATIONS, PLANK_COLORS } from '@/lib/kaplaConstants';
+import { formatCm, ORIENTATIONS, PLANK_COLORS } from '@/lib/kaplaConstants';
+import { measureSpan } from '@/lib/measure';
 import { GRID_SIZES } from '@/lib/snapping';
 import { exhaustedText, remainingOf } from '@/lib/stock';
 import { SYMMETRY_MODES } from '@/lib/symmetry';
@@ -16,6 +17,7 @@ const TOOLS: { id: Tool; label: string; key: string; icon: LucideIcon }[] = [
   { id: 'select', label: 'Auswählen und verschieben', key: 'V', icon: MousePointer2 },
   { id: 'delete', label: 'Löschen', key: 'X', icon: Eraser },
   { id: 'pick', label: 'Pipette', key: 'I', icon: Pipette },
+  { id: 'measure', label: 'Maßband', key: 'L', icon: Ruler },
 ];
 
 const ANGLE_STEPS: { value: AngleStep; label: string }[] = [
@@ -49,6 +51,7 @@ export function LeftToolbar() {
   const selectionSize = useKaplaStore((s) => s.selection).length;
   const planks = useKaplaStore((s) => s.planks);
   const stock = useKaplaStore((s) => s.stock);
+  const measure = useKaplaStore((s) => s.measure);
 
   const subject = carry?.planks ?? (tool === 'select' ? selectedPlanks() : []);
   const editing = subject.length > 0;
@@ -71,8 +74,23 @@ export function LeftToolbar() {
 
       <div className="glass flex max-h-full w-53 flex-col gap-3.5 overflow-y-auto rounded-2xl p-3">
         <h2 className="text-[13px] font-bold">
-          {editing ? (carry ? 'Getragene Steine' : selectionSize === 1 ? 'Gewählter Stein' : `${selectionSize} gewählte Steine`) : 'Stein in der Hand'}
+          {tool === 'measure'
+            ? 'Maßband'
+            : editing
+              ? carry
+                ? 'Getragene Steine'
+                : selectionSize === 1
+                  ? 'Gewählter Stein'
+                  : `${selectionSize} gewählte Steine`
+              : 'Stein in der Hand'}
         </h2>
+        {tool === 'measure' && (
+          <p className="text-xs leading-relaxed text-muted">
+            {measure.a && measure.b
+              ? `${formatCm(measureSpan(measure.a, measure.b).flat)} cm waagerecht`
+              : 'Zwei Punkte anklicken. Der Abstand erscheint in Zentimetern.'}
+          </p>
+        )}
 
         <div role="group" aria-label="Ausrichtung" className="grid grid-cols-3 gap-1.5">
           {ORIENTATIONS.map((o) => (

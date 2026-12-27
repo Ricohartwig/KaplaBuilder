@@ -25,7 +25,15 @@ const GROUPS: { title: string; rows: [keys: string[], text: string][] }[] = [
       [['V'], 'Auswählen und verschieben'],
       [['X'], 'Löschen'],
       [['I'], 'Pipette'],
+      [['L'], 'Maßband'],
       [['M'], 'Symmetrie wechseln'],
+    ],
+  },
+  {
+    title: 'Maßband',
+    rows: [
+      [['Klick', 'Klick'], 'Abstand zwischen zwei Punkten'],
+      [['Esc'], 'Messung löschen'],
     ],
   },
   {

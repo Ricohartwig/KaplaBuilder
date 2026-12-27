@@ -142,6 +142,9 @@ function handle(e: KeyboardEvent): boolean {
     case 'i':
       actions.setTool('pick');
       return true;
+    case 'l':
+      actions.setTool('measure');
+      return true;
     case 'm':
       if (!e.repeat) actions.cycleSymmetry();
       return true;
@@ -163,6 +166,7 @@ function handle(e: KeyboardEvent): boolean {
       return actions.nudgeSelection(e.key);
     case 'escape':
       if (s.carry) actions.cancelCarry();
+      else if (s.measure.a) s.set({ measure: { a: null, b: null } });
       else s.set({ selection: [] });
       return true;
     case '?':
