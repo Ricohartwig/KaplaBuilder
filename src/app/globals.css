@@ -130,29 +130,59 @@ body:has(.start-page) {
 }
 
 .start-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 18px;
-  min-height: 52px;
-  padding: 0 18px;
   border-bottom: 1px solid rgb(255 220 180 / 0.08);
   background: rgb(12 10 9 / 0.92);
+}
+
+.start-top-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  column-gap: 18px;
+  width: min(1280px, 100%);
+  min-height: 64px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.start-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: start;
+  color: #f6efe6;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  transition: opacity 160ms ease;
+}
+
+.start-brand:hover {
+  opacity: 0.86;
 }
 
 .start-nav {
   display: flex;
   align-self: stretch;
-  gap: 20px;
-  min-height: 52px;
+  justify-content: center;
+  gap: 22px;
   font-size: 13px;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
 .start-nav button {
+  display: flex;
   flex: none;
+  align-items: center;
+  align-self: stretch;
+  color: #cbbba8;
   white-space: nowrap;
+  transition: color 160ms ease;
+}
+
+.start-nav button:hover {
+  color: #fff7ee;
 }
 
 .start-nav-active {
@@ -160,17 +190,35 @@ body:has(.start-page) {
   box-shadow: inset 0 -2px 0 #e08a3c;
 }
 
+.start-top-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  justify-self: end;
+  min-width: 0;
+  color: #d9cbbd;
+}
+
 .start-search {
   display: flex;
   flex: 0 1 220px;
   align-items: center;
   gap: 8px;
-  min-width: 0;
+  min-width: 150px;
   height: 32px;
   padding: 0 10px;
+  border: 1px solid rgb(255 220 180 / 0.08);
   border-radius: 999px;
-  background: rgb(255 236 214 / 0.06);
+  background: rgb(255 236 214 / 0.05);
   color: #cbbba8;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.start-search:hover,
+.start-search:focus-within {
+  border-color: rgb(224 138 60 / 0.45);
+  background: rgb(255 236 214 / 0.08);
 }
 
 .start-search input {
@@ -182,40 +230,76 @@ body:has(.start-page) {
   font-size: 12px;
 }
 
-.start-icon,
-.start-window span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .start-icon {
+  display: inline-flex;
   width: 28px;
   height: 28px;
+  align-items: center;
+  justify-content: center;
   border-radius: 999px;
-  background: rgb(255 236 214 / 0.06);
+  background: transparent;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.start-icon:hover {
+  background: rgb(255 236 214 / 0.08);
+  color: #fff7ee;
 }
 
 .start-window {
   display: flex;
-  gap: 10px;
-  margin-left: 6px;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
   color: #d9cbbd;
-  font-size: 13px;
 }
 
-@media (max-width: 1023px) {
-  .start-top {
-    padding-top: 10px;
+.start-window svg {
+  width: 28px;
+  height: 28px;
+  padding: 8px;
+  border-radius: 6px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.start-window svg:hover {
+  background: rgb(255 236 214 / 0.08);
+  color: #fff7ee;
+}
+
+@media (max-width: 1100px) {
+  .start-top-bar {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'brand end'
+      'search search'
+      'nav nav';
+    row-gap: 8px;
+    padding: 10px 16px 0;
+  }
+
+  .start-brand {
+    grid-area: brand;
+  }
+
+  .start-top-end {
+    grid-area: end;
   }
 
   .start-search {
-    flex: 1 1 160px;
+    grid-area: search;
+    width: 100%;
+    min-width: 0;
+    flex: none;
   }
 
   .start-nav {
-    order: 3;
-    flex-basis: 100%;
+    grid-area: nav;
+    justify-content: flex-start;
     min-height: 44px;
   }
 }
@@ -227,12 +311,7 @@ body:has(.start-page) {
 
   .start-nav {
     gap: 14px;
-  }
-
-  .start-search {
-    order: 2;
-    flex-basis: 100%;
-    margin-top: 10px;
+    font-size: 12px;
   }
 }
 
@@ -277,11 +356,22 @@ body:has(.start-page) {
   margin-top: 16px;
   background: linear-gradient(180deg, #f0a15a, #d97832);
   color: #2a1608;
+  transition: filter 160ms ease, transform 160ms ease;
+}
+
+.start-primary:hover {
+  filter: brightness(1.06);
 }
 
 .start-secondary {
   background: rgb(255 236 214 / 0.06);
   color: #f6efe6;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.start-secondary:hover {
+  background: rgb(255 236 214 / 0.12);
+  color: #fff7ee;
 }
 
 .start-recent {
@@ -294,6 +384,11 @@ body:has(.start-page) {
   background: rgb(255 236 214 / 0.05);
   text-align: left;
   font-size: 12px;
+  transition: background 160ms ease;
+}
+
+.start-recent:hover {
+  background: rgb(255 236 214 / 0.1);
 }
 
 .start-hero-art {
@@ -316,9 +411,16 @@ body:has(.start-page) {
   color: #e7d8c8;
   font-size: 12px;
   font-weight: 650;
+  transition: background 160ms ease, color 160ms ease;
 }
 
-.start-chip-on {
+.start-chip:hover {
+  background: rgb(255 236 214 / 0.12);
+  color: #fff7ee;
+}
+
+.start-chip-on,
+.start-chip-on:hover {
   background: #e08a3c;
   color: #2a1608;
 }
@@ -333,6 +435,18 @@ body:has(.start-page) {
   border-radius: 16px;
   background: rgb(28 22 18 / 0.72);
   text-align: left;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+
+.start-tile:hover {
+  border-color: rgb(224 138 60 / 0.42);
+  background: rgb(40 30 22 / 0.88);
+  transform: translateY(-3px);
+}
+
+.start-tile:hover .start-open {
+  background: #e08a3c;
+  color: #2a1608;
 }
 
 .start-badge {
@@ -343,6 +457,7 @@ body:has(.start-page) {
   color: #e7d8c8;
   font-size: 10px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .start-open {
@@ -353,6 +468,25 @@ body:has(.start-page) {
   padding: 4px 8px;
   font-size: 12px;
   font-weight: 700;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-tile,
+  .start-primary,
+  .start-brand,
+  .start-nav button,
+  .start-search,
+  .start-icon,
+  .start-window svg,
+  .start-chip,
+  .start-open {
+    transition: none;
+  }
+
+  .start-tile:hover {
+    transform: none;
+  }
 }
 
 .start-glow {

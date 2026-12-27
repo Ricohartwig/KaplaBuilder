@@ -118,47 +118,49 @@ export function StartPage() {
   return (
     <main data-theme="dark" className="start-page min-h-dvh text-[#f6efe6]">
       <header className="start-top">
-        <Link href="/" className="flex items-center gap-2 pr-4">
-          {/* eslint-disable-next-line @next/next/no-img-element -- statisches SVG */}
-          <img src="/icon.svg" alt="" width={28} height={28} />
-          <span className="text-[13px] font-bold tracking-[0.16em]">KAPLASTUDIO</span>
-        </Link>
-        <nav className="start-nav" aria-label="Startbereiche">
-          {NAV.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={item.id === 'start' ? 'start-nav-active' : 'text-[#cbbba8] hover:text-white'}
-              onClick={() => {
-                if (item.id === 'vorlagen') document.getElementById('vorlagen')?.scrollIntoView({ behavior: 'smooth' });
-                if (item.id === 'projekte') openProjects();
-              }}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
-        <label className="start-search">
-          <Search size={14} aria-hidden />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Bauwerke durchsuchen..."
-            aria-label="Bauwerke durchsuchen"
-          />
-        </label>
-        <div className="ml-auto flex items-center gap-2 text-[#d9cbbd]">
-          <span className="start-icon" aria-hidden>
-            <User size={15} />
-          </span>
-          <span className="start-icon" aria-hidden>
-            <Settings size={15} />
-          </span>
-          <span className="start-window" aria-hidden>
-            <span>─</span>
-            <span>□</span>
-            <span>×</span>
-          </span>
+        <div className="start-top-bar">
+          <Link href="/" className="start-brand">
+            {/* eslint-disable-next-line @next/next/no-img-element -- statisches SVG */}
+            <img src="/logo-mark.svg" alt="" width={26} height={30} />
+            <span>KAPLASTUDIO</span>
+          </Link>
+          <nav className="start-nav" aria-label="Startbereiche">
+            {NAV.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={item.id === 'start' ? 'start-nav-active' : undefined}
+                onClick={() => {
+                  if (item.id === 'vorlagen') document.getElementById('vorlagen')?.scrollIntoView({ behavior: 'smooth' });
+                  if (item.id === 'projekte') openProjects();
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+          <label className="start-search">
+            <Search size={14} aria-hidden />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Bauwerke durchsuchen..."
+              aria-label="Bauwerke durchsuchen"
+            />
+          </label>
+          <div className="start-top-end">
+            <span className="start-icon" aria-hidden>
+              <User size={15} />
+            </span>
+            <span className="start-icon" aria-hidden>
+              <Settings size={15} />
+            </span>
+            <span className="start-window" aria-hidden>
+              <svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 6.2h8" /></svg>
+              <svg viewBox="0 0 12 12" width="12" height="12"><rect x="2.4" y="2.4" width="7.2" height="7.2" rx="1" /></svg>
+              <svg viewBox="0 0 12 12" width="12" height="12"><path d="M3 3l6 6M9 3l-6 6" /></svg>
+            </span>
+          </div>
         </div>
       </header>
 
@@ -258,9 +260,9 @@ export function StartPage() {
             {templates.map((template) => (
               <li key={template.id}>
                 <button type="button" data-template={template.id} onClick={() => choose(template.id)} className="start-tile">
-                  <span className="flex flex-col gap-1">
+                  <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                     <span className="text-sm font-bold">{template.name}</span>
-                    <span className="start-badge self-start">
+                    <span className="start-badge">
                       {template.count} Steine · {template.level}
                     </span>
                   </span>
