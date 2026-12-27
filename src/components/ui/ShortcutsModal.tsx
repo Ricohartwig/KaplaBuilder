@@ -63,6 +63,7 @@ const GROUPS: { title: string; rows: [keys: string[], text: string][] }[] = [
       [['Leertaste'], 'Von oben und zurück'],
       [['F'], 'Zentrieren'],
       [['Num 0 / 1 / 3 / 7'], 'Iso, vorne, Seite, oben'],
+      [['Zwei Ansichten'], 'Oben und von vorn nebeneinander'],
       [['Num 5'], 'Perspektive oder orthografisch'],
     ],
   },

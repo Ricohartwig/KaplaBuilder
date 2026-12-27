@@ -3,6 +3,7 @@
 import {
   Box,
   CircleHelp,
+  Columns2,
   FileText,
   Focus,
   Layers,
@@ -52,6 +53,7 @@ export function TopBar() {
   const theme = useKaplaStore((s) => s.theme);
   const backdrop = useKaplaStore((s) => s.backdrop);
   const orthographic = useKaplaStore((s) => s.orthographic);
+  const splitView = useKaplaStore((s) => s.splitView);
   const panelOpen = useKaplaStore((s) => s.panelOpen);
   const canUndo = useStore(useKaplaStore.temporal, (s) => s.pastStates.length > 0);
   const canRedo = useStore(useKaplaStore.temporal, (s) => s.futureStates.length > 0);
@@ -102,13 +104,23 @@ export function TopBar() {
             key={v.preset}
             type="button"
             title={`${v.label} (${v.key})`}
-            onClick={() => view(v.preset)}
+            onClick={() => {
+              set({ splitView: false });
+              view(v.preset);
+            }}
             className="h-8 rounded-lg px-2 text-xs font-semibold hover:bg-raised"
           >
             {v.text}
           </button>
         ))}
         <IconButton icon={Focus} label="Zentrieren" shortcut="F" onClick={() => view('focus')} />
+        <IconButton
+          icon={Columns2}
+          label={splitView ? 'Normale Ansicht' : 'Zwei Ansichten'}
+          active={splitView}
+          disabled={stage === 'sim'}
+          onClick={() => set({ splitView: !splitView })}
+        />
         <IconButton
           icon={orthographic ? Square : Box}
           label={orthographic ? 'Orthografisch, zu Perspektive wechseln' : 'Perspektive, zu Orthografisch wechseln'}

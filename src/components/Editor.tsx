@@ -99,6 +99,7 @@ export function Editor() {
   const [report, setReport] = useState<PerformanceReport | null>(null);
   const planOpen = useKaplaStore((s) => s.planOpen);
   const mode = useKaplaStore((s) => s.stage);
+  const splitView = useKaplaStore((s) => s.splitView) && mode !== 'sim';
   const theme = useKaplaStore((s) => s.theme);
   useShortcuts();
 
@@ -132,7 +133,24 @@ export function Editor() {
     <main className="relative h-dvh w-full overflow-hidden">
       <h1 className="sr-only">KaplaStudio 3D</h1>
       <div className="absolute inset-0">
-        <KaplaScene onReport={stage.debug ? setReport : undefined} />
+        {splitView ? (
+          <div className="grid size-full grid-cols-2">
+            <div className="relative min-w-0 border-r border-line">
+              <p className="pointer-events-none absolute top-16 left-1/2 z-10 -translate-x-1/2 rounded-full bg-(--panel) px-3 py-1 text-xs font-semibold text-ink">
+                Von vorn
+              </p>
+              <KaplaScene lock="front" />
+            </div>
+            <div className="relative min-w-0">
+              <p className="pointer-events-none absolute top-16 left-1/2 z-10 -translate-x-1/2 rounded-full bg-(--panel) px-3 py-1 text-xs font-semibold text-ink">
+                Von oben
+              </p>
+              <KaplaScene lock="top" simulate={false} onReport={stage.debug ? setReport : undefined} />
+            </div>
+          </div>
+        ) : (
+          <KaplaScene onReport={stage.debug ? setReport : undefined} />
+        )}
       </div>
       <BuildMusic />
       <TopBar />

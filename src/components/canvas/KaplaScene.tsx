@@ -143,7 +143,16 @@ function Studio() {
   return <StudioLight planks={planks} intensity={light} dark={dark} reach={world ? 380 : 30} />;
 }
 
-export default function KaplaScene({ onReport }: { onReport?: (report: PerformanceReport) => void }) {
+export default function KaplaScene({
+  onReport,
+  lock,
+  simulate = true,
+}: {
+  onReport?: (report: PerformanceReport) => void;
+  lock?: 'front' | 'top';
+  /** Die zweite Ansicht zeigt nur mit, die Physik läuft einmal. */
+  simulate?: boolean;
+}) {
   const viewMode = useKaplaStore((s) => s.viewMode);
   const theme = useKaplaStore((s) => s.theme);
   const backdrop = useKaplaStore((s) => s.backdrop);
@@ -175,7 +184,7 @@ export default function KaplaScene({ onReport }: { onReport?: (report: Performan
       >
         <color attach="background" args={[world ? (theme === 'dark' ? '#1a2430' : '#b9d4ea') : look.background]} />
         <LineScale />
-        <CameraRig />
+        <CameraRig lock={lock} />
         {world && <BuildWorld dark={theme === 'dark'} />}
         <StudioFloor grid={floorGrid} colors={floor} symmetry={symmetry} />
         {viewMode !== 'blueprint' && <Studio />}
@@ -186,7 +195,8 @@ export default function KaplaScene({ onReport }: { onReport?: (report: Performan
           </>
         )}
         {stage === 'steps' && <StepPlanks />}
-        {stage === 'sim' && <PhysicsSimulation style={viewMode === 'blueprint' ? BLUEPRINT : WOOD} marked={PROBLEM} />}
+        {stage === 'sim' && simulate && <PhysicsSimulation style={viewMode === 'blueprint' ? BLUEPRINT : WOOD} marked={PROBLEM} />}
+        {stage === 'sim' && !simulate && <Planks />}
         {onReport && <PerformanceProbe onReport={onReport} />}
       </Canvas>
     </div>

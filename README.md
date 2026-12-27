@@ -34,6 +34,7 @@ Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit
 | `Strg+Z` / `Strg+Y` / `Strg+D` | Rückgängig, Wiederholen, Duplizieren |
 | Rechtsklick ziehen, Mausrad | Umsehen, Zoomen |
 | `F`, Leertaste | Zentrieren, Draufsicht und zurück |
+| Zwei Ansichten | Oben und von vorn nebeneinander. Standard bleibt die normale Ansicht. |
 | `+` / `−` | Hintergrundmusik lauter und leiser |
 | Sonne / Mond oben rechts | Helles Studio einschalten. Standard ist das dunkle Studio. |
 | Bauwerk sichern / laden | Datei mit Name und Steinen speichern oder öffnen |

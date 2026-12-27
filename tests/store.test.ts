@@ -105,6 +105,10 @@ describe('Studiofarbe', () => {
     expect(useKaplaStore.getState().theme).toBe('dark');
   });
 
+  it('zeigt ohne Wahl nur die normale Ansicht', () => {
+    expect(useKaplaStore.getState().splitView).toBe(false);
+  });
+
   it('stellt ein altes helles Studio einmal auf dunkel', async () => {
     disk.set(
       STORAGE_KEY,

@@ -68,6 +68,8 @@ interface SettingsState {
   musicVolume: number;
   light: number;
   orthographic: boolean;
+  /** Oben und von vorn nebeneinander. Aus heißt die normale Einzelansicht. */
+  splitView: boolean;
   panelOpen: boolean;
   maxPerStep: number;
   plan: PlanSettings;
@@ -152,6 +154,7 @@ export const useKaplaStore = create<KaplaState>()(
         musicVolume: DEFAULT_MUSIC_VOLUME,
         light: 1,
         orthographic: false,
+        splitView: false,
         panelOpen: true,
         maxPerStep: 8,
         plan: { author: '', description: '', style: 'color', layout: 'kids', template: true, check: true },
@@ -246,6 +249,7 @@ export const useKaplaStore = create<KaplaState>()(
         musicVolume: s.musicVolume,
         light: s.light,
         orthographic: s.orthographic,
+        splitView: s.splitView,
         panelOpen: s.panelOpen,
         maxPerStep: s.maxPerStep,
         plan: s.plan,
@@ -263,6 +267,7 @@ export const useKaplaStore = create<KaplaState>()(
           ...current,
           ...data,
           theme: data.theme === 'light' ? 'light' : 'dark',
+          splitView: data.splitView === true,
           backdrop: data.backdrop === 'world' ? 'world' : 'studio',
           musicVolume: clampMusicVolume(data.musicVolume),
           stock: sanitizeStock(data.stock),

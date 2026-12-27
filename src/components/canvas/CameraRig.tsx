@@ -71,8 +71,9 @@ function fitDistance(bounds: Bounds, theta: number, phi: number, aspect: number,
   return Math.min(980, distance);
 }
 
-export function CameraRig() {
-  const orthographic = useKaplaStore((s) => s.orthographic);
+export function CameraRig({ lock }: { lock?: 'front' | 'top' }) {
+  const storedOrtho = useKaplaStore((s) => s.orthographic);
+  const orthographic = lock ? true : storedOrtho;
   const world = useKaplaStore((s) => s.backdrop === 'world' && s.stage === 'edit' && s.viewMode !== 'blueprint');
   const command = useKaplaStore((s) => s.viewCommand);
   const invalidate = useThree((s) => s.invalidate);
@@ -82,7 +83,11 @@ export function CameraRig() {
   const perspective = useRef<PerspCamera>(null);
   const ortho = useRef<OrthoCamera>(null);
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
-  const view = useRef<View>(cloneView(DEFAULT_VIEW));
+  const view = useRef<View>(
+    lock
+      ? { target: new Vector3(0, 4, 0), ...PRESETS[lock], distance: 66 }
+      : cloneView(DEFAULT_VIEW),
+  );
   const beforeTop = useRef<View | null>(null);
   const flight = useRef<{ from: View; to: View; time: number } | null>(null);
   const handled = useRef<typeof command>(null);
@@ -99,18 +104,41 @@ export function CameraRig() {
     }
     camera.lookAt(target);
     camera.updateMatrixWorld();
-    setViewTheta(theta);
+    if (!lock || lock === 'front') setViewTheta(theta);
     if (controls.current) {
       controls.current.target.copy(target);
       controls.current.update();
     }
     invalidate();
-  }, [orthographic, height, invalidate]);
+  }, [orthographic, height, invalidate, lock]);
 
   // Nach Projektionswechsel oder Größenänderung denselben Ausschnitt wiederherstellen.
   useLayoutEffect(() => {
     apply();
   }, [apply]);
+
+  const framedLock = useRef(false);
+  useEffect(() => {
+    if (!lock || framedLock.current) return;
+    framedLock.current = true;
+    const planks = presentedPlanks(useKaplaStore.getState());
+    const bounds = boundsOf(planks.map(cachedBox));
+    const angles = PRESETS[lock];
+    if (!bounds) {
+      view.current = { target: new Vector3(0, 4, 0), ...angles, distance: 66 };
+    } else {
+      view.current = {
+        target: new Vector3(
+          (bounds.min[0] + bounds.max[0]) / 2,
+          (bounds.min[1] + bounds.max[1]) / 2,
+          (bounds.min[2] + bounds.max[2]) / 2,
+        ),
+        ...angles,
+        distance: fitDistance(bounds, angles.theta, angles.phi, aspect, true),
+      };
+    }
+    apply();
+  }, [lock, aspect, apply]);
 
   const framedWorld = useRef(false);
   useEffect(() => {
@@ -140,18 +168,19 @@ export function CameraRig() {
       phi: spherical.phi,
       distance: orthographic ? height / (2 * camera.zoom * HALF_TAN) : spherical.radius,
     };
-    setViewTheta(spherical.theta);
-  }, [orthographic, height]);
+    if (!lock || lock === 'front') setViewTheta(spherical.theta);
+  }, [orthographic, height, lock]);
 
   useEffect(() => {
     // Fenstergröße und Projektion lösen den Effekt ebenfalls aus, der Befehl gilt aber nur einmal.
+    if (lock && command?.preset !== 'focus') return;
     if (!command || handled.current === command) return;
     handled.current = command;
     const destination = (preset: ViewPreset): View => {
       const selected = selectedPlanks();
       const planks = selected.length > 0 && preset === 'focus' ? selected : presentedPlanks(useKaplaStore.getState());
       const bounds = boundsOf(planks.map(cachedBox));
-      const angles = preset === 'focus' || preset === 'toggleTop' ? view.current : PRESETS[preset];
+      const angles = lock ? PRESETS[lock] : preset === 'focus' || preset === 'toggleTop' ? view.current : PRESETS[preset];
       const { theta, phi } = angles;
       if (!bounds) return { target: DEFAULT_VIEW.target.clone(), theta, phi, distance: DEFAULT_VIEW.distance };
       const target = new Vector3(
@@ -177,7 +206,7 @@ export function CameraRig() {
     from.theta = to.theta + Math.atan2(Math.sin(from.theta - to.theta), Math.cos(from.theta - to.theta));
     flight.current = { from, to: cloneView(to), time: 0 };
     invalidate();
-  }, [command, aspect, orthographic, invalidate]);
+  }, [command, aspect, orthographic, invalidate, lock]);
 
   useFrame((_, dt) => {
     const f = flight.current;
@@ -224,7 +253,8 @@ export function CameraRig() {
         maxZoom={90}
         minPolarAngle={TOP_PHI}
         maxPolarAngle={Math.PI / 2}
-        mouseButtons={{ LEFT: undefined, MIDDLE: MOUSE.PAN, RIGHT: MOUSE.ROTATE }}
+        enableRotate={!lock}
+        mouseButtons={{ LEFT: undefined, MIDDLE: MOUSE.PAN, RIGHT: lock ? MOUSE.PAN : MOUSE.ROTATE }}
         onStart={() => (flight.current = null)}
         onChange={remember}
       />
