@@ -19,6 +19,7 @@ import { PerformanceProbe, type PerformanceReport } from './PerformanceProbe';
 import { PhysicsSimulation } from './PhysicsSimulation';
 import { PlankInstances } from './PlankMesh';
 import { BuildWorld } from './BuildWorld';
+import { WalkMode } from './WalkMode';
 import { CenterOfMass } from './CenterOfMass';
 import { StudioFloor, type FloorColors } from './StudioFloor';
 import { StudioLight } from './StudioLight';
@@ -149,7 +150,7 @@ function Studio() {
   const light = useKaplaStore((s) => s.light);
   const dark = useKaplaStore((s) => s.theme === 'dark');
   const world = useKaplaStore((s) => s.backdrop === 'world');
-  return <StudioLight planks={planks} intensity={light} dark={dark} reach={world ? 380 : 30} />;
+  return <StudioLight planks={planks} intensity={light} dark={dark} reach={world ? 680 : 30} />;
 }
 
 export default function KaplaScene({
@@ -169,6 +170,7 @@ export default function KaplaScene({
   const symmetry = useKaplaStore((s) => s.symmetry);
   const tool = useKaplaStore((s) => s.tool);
   const stage = useKaplaStore((s) => s.stage);
+  const walkMode = useKaplaStore((s) => s.walkMode);
   const carrying = useKaplaStore((s) => s.carry !== null);
   const world = backdrop === 'world' && viewMode !== 'blueprint' && stage === 'edit';
   const look = SCENE[viewMode === 'blueprint' ? 'blueprint' : theme];
@@ -179,7 +181,10 @@ export default function KaplaScene({
     : look.floor;
 
   return (
-    <div className="size-full" style={{ cursor: stage !== 'edit' ? 'default' : carrying ? 'grabbing' : CURSORS[tool] }}>
+    <div
+      className="size-full"
+      style={{ cursor: walkMode ? 'none' : stage !== 'edit' ? 'default' : carrying ? 'grabbing' : CURSORS[tool] }}
+    >
       <Canvas
         frameloop={world ? 'always' : 'demand'}
         shadows="percentage"
@@ -195,14 +200,15 @@ export default function KaplaScene({
         <LineScale />
         <CameraRig lock={lock} />
         {world && <BuildWorld dark={theme === 'dark'} />}
+        {world && walkMode && !lock && <WalkMode />}
         <StudioFloor grid={floorGrid} colors={floor} symmetry={symmetry} />
         {viewMode !== 'blueprint' && <Studio />}
         {stage === 'edit' && (
           <>
             <Planks />
-            <GhostPlank />
-            <MeasureTape />
-            <SelectionWheel />
+            {!walkMode && <GhostPlank />}
+            {!walkMode && <MeasureTape />}
+            {!walkMode && <SelectionWheel />}
           </>
         )}
         {stage === 'steps' && <StepPlanks />}

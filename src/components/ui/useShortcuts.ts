@@ -65,6 +65,30 @@ function handle(e: KeyboardEvent): boolean {
     return true;
   }
 
+  if (s.walkMode) {
+    const volume = musicVolumeDirection(e);
+    if (volume) {
+      changeVolume(volume);
+      return true;
+    }
+    if (e.key === 'Escape') {
+      s.set({ walkMode: false });
+      return true;
+    }
+    if (e.key === '?') {
+      s.set({ helpOpen: true, walkMode: false });
+      return true;
+    }
+    // Laufen, Springen und Umsehen gehören der Figur. Bautasten bleiben aus.
+    const walkKey = e.key.toLowerCase();
+    return (
+      ['w', 'a', 's', 'd', ' ', 'shift', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(walkKey) ||
+      e.code.startsWith('Key') ||
+      e.code.startsWith('Arrow') ||
+      e.code === 'Space'
+    );
+  }
+
   if (s.stage !== 'edit') return handleStage(e);
 
   // Mit Alt liefert der Mac Sonderzeichen, dort zählt die Tastenposition.

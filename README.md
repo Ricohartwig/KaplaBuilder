@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit „Bauwerk starten“ auf den eigenen Bauplatz. „Bauwerk laden“ öffnet eine gesicherte Datei. Im Editor liegen „Sichern“ und „Laden“ rechts beim Bauwerk. Im Baumodus schaltet ein Knopf rechts oben zwischen dem normalen Hintergrund und einer 3D-Welt im Comic-Stil um: eine weite Wiese in einem Tal, ringsherum ferne Berge, dazu ein großer Bauplatz, Bäume, Blumen und Schmetterlinge. Dazu läuft eine ruhige Hintergrundmusik. Die Lautstärke stellen die Tasten `+` und `−` oder die Knöpfe rechts oben. Darunter liegen neun Beispiel-Vorlagen, darunter der Helix-Turm und das Haus mit Turm. Ein Klick öffnet das Bauwerk im Editor. Liegt schon ein eigener Entwurf vor, fragt die Startseite vorher nach. Der Entwurf wird automatisch im Browser gespeichert.
+Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit „Bauwerk starten“ auf den eigenen Bauplatz. „Bauwerk laden“ öffnet eine gesicherte Datei. Im Editor liegen „Sichern“ und „Laden“ rechts beim Bauwerk. Im Baumodus schaltet ein Knopf rechts oben zwischen dem normalen Hintergrund und einer 3D-Welt im Comic-Stil um: eine weite Wiese in einem Tal, ringsherum ferne Berge, dazu ein großer Bauplatz, Bäume, Blumen und Schmetterlinge. Daneben startet der Laufmodus: Die Figur ist so groß wie ein Stein, man geht mit WASD, sieht sich mit der Maus um und springt mit der Leertaste. Die Grenze liegt 40 flache Steine vom Zentrum entfernt. Escape führt zurück zum Bauen. Dazu läuft eine ruhige Hintergrundmusik. Die Lautstärke stellen die Tasten `+` und `−` oder die Knöpfe rechts oben. Darunter liegen neun Beispiel-Vorlagen, darunter der Helix-Turm und das Haus mit Turm. Ein Klick öffnet das Bauwerk im Editor. Liegt schon ein eigener Entwurf vor, fragt die Startseite vorher nach. Der Entwurf wird automatisch im Browser gespeichert.
 
 | Befehl | Zweck |
 | --- | --- |
@@ -39,6 +39,7 @@ Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit
 | `F`, Leertaste | Zentrieren, Draufsicht und zurück |
 | Zwei Ansichten | Oben und von vorn nebeneinander. Standard bleibt die normale Ansicht. |
 | Schwerpunkt | Blendet den Schwerpunkt des Bauwerks und das Lot auf den Boden ein. |
+| Laufen | In der 3D-Welt in Ego-Perspektive gehen. Die Figur ist so groß wie ein Stein, die Grenze liegt 40 flache Steine vom Zentrum. |
 | `+` / `−` | Hintergrundmusik lauter und leiser |
 | Sonne / Mond oben rechts | Helles Studio einschalten. Standard ist das dunkle Studio. |
 | Bauwerk sichern / laden | Datei mit Name und Steinen speichern oder öffnen |

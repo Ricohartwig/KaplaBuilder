@@ -17,6 +17,7 @@ import {
   RGBAFormat,
   SphereGeometry,
 } from 'three';
+import { hash, scatter, WORLD_ROCKS, WORLD_TREES, type Plant } from '@/lib/worldLayout';
 
 const dummy = new Object3D();
 const PAD = 160;
@@ -26,19 +27,6 @@ const MEADOW = 9800;
 const FOG_NEAR = 2600;
 const FOG_FAR = 12400;
 
-function hash(n: number) {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return x - Math.floor(x);
-}
-
-interface Plant {
-  x: number;
-  z: number;
-  scale: number;
-  turn: number;
-  tint: number;
-}
-
 interface Peak {
   x: number;
   z: number;
@@ -46,20 +34,6 @@ interface Peak {
   w: number;
   snow: boolean;
   turn: number;
-}
-
-function scatter(count: number, seed: number, minR: number, maxR: number): Plant[] {
-  const items: Plant[] = [];
-  let i = 0;
-  while (items.length < count && i < count * 8) {
-    const a = hash(seed + i * 3.1) * Math.PI * 2;
-    const r = minR + hash(seed + i * 5.7) * (maxR - minR);
-    const x = Math.cos(a) * r;
-    const z = Math.sin(a) * r;
-    i += 1;
-    items.push({ x, z, scale: 0.85 + hash(seed + i * 9.2) * 0.7, turn: hash(seed + i) * Math.PI * 2, tint: hash(seed + i * 4.2) });
-  }
-  return items;
 }
 
 function place(mesh: InstancedMesh | null, items: Plant[], y: (item: Plant) => number) {
@@ -165,7 +139,7 @@ function Mountains({ dark }: { dark: boolean }) {
 }
 
 function Trees({ dark }: { dark: boolean }) {
-  const trees = useMemo(() => scatter(168, 4, 176, 980), []);
+  const trees = WORLD_TREES;
   const trunks = useRef<InstancedMesh>(null);
   const crowns = useRef<InstancedMesh>(null);
   const trunkGeo = useMemo(() => new CylinderGeometry(0.55, 0.85, 5.4, 6), []);
@@ -238,7 +212,7 @@ function Flowers({ dark }: { dark: boolean }) {
 }
 
 function Rocks({ dark }: { dark: boolean }) {
-  const rocks = useMemo(() => scatter(36, 55, 174, 560), []);
+  const rocks = WORLD_ROCKS;
   return (
     <group>
       {rocks.map((rock, i) => (

@@ -109,6 +109,8 @@ interface TransientState {
   fileDialogOpen: boolean;
   /** Nachfrage, bevor alles abgeräumt wird. */
   clearDialogOpen: boolean;
+  /** Ego-Lauf durch die 3D-Welt. */
+  walkMode: boolean;
   toast: { text: string; nonce: number } | null;
   viewCommand: { preset: ViewPreset; nonce: number } | null;
 }
@@ -184,6 +186,7 @@ export const useKaplaStore = create<KaplaState>()(
         planOpen: false,
         fileDialogOpen: false,
         clearDialogOpen: false,
+        walkMode: false,
         toast: null,
         viewCommand: null,
 

@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { boxFromPose } from '@/lib/geometry';
+import { NATURAL_COLOR, PLANK_LENGTH, type KaplaPlank } from '@/lib/kaplaConstants';
+import {
+  FIGURE_HEIGHT,
+  groundHeight,
+  spawnBody,
+  stepWalk,
+  WALK_RADIUS,
+  WALK_STONES,
+  worldSolids,
+  type WalkInput,
+  type WalkSolids,
+} from '@/lib/walk';
+
+const idle: WalkInput = { forward: 0, strafe: 0, jump: false, run: false };
+
+const stone = (position: KaplaPlank['position'], orientation: KaplaPlank['orientation']): KaplaPlank => ({
+  id: position.join(':'),
+  position,
+  rotationY: 0,
+  tilt: [0, 0],
+  orientation,
+  color: NATURAL_COLOR,
+  step: 1,
+  layer: 1,
+});
+
+const empty: WalkSolids = { boxes: [], trunks: [], rocks: [] };
+
+function solidsOf(...planks: KaplaPlank[]): WalkSolids {
+  return { boxes: planks.map(boxFromPose), trunks: [], rocks: [] };
+}
+
+describe('Laufen', () => {
+  it('macht die Figur so groß wie einen Stein', () => {
+    expect(FIGURE_HEIGHT).toBe(PLANK_LENGTH);
+  });
+
+  it('setzt die Grenze 40 flache Steine vom Zentrum entfernt', () => {
+    expect(WALK_STONES).toBe(40);
+    expect(WALK_RADIUS).toBe(40 * PLANK_LENGTH);
+  });
+
+  it('läuft vorwärts und bleibt auf dem Boden', () => {
+    let body = spawnBody();
+    for (let i = 0; i < 30; i++) body = stepWalk(body, { ...idle, forward: 1 }, 1 / 60, empty);
+    expect(body.z).toBeLessThan(spawnBody().z - 4);
+    expect(body.y).toBe(0);
+    expect(body.grounded).toBe(true);
+  });
+
+  it('bleibt vor einem stehenden Stein stehen', () => {
+    const wall = stone([0, PLANK_LENGTH / 2, 60], 'upright');
+    let body = { ...spawnBody(), z: 68 };
+    for (let i = 0; i < 90; i++) body = stepWalk(body, { ...idle, forward: 1 }, 1 / 60, solidsOf(wall));
+    expect(body.z).toBeGreaterThan(60);
+    expect(body.y).toBeLessThan(1);
+  });
+
+  it('steigt auf einen flachen Stein', () => {
+    const slab = stone([0, 0.5, 64], 'flat');
+    let body = { ...spawnBody(), z: 74 };
+    let peak = 0;
+    for (let i = 0; i < 40; i++) {
+      body = stepWalk(body, { ...idle, forward: 1 }, 1 / 60, solidsOf(slab));
+      peak = Math.max(peak, body.y);
+    }
+    expect(groundHeight(0, 64, solidsOf(slab))).toBeCloseTo(1, 5);
+    expect(peak).toBeGreaterThan(0.8);
+    expect(body.z).toBeLessThan(68);
+  });
+
+  it('springt und landet wieder', () => {
+    let body = spawnBody();
+    body = stepWalk(body, { ...idle, jump: true }, 1 / 60, empty);
+    expect(body.grounded).toBe(false);
+    let peak = body.y;
+    for (let i = 0; i < 90; i++) {
+      body = stepWalk(body, idle, 1 / 60, empty);
+      peak = Math.max(peak, body.y);
+    }
+    expect(peak).toBeGreaterThan(3);
+    expect(body.y).toBe(0);
+    expect(body.grounded).toBe(true);
+  });
+
+  it('hält an der Grenze von 40 flachen Steinen', () => {
+    let body = { ...spawnBody(), x: 0, z: WALK_RADIUS - 8, yaw: Math.PI };
+    for (let i = 0; i < 80; i++) body = stepWalk(body, { ...idle, forward: 1 }, 1 / 60, empty);
+    expect(Math.hypot(body.x, body.z)).toBeLessThanOrEqual(WALK_RADIUS);
+    expect(Math.hypot(body.x, body.z)).toBeGreaterThan(WALK_RADIUS - 3);
+  });
+
+  it('nimmt Bäume und Steine der Welt als Hindernis', () => {
+    const solids = worldSolids([]);
+    expect(solids.trunks.length).toBeGreaterThan(20);
+    expect(solids.rocks.length).toBeGreaterThan(5);
+  });
+});

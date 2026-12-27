@@ -55,9 +55,18 @@ export function HintBar(): ReactNode {
   const tool = useKaplaStore((s) => s.tool);
   const hasSelection = useKaplaStore((s) => s.selection.length > 0);
   const carry = useKaplaStore((s) => s.carry?.kind === 'copy');
-  const hints = HINTS[carry ? 'carry' : tool === 'select' && hasSelection ? 'selected' : tool];
+  const walkMode = useKaplaStore((s) => s.walkMode);
+  const hints: Hint[] = walkMode
+    ? [
+        [['W', 'A', 'S', 'D'], 'laufen'],
+        [['Maus'], 'umsehen'],
+        [['Leertaste'], 'springen'],
+        [['Umschalt'], 'rennen'],
+        [['Esc'], 'zurück zum Bauen'],
+      ]
+    : HINTS[carry ? 'carry' : tool === 'select' && hasSelection ? 'selected' : tool];
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center pl-72">
+    <div className={`pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center ${walkMode ? '' : 'pl-72'}`}>
       <div className="glass flex items-center gap-4 rounded-full px-4 py-2 text-xs" data-testid="tasten">
         {hints.map(([keys, text]) => (
           <span key={text} className="flex items-center gap-1 whitespace-nowrap">

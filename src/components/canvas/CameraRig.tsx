@@ -75,6 +75,7 @@ export function CameraRig({ lock }: { lock?: 'front' | 'top' }) {
   const storedOrtho = useKaplaStore((s) => s.orthographic);
   const orthographic = lock ? true : storedOrtho;
   const world = useKaplaStore((s) => s.backdrop === 'world' && s.stage === 'edit' && s.viewMode !== 'blueprint');
+  const walkMode = useKaplaStore((s) => s.walkMode && !lock);
   const command = useKaplaStore((s) => s.viewCommand);
   const invalidate = useThree((s) => s.invalidate);
   const height = useThree((s) => s.size.height);
@@ -93,8 +94,14 @@ export function CameraRig({ lock }: { lock?: 'front' | 'top' }) {
   const handled = useRef<typeof command>(null);
 
   const apply = useCallback(() => {
+    if (walkMode) return;
     const camera = orthographic ? ortho.current : perspective.current;
     if (!camera) return;
+    if (!orthographic && perspective.current) {
+      perspective.current.fov = FOV;
+      perspective.current.near = 1;
+      perspective.current.updateProjectionMatrix();
+    }
     const { target, theta, phi, distance } = view.current;
     offset.setFromSpherical(spherical.set(orthographic ? ORTHO_DISTANCE : distance, phi, theta));
     camera.position.copy(target).add(offset);
@@ -110,7 +117,7 @@ export function CameraRig({ lock }: { lock?: 'front' | 'top' }) {
       controls.current.update();
     }
     invalidate();
-  }, [orthographic, height, invalidate, lock]);
+  }, [orthographic, height, invalidate, lock, walkMode]);
 
   // Nach Projektionswechsel oder Größenänderung denselben Ausschnitt wiederherstellen.
   useLayoutEffect(() => {
@@ -243,7 +250,8 @@ export function CameraRig({ lock }: { lock?: 'front' | 'top' }) {
       />
       <OrbitControls
         ref={controls}
-        makeDefault
+        makeDefault={!walkMode}
+        enabled={!walkMode}
         enableDamping
         dampingFactor={0.12}
         rotateSpeed={0.85}

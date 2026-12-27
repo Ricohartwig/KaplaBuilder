@@ -58,6 +58,7 @@ async function start(): Promise<Stage> {
     planOpen: false,
     fileDialogOpen: false,
     clearDialogOpen: false,
+    walkMode: false,
   });
   // Fertige Bauwerke, auch die Vorlagen, sollen ganz ins Bild passen.
   if (useKaplaStore.getState().planks.length > 0) useKaplaStore.getState().view('iso');
@@ -102,6 +103,7 @@ export function Editor() {
   const planOpen = useKaplaStore((s) => s.planOpen);
   const mode = useKaplaStore((s) => s.stage);
   const splitView = useKaplaStore((s) => s.splitView) && mode !== 'sim';
+  const walkMode = useKaplaStore((s) => s.walkMode);
   const theme = useKaplaStore((s) => s.theme);
   useShortcuts();
 
@@ -158,8 +160,8 @@ export function Editor() {
       <TopBar />
       {mode === 'edit' && (
         <>
-          <LeftToolbar />
-          <RightPanel />
+          {!walkMode && <LeftToolbar />}
+          {!walkMode && <RightPanel />}
           <HintBar />
         </>
       )}

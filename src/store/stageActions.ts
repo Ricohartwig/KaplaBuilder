@@ -13,7 +13,7 @@ export function enterSteps() {
   cancelCarry();
   // Wer einfach drauflosgebaut hat, bekommt gleich eine brauchbare Anleitung statt eines einzigen Schritts.
   if (lastStep(s.planks) === 1 && s.planks.length > s.maxPerStep) replanSteps();
-  state().set({ ...REST, stage: 'steps', shownStep: lastStep(state().planks) });
+  state().set({ ...REST, walkMode: false, stage: 'steps', shownStep: lastStep(state().planks) });
 }
 
 /** Öffnet den Bauplan. Ein ungeordnetes Bauwerk wird vorher in Schritte geteilt. */
@@ -29,7 +29,7 @@ export function enterSimulation() {
   if (state().planks.length === 0) return;
   cancelCarry();
   const { sim } = state();
-  state().set({ ...REST, stage: 'sim', sim: { running: true, slow: false, tool: 'push', run: sim.run + 1 } });
+  state().set({ ...REST, walkMode: false, stage: 'sim', sim: { running: true, slow: false, tool: 'push', run: sim.run + 1 } });
 }
 
 export function leaveStage() {

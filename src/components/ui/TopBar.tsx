@@ -11,6 +11,7 @@ import {
   Grid2x2,
   Moon,
   Trees,
+  Footprints,
   PanelRight,
   Redo2,
   Square,
@@ -53,6 +54,7 @@ export function TopBar() {
   const viewMode = useKaplaStore((s) => s.viewMode);
   const theme = useKaplaStore((s) => s.theme);
   const backdrop = useKaplaStore((s) => s.backdrop);
+  const walkMode = useKaplaStore((s) => s.walkMode);
   const orthographic = useKaplaStore((s) => s.orthographic);
   const splitView = useKaplaStore((s) => s.splitView);
   const showCenter = useKaplaStore((s) => s.showCenter);
@@ -188,7 +190,29 @@ export function TopBar() {
           label={backdrop === 'world' ? 'Normaler Hintergrund' : '3D-Welt'}
           active={backdrop === 'world'}
           disabled={stage !== 'edit'}
-          onClick={() => set({ backdrop: backdrop === 'world' ? 'studio' : 'world' })}
+          onClick={() => set({ backdrop: backdrop === 'world' ? 'studio' : 'world', walkMode: false })}
+        />
+        <IconButton
+          icon={Footprints}
+          label={walkMode ? 'Zurück zum Bauen' : 'Durch die Welt laufen'}
+          shortcut="Esc"
+          active={walkMode}
+          disabled={stage !== 'edit'}
+          onClick={() =>
+            set(
+              walkMode
+                ? { walkMode: false }
+                : {
+                    walkMode: true,
+                    backdrop: 'world',
+                    splitView: false,
+                    orthographic: false,
+                    viewMode: viewMode === 'blueprint' ? 'wood' : viewMode,
+                    carry: null,
+                    measure: { a: null, b: null },
+                  },
+            )
+          }
         />
         <IconButton
           icon={ThemeIcon}
