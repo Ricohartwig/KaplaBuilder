@@ -107,7 +107,7 @@ export function WalkMode() {
       perspective.updateProjectionMatrix();
     }
     shadow.current?.position.set(pose.x, pose.y + 0.04, pose.z);
-  }, 1);
+  });
 
   if (!walkMode) return null;
   return (

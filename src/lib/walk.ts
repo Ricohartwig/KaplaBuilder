@@ -85,15 +85,16 @@ function closestOnBox(box: Box, p: Vec3): Vec3 {
   return q;
 }
 
-function supportAt(x: number, z: number, solids: WalkSolids): number {
+function supportAt(x: number, z: number, solids: WalkSolids, limit: number): number {
   let ground = 0;
-  const top = FIGURE_HEIGHT + 8;
+  // Nur Flächen bis zur Stufenhöhe über den Füßen. Eine Decke weiter oben ist kein Boden.
+  const top = Math.max(limit, 0.05);
   for (const box of solids.boxes) {
     if (x < box.min[0] - 0.2 || x > box.max[0] + 0.2 || z < box.min[2] - 0.2 || z > box.max[2] + 0.2) continue;
     const hit = rayBox({ origin: [x, top, z], dir: [0, -1, 0] }, box);
     if (hit === null) continue;
     const y = top - hit;
-    if (y > ground) ground = y;
+    if (y > ground && y <= limit + 0.02) ground = y;
   }
   for (const rock of solids.rocks) {
     const dx = x - rock.x;
@@ -101,20 +102,21 @@ function supportAt(x: number, z: number, solids: WalkSolids): number {
     const flat = dx * dx + dz * dz;
     if (flat >= rock.r * rock.r) continue;
     const y = rock.y + Math.sqrt(rock.r * rock.r - flat);
-    if (y > ground) ground = y;
+    if (y > ground && y <= limit + 0.02) ground = y;
   }
   return ground;
 }
 
-/** Höchste begehbare Stelle unter den Füßen. */
-export function groundHeight(x: number, z: number, solids: WalkSolids): number {
+/** Höchste begehbare Stelle unter den Füßen, höchstens eine Stufe über `feet`. */
+export function groundHeight(x: number, z: number, solids: WalkSolids, feet = 0): number {
   const reach = FIGURE_RADIUS * 0.72;
+  const limit = feet + STEP_HEIGHT;
   return Math.max(
-    supportAt(x, z, solids),
-    supportAt(x + reach, z, solids),
-    supportAt(x - reach, z, solids),
-    supportAt(x, z + reach, solids),
-    supportAt(x, z - reach, solids),
+    supportAt(x, z, solids, limit),
+    supportAt(x + reach, z, solids, limit),
+    supportAt(x - reach, z, solids, limit),
+    supportAt(x, z + reach, solids, limit),
+    supportAt(x, z - reach, solids, limit),
   );
 }
 
@@ -205,10 +207,11 @@ function blocked(body: WalkBody, solids: WalkSolids): boolean {
   return Math.hypot(probe.x - body.x, probe.z - body.z) > 0.08;
 }
 
-/** Ein Simulationsschritt. Die Steine bleiben stehen, die Figur weicht ihnen aus. */
-export function stepWalk(body: WalkBody, input: WalkInput, dt: number, solids: WalkSolids): WalkBody {
+/** Kürzer als die halbe Steindicke, damit ein Schritt nicht durch einen Stein springt. */
+const MAX_SLICE = 0.4;
+
+function stepOnce(body: WalkBody, input: WalkInput, step: number, solids: WalkSolids): WalkBody {
   const next: WalkBody = { ...body };
-  const step = Math.min(dt, 0.05);
   const speed = input.run ? RUN_SPEED : WALK_SPEED;
   const sin = Math.sin(next.yaw);
   const cos = Math.cos(next.yaw);
@@ -229,7 +232,7 @@ export function stepWalk(body: WalkBody, input: WalkInput, dt: number, solids: W
     raised.x += moveX;
     raised.z += moveZ;
     resolve(raised, solids);
-    const land = groundHeight(raised.x, raised.z, solids);
+    const land = groundHeight(raised.x, raised.z, solids, before.y);
     if (!blocked(raised, solids) && land <= before.y + STEP_HEIGHT + 0.05 && land >= before.y - 0.2) {
       next.x = raised.x;
       next.z = raised.z;
@@ -245,7 +248,7 @@ export function stepWalk(body: WalkBody, input: WalkInput, dt: number, solids: W
   next.vy -= GRAVITY * step;
   next.y += next.vy * step;
 
-  const ground = groundHeight(next.x, next.z, solids);
+  const ground = groundHeight(next.x, next.z, solids, next.y);
   if (next.y <= ground + 0.02 && next.vy <= 0) {
     next.y = ground;
     next.vy = 0;
@@ -272,6 +275,21 @@ export function stepWalk(body: WalkBody, input: WalkInput, dt: number, solids: W
   }
 
   resolve(next, solids);
+  return next;
+}
+
+/** Ein Simulationsschritt. Die Steine bleiben stehen, die Figur weicht ihnen aus. */
+export function stepWalk(body: WalkBody, input: WalkInput, dt: number, solids: WalkSolids): WalkBody {
+  const total = Math.min(Math.max(dt, 0), 0.05);
+  if (total === 0) return { ...body };
+  const speed = input.run ? RUN_SPEED : WALK_SPEED;
+  const travel = Math.max(speed * total, Math.abs(body.vy) * total + 0.5 * GRAVITY * total * total);
+  const slices = Math.max(1, Math.ceil(travel / MAX_SLICE));
+  const slice = total / slices;
+  let next = body;
+  for (let i = 0; i < slices; i++) {
+    next = stepOnce(next, i === 0 ? input : { ...input, jump: false }, slice, solids);
+  }
   return next;
 }
 

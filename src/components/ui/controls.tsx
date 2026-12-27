@@ -50,21 +50,23 @@ interface SegmentedProps<T extends string | number> {
   value: T;
   options: readonly { value: T; label: ReactNode; title?: string }[];
   onChange: (value: T) => void;
+  disabled?: boolean;
 }
 
-export function Segmented<T extends string | number>({ label, value, options, onChange }: SegmentedProps<T>) {
+export function Segmented<T extends string | number>({ label, value, options, onChange, disabled }: SegmentedProps<T>) {
   return (
     <div role="group" aria-label={label} className="flex rounded-lg bg-raised p-0.5">
       {options.map((o) => (
         <button
           key={String(o.value)}
           type="button"
+          disabled={disabled}
           onClick={() => onChange(o.value)}
           aria-pressed={o.value === value}
           title={o.title}
           className={cx(
-            'flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold whitespace-nowrap transition-colors',
-            o.value === value ? 'bg-accent text-accent-ink shadow-sm' : 'text-muted hover:text-ink',
+            'flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold whitespace-nowrap transition-colors disabled:opacity-35',
+            o.value === value ? 'bg-accent text-accent-ink shadow-sm' : 'text-muted enabled:hover:text-ink',
           )}
         >
           {o.label}

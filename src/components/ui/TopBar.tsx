@@ -98,28 +98,35 @@ export function TopBar() {
       />
 
       <div className="flex flex-1 items-center justify-center gap-1">
-        <Segmented label="Darstellung" value={viewMode} options={MODES} onChange={(viewMode) => set({ viewMode })} />
+        <Segmented
+          label="Darstellung"
+          value={viewMode}
+          options={MODES}
+          disabled={walkMode}
+          onChange={(viewMode) => set({ viewMode })}
+        />
         <Divider />
         {VIEWS.map((v) => (
           <button
             key={v.preset}
             type="button"
+            disabled={walkMode}
             title={`${v.label} (${v.key})`}
             onClick={() => {
               set({ splitView: false });
               view(v.preset);
             }}
-            className="h-8 rounded-lg px-2 text-xs font-semibold hover:bg-raised"
+            className="h-8 rounded-lg px-2 text-xs font-semibold hover:bg-raised disabled:opacity-35"
           >
             {v.text}
           </button>
         ))}
-        <IconButton icon={Focus} label="Zentrieren" shortcut="F" onClick={() => view('focus')} />
+        <IconButton icon={Focus} label="Zentrieren" shortcut="F" disabled={walkMode} onClick={() => view('focus')} />
         <IconButton
           icon={Columns2}
           label={splitView ? 'Normale Ansicht' : 'Zwei Ansichten'}
           active={splitView}
-          disabled={stage === 'sim'}
+          disabled={stage === 'sim' || walkMode}
           onClick={() => set({ splitView: !splitView })}
         />
         <IconButton
@@ -134,6 +141,7 @@ export function TopBar() {
           label={orthographic ? 'Orthografisch, zu Perspektive wechseln' : 'Perspektive, zu Orthografisch wechseln'}
           shortcut="Num 5"
           active={orthographic}
+          disabled={walkMode}
           onClick={() => set({ orthographic: !orthographic })}
         />
       </div>

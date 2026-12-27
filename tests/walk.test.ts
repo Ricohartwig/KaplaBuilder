@@ -92,6 +92,23 @@ describe('Laufen', () => {
     expect(Math.hypot(body.x, body.z)).toBeGreaterThan(WALK_RADIUS - 3);
   });
 
+  it('bleibt unter einer Decke auf dem Boden', () => {
+    const roof = stone([0, 16, 64], 'flat');
+    let body = { ...spawnBody(), z: 70 };
+    for (let i = 0; i < 30; i++) body = stepWalk(body, { ...idle, forward: 1 }, 1 / 60, solidsOf(roof));
+    expect(groundHeight(0, 64, solidsOf(roof), 0)).toBe(0);
+    expect(body.y).toBeLessThan(1);
+    expect(body.z).toBeLessThan(66);
+  });
+
+  it('läuft bei großen Schritten nicht durch einen stehenden Stein', () => {
+    const wall = stone([0, PLANK_LENGTH / 2, 60], 'upright');
+    let body = { ...spawnBody(), z: 64 };
+    for (let i = 0; i < 30; i++) body = stepWalk(body, { ...idle, forward: 1, run: true }, 0.05, solidsOf(wall));
+    expect(body.z).toBeGreaterThan(61);
+    expect(body.y).toBeLessThan(1);
+  });
+
   it('nimmt Bäume und Steine der Welt als Hindernis', () => {
     const solids = worldSolids([]);
     expect(solids.trunks.length).toBeGreaterThan(20);
