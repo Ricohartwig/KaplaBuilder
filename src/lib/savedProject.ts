@@ -39,7 +39,7 @@ export function writeBuildProject(name: string, planks: readonly KaplaPlank[]): 
   state.planks = planks;
   state.projectName = name;
   state.activeStep = lastStep(planks);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, version: stored?.version ?? 1 }));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, version: stored?.version ?? 2 }));
 }
 
 /** Schreibt die Vorlage in denselben Speicher, den der Editor lädt. Einstellungen bleiben erhalten. */

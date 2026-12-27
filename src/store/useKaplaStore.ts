@@ -146,7 +146,7 @@ export const useKaplaStore = create<KaplaState>()(
         symmetry: 'none',
         activeStep: 1,
         viewMode: 'wood',
-        theme: 'light',
+        theme: 'dark',
         backdrop: 'studio',
         floorGrid: 'kapla',
         musicVolume: DEFAULT_MUSIC_VOLUME,
@@ -224,7 +224,7 @@ export const useKaplaStore = create<KaplaState>()(
     ),
     {
       name: STORAGE_KEY,
-      version: 1,
+      version: 2,
       skipHydration: true,
       storage: createDebouncedStorage<Persisted>(),
       partialize: (s): Persisted => ({
@@ -251,11 +251,18 @@ export const useKaplaStore = create<KaplaState>()(
         plan: s.plan,
         stock: s.stock,
       }),
+      migrate: (stored, version): Persisted => {
+        const data = stored as Persisted;
+        // Vor Version 2 war das helle Studio der Standard. Der wird einmal auf dunkel gestellt.
+        if (version < 2) return { ...data, theme: 'dark' };
+        return data;
+      },
       merge: (stored, current) => {
         const data = (stored ?? {}) as Partial<Persisted>;
         return {
           ...current,
           ...data,
+          theme: data.theme === 'light' ? 'light' : 'dark',
           backdrop: data.backdrop === 'world' ? 'world' : 'studio',
           musicVolume: clampMusicVolume(data.musicVolume),
           stock: sanitizeStock(data.stock),

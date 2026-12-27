@@ -100,6 +100,30 @@ describe('Nachrücken', () => {
   });
 });
 
+describe('Studiofarbe', () => {
+  it('startet im dunklen Studio', () => {
+    expect(useKaplaStore.getState().theme).toBe('dark');
+  });
+
+  it('stellt ein altes helles Studio einmal auf dunkel', async () => {
+    disk.set(
+      STORAGE_KEY,
+      JSON.stringify({ state: { planks: [stone('a', 0.5)], theme: 'light', projectName: 'Mein Bauwerk' }, version: 1 }),
+    );
+    await loadProject();
+    expect(useKaplaStore.getState().theme).toBe('dark');
+  });
+
+  it('behält ein später gewähltes helles Studio', async () => {
+    disk.set(
+      STORAGE_KEY,
+      JSON.stringify({ state: { planks: [stone('a', 0.5)], theme: 'light', projectName: 'Mein Bauwerk' }, version: 2 }),
+    );
+    await loadProject();
+    expect(useKaplaStore.getState().theme).toBe('light');
+  });
+});
+
 describe('Getragene Gruppe', () => {
   const carried = () => useKaplaStore.getState().carry!.planks.map((p) => p.orientation);
 
