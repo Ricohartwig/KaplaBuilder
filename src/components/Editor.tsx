@@ -6,6 +6,7 @@ import { createTestScene } from '@/lib/testScene';
 import { loadProject, STORAGE_KEY, useKaplaStore } from '@/store/useKaplaStore';
 import type { PerformanceReport } from './canvas/PerformanceProbe';
 import { BuildMusic } from './ui/BuildMusic';
+import { ClearConfirm } from './ui/ClearConfirm';
 import { HintBar } from './ui/HintBar';
 import { LeftToolbar } from './ui/LeftToolbar';
 import { SimulationBar } from './ui/SimulationBar';
@@ -56,6 +57,7 @@ async function start(): Promise<Stage> {
     carry: null,
     planOpen: false,
     fileDialogOpen: false,
+    clearDialogOpen: false,
   });
   // Fertige Bauwerke, auch die Vorlagen, sollen ganz ins Bild passen.
   if (useKaplaStore.getState().planks.length > 0) useKaplaStore.getState().view('iso');
@@ -165,6 +167,7 @@ export function Editor() {
       {mode === 'sim' && <SimulationBar />}
       <Toast />
       {stage.debug && <DebugPanel report={report} />}
+      <ClearConfirm />
       <ShortcutsModal />
       {planOpen && <BlueprintModal />}
     </main>

@@ -107,6 +107,8 @@ interface TransientState {
   planOpen: boolean;
   /** Ersetzen-Dialog einer geladenen Datei. Solange er offen ist, ändern Editor-Kürzel das Bauwerk nicht. */
   fileDialogOpen: boolean;
+  /** Nachfrage, bevor alles abgeräumt wird. */
+  clearDialogOpen: boolean;
   toast: { text: string; nonce: number } | null;
   viewCommand: { preset: ViewPreset; nonce: number } | null;
 }
@@ -181,6 +183,7 @@ export const useKaplaStore = create<KaplaState>()(
         helpOpen: false,
         planOpen: false,
         fileDialogOpen: false,
+        clearDialogOpen: false,
         toast: null,
         viewCommand: null,
 

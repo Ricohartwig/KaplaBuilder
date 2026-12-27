@@ -58,7 +58,7 @@ function handle(e: KeyboardEvent): boolean {
 
   if (s.planOpen) return false;
   // Der Ersetzen-Dialog entscheidet selbst. Escape schließt ihn, Tab bleibt für die Knöpfe, alles andere bleibt draußen.
-  if (s.fileDialogOpen) return e.key === 'Escape';
+  if (s.fileDialogOpen || s.clearDialogOpen) return e.key === 'Escape';
   if (s.helpOpen) {
     if (e.key !== 'Escape' && e.key !== '?') return false;
     s.set({ helpOpen: false });

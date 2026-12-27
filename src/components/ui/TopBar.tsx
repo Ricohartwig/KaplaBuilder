@@ -47,7 +47,7 @@ const VIEWS: { preset: ViewPreset; label: string; text: string; key: string }[] 
 const Divider = () => <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-line" />;
 
 export function TopBar() {
-  const { set, view, clearPlanks, notify } = useKaplaStore.getState();
+  const { set, view } = useKaplaStore.getState();
   const projectName = useKaplaStore((s) => s.projectName);
   const planks = useKaplaStore((s) => s.planks);
   const viewMode = useKaplaStore((s) => s.viewMode);
@@ -92,10 +92,7 @@ export function TopBar() {
         icon={Trash}
         label="Alles abräumen"
         disabled={planks.length === 0 || !editing}
-        onClick={() => {
-          clearPlanks();
-          notify('Abgeräumt. Mit Strg+Z kommt alles zurück');
-        }}
+        onClick={() => set({ clearDialogOpen: true })}
       />
 
       <div className="flex flex-1 items-center justify-center gap-1">

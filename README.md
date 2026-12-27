@@ -34,6 +34,7 @@ Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit
 | Auswahlrad | Bei gewählten Steinen: links oder vorn spiegeln, um 90° drehen, kopieren, löschen |
 | `M` | Symmetrie wechseln |
 | `Strg+Z` / `Strg+Y` / `Strg+D` | Rückgängig, Wiederholen, Duplizieren |
+| Alles abräumen | Fragt nach, bevor alle Steine vom Bauplatz genommen werden |
 | Rechtsklick ziehen, Mausrad | Umsehen, Zoomen |
 | `F`, Leertaste | Zentrieren, Draufsicht und zurück |
 | Zwei Ansichten | Oben und von vorn nebeneinander. Standard bleibt die normale Ansicht. |
