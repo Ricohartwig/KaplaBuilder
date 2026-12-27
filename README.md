@@ -37,6 +37,7 @@ Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit
 | Rechtsklick ziehen, Mausrad | Umsehen, Zoomen |
 | `F`, Leertaste | Zentrieren, Draufsicht und zurück |
 | Zwei Ansichten | Oben und von vorn nebeneinander. Standard bleibt die normale Ansicht. |
+| Schwerpunkt | Blendet den Schwerpunkt des Bauwerks und das Lot auf den Boden ein. |
 | `+` / `−` | Hintergrundmusik lauter und leiser |
 | Sonne / Mond oben rechts | Helles Studio einschalten. Standard ist das dunkle Studio. |
 | Bauwerk sichern / laden | Datei mit Name und Steinen speichern oder öffnen |

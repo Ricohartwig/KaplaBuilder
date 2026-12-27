@@ -73,6 +73,7 @@ const GROUPS: { title: string; rows: [keys: string[], text: string][] }[] = [
       [['F'], 'Zentrieren'],
       [['Num 0 / 1 / 3 / 7'], 'Iso, vorne, Seite, oben'],
       [['Zwei Ansichten'], 'Oben und von vorn nebeneinander'],
+      [['Schwerpunkt'], 'Schwerpunkt des Bauwerks und das Lot auf den Boden'],
       [['Num 5'], 'Perspektive oder orthografisch'],
     ],
   },

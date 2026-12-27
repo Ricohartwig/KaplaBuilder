@@ -109,6 +109,10 @@ describe('Studiofarbe', () => {
     expect(useKaplaStore.getState().splitView).toBe(false);
   });
 
+  it('blendet den Schwerpunkt erst nach dem Einschalten ein', () => {
+    expect(useKaplaStore.getState().showCenter).toBe(false);
+  });
+
   it('stellt ein altes helles Studio einmal auf dunkel', async () => {
     disk.set(
       STORAGE_KEY,

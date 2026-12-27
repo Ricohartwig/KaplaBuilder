@@ -70,6 +70,8 @@ interface SettingsState {
   orthographic: boolean;
   /** Oben und von vorn nebeneinander. Aus heißt die normale Einzelansicht. */
   splitView: boolean;
+  /** Schwerpunkt des Bauwerks einblenden. */
+  showCenter: boolean;
   panelOpen: boolean;
   maxPerStep: number;
   plan: PlanSettings;
@@ -157,6 +159,7 @@ export const useKaplaStore = create<KaplaState>()(
         light: 1,
         orthographic: false,
         splitView: false,
+        showCenter: false,
         panelOpen: true,
         maxPerStep: 8,
         plan: { author: '', description: '', style: 'color', layout: 'kids', template: true, check: true },
@@ -253,6 +256,7 @@ export const useKaplaStore = create<KaplaState>()(
         light: s.light,
         orthographic: s.orthographic,
         splitView: s.splitView,
+        showCenter: s.showCenter,
         panelOpen: s.panelOpen,
         maxPerStep: s.maxPerStep,
         plan: s.plan,
@@ -271,6 +275,7 @@ export const useKaplaStore = create<KaplaState>()(
           ...data,
           theme: data.theme === 'light' ? 'light' : 'dark',
           splitView: data.splitView === true,
+          showCenter: data.showCenter === true,
           backdrop: data.backdrop === 'world' ? 'world' : 'studio',
           musicVolume: clampMusicVolume(data.musicVolume),
           stock: sanitizeStock(data.stock),

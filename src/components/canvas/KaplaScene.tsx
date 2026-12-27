@@ -19,6 +19,7 @@ import { PerformanceProbe, type PerformanceReport } from './PerformanceProbe';
 import { PhysicsSimulation } from './PhysicsSimulation';
 import { PlankInstances } from './PlankMesh';
 import { BuildWorld } from './BuildWorld';
+import { CenterOfMass } from './CenterOfMass';
 import { StudioFloor, type FloorColors } from './StudioFloor';
 import { StudioLight } from './StudioLight';
 
@@ -207,6 +208,7 @@ export default function KaplaScene({
         {stage === 'steps' && <StepPlanks />}
         {stage === 'sim' && simulate && <PhysicsSimulation style={viewMode === 'blueprint' ? BLUEPRINT : WOOD} marked={PROBLEM} />}
         {stage === 'sim' && !simulate && <Planks />}
+        <CenterOfMass />
         {onReport && <PerformanceProbe onReport={onReport} />}
       </Canvas>
     </div>

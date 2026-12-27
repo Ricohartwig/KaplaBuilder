@@ -4,6 +4,7 @@ import {
   Box,
   CircleHelp,
   Columns2,
+  Crosshair,
   FileText,
   Focus,
   Layers,
@@ -54,6 +55,7 @@ export function TopBar() {
   const backdrop = useKaplaStore((s) => s.backdrop);
   const orthographic = useKaplaStore((s) => s.orthographic);
   const splitView = useKaplaStore((s) => s.splitView);
+  const showCenter = useKaplaStore((s) => s.showCenter);
   const panelOpen = useKaplaStore((s) => s.panelOpen);
   const canUndo = useStore(useKaplaStore.temporal, (s) => s.pastStates.length > 0);
   const canRedo = useStore(useKaplaStore.temporal, (s) => s.futureStates.length > 0);
@@ -120,6 +122,13 @@ export function TopBar() {
           active={splitView}
           disabled={stage === 'sim'}
           onClick={() => set({ splitView: !splitView })}
+        />
+        <IconButton
+          icon={Crosshair}
+          label={showCenter ? 'Schwerpunkt ausblenden' : 'Schwerpunkt einblenden'}
+          active={showCenter}
+          disabled={planks.length === 0 || stage === 'sim'}
+          onClick={() => set({ showCenter: !showCenter })}
         />
         <IconButton
           icon={orthographic ? Square : Box}
