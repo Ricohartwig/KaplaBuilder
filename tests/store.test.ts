@@ -128,6 +128,50 @@ describe('Studiofarbe', () => {
   });
 });
 
+describe('Spiegeln', () => {
+  it('tauscht zwei Steine links und rechts um die Mitte der Auswahl', () => {
+    useKaplaStore.setState({
+      tool: 'select',
+      collisionMode: 'block',
+      selection: ['a', 'b'],
+      planks: [
+        { ...stone('a', 0.5), position: [-4, 0.5, 0], rotationY: 0 },
+        { ...stone('b', 0.5), position: [4, 0.5, 0], rotationY: 0 },
+      ],
+    });
+    actions.mirrorSelection('x');
+    const [a, b] = useKaplaStore.getState().planks;
+    expect(a!.position[0]).toBeCloseTo(4);
+    expect(b!.position[0]).toBeCloseTo(-4);
+    expect(a!.rotationY).toBeCloseTo(0);
+
+    useKaplaStore.setState({
+      planks: [
+        { ...stone('a', 0.5), position: [-4, 0.5, 0], rotationY: 30 },
+        { ...stone('b', 0.5), position: [4, 0.5, 0], rotationY: 30 },
+      ],
+    });
+    actions.mirrorSelection('x');
+    expect(useKaplaStore.getState().planks[0]!.rotationY).toBeCloseTo(330);
+  });
+
+  it('lässt die Auswahl stehen, wenn das Spiegeln in einen anderen Stein läuft', () => {
+    useKaplaStore.setState({
+      tool: 'select',
+      collisionMode: 'block',
+      selection: ['a', 'b'],
+      planks: [
+        { ...stone('a', 0.5), position: [-4, 0.5, 0] },
+        { ...stone('b', 0.5), position: [0, 0.5, 0] },
+        { ...stone('c', 0.5), position: [0, 0.5, 0] },
+      ],
+    });
+    actions.mirrorSelection('x');
+    expect(useKaplaStore.getState().planks[0]!.position[0]).toBeCloseTo(-4);
+    expect(useKaplaStore.getState().toast?.text).toBe('Dafür ist hier kein Platz');
+  });
+});
+
 describe('Getragene Gruppe', () => {
   const carried = () => useKaplaStore.getState().carry!.planks.map((p) => p.orientation);
 

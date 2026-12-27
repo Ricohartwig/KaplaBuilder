@@ -14,6 +14,7 @@ import { CameraRig } from './CameraRig';
 import { ExplosionGuides } from './ExplosionGuides';
 import { GhostPlank } from './GhostPlank';
 import { MeasureTape } from './MeasureTape';
+import { SelectionWheel } from './SelectionWheel';
 import { PerformanceProbe, type PerformanceReport } from './PerformanceProbe';
 import { PhysicsSimulation } from './PhysicsSimulation';
 import { PlankInstances } from './PlankMesh';
@@ -200,6 +201,7 @@ export default function KaplaScene({
             <Planks />
             <GhostPlank />
             <MeasureTape />
+            <SelectionWheel />
           </>
         )}
         {stage === 'steps' && <StepPlanks />}

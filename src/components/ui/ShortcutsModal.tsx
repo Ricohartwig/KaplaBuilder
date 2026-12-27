@@ -42,6 +42,7 @@ const GROUPS: { title: string; rows: [keys: string[], text: string][] }[] = [
       [['Umschalt', 'Klick'], 'Mehrere auswählen'],
       [['←', '↑', '↓', '→'], 'Um ein Rastermaß schieben'],
       [['Strg', 'D'], 'Duplizieren'],
+      [['Auswahlrad'], 'Spiegeln, drehen, kopieren, löschen'],
       [['Entf'], 'Löschen'],
       [['Esc'], 'Abbrechen, Auswahl aufheben'],
       [['Strg', 'Z'], 'Rückgängig'],

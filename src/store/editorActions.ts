@@ -210,6 +210,46 @@ export function duplicateSelection() {
   s.set({ tool: 'select', carry: { kind: 'copy', planks: copies, grab: [0, 0] } });
 }
 
+/**
+ * Spiegelt die Auswahl an ihrer eigenen Mitte.
+ * `x` tauscht links und rechts, `z` tauscht vorn und hinten.
+ */
+export function mirrorSelection(axis: 'x' | 'z') {
+  const s = state();
+  if (s.carry || s.tool !== 'select') return;
+  const selected = selectedPlanks();
+  if (selected.length === 0) return;
+  const bounds = boundsOf(selected.map(cachedBox))!;
+  const cx = (bounds.min[0] + bounds.max[0]) / 2;
+  const cz = (bounds.min[2] + bounds.max[2]) / 2;
+  const next = selected.map((p) => {
+    const mirrored =
+      axis === 'x'
+        ? {
+            ...p,
+            position: [cleanCoord(2 * cx - p.position[0]), p.position[1], p.position[2]] as KaplaPlank['position'],
+            rotationY: normalizeDeg(-p.rotationY),
+            tilt: [p.tilt[0], signedDeg(-p.tilt[1])] as KaplaPlank['tilt'],
+          }
+        : {
+            ...p,
+            position: [p.position[0], p.position[1], cleanCoord(2 * cz - p.position[2])] as KaplaPlank['position'],
+            rotationY: normalizeDeg(-p.rotationY),
+            tilt: [signedDeg(-p.tilt[0]), p.tilt[1]] as KaplaPlank['tilt'],
+          };
+    return mirrored;
+  });
+  if (s.collisionMode === 'block') {
+    const ids = new Set(s.selection);
+    const others = s.planks.filter((p) => !ids.has(p.id)).map(cachedBox);
+    if (posesCollide(next.map(cachedBox), others)) {
+      s.notify('Dafür ist hier kein Platz');
+      return;
+    }
+  }
+  s.putPlanks(next);
+}
+
 export function cancelCarry() {
   if (state().carry) state().set({ carry: null });
 }

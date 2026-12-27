@@ -31,6 +31,7 @@ Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit
 | `B` `V` `X` `I` `L` | Bauen, Auswählen, Löschen, Pipette, Maßband |
 | Maßband | Zwei Punkte anklicken. Angezeigt wird der Abstand in Zentimetern, bevor ein Balken dazwischenkommt. |
 | Pfeiltasten | Gewählte Steine um ein Rastermaß schieben |
+| Auswahlrad | Bei gewählten Steinen: links oder vorn spiegeln, um 90° drehen, kopieren, löschen |
 | `M` | Symmetrie wechseln |
 | `Strg+Z` / `Strg+Y` / `Strg+D` | Rückgängig, Wiederholen, Duplizieren |
 | Rechtsklick ziehen, Mausrad | Umsehen, Zoomen |
