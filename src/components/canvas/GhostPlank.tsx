@@ -13,6 +13,7 @@ import {
   type Anchor,
   type Placement,
 } from '@/lib/snapping';
+import { stockNotice } from '@/lib/stock';
 import { symmetricPoses } from '@/lib/symmetry';
 import { GhostVisual } from '@/lib/three/GhostVisual';
 import type { BatchStyle } from '@/lib/three/PlankBatch';
@@ -170,6 +171,11 @@ export function GhostPlank() {
         s.notify('Hier ist kein Platz');
         return;
       }
+      const notice = stockNotice(s.planks, [...s.planks, ...h.target], s.stock);
+      if (notice) {
+        s.notify(notice);
+        return;
+      }
       const top = Math.max(cachedBox(h.target[0]!).max[1], 0);
       const [x, , z] = h.target[0]!.position;
       // Der nächste Stein bleibt über diesem, bis die Maus sich wirklich bewegt: gerade Türme ohne Zielen.
@@ -189,6 +195,12 @@ export function GhostPlank() {
         return;
       }
       const target = h.target;
+      const after = carry.kind === 'copy' ? [...s.planks, ...target] : [...standingPlanks(s), ...target];
+      const notice = stockNotice(s.planks, after, s.stock);
+      if (notice) {
+        s.notify(notice);
+        return;
+      }
       s.putPlanks(target);
       s.set({ carry: null, selection: target.map((p) => p.id) });
     };

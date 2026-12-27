@@ -4,6 +4,7 @@ import { Eraser, Hammer, MousePointer2, Pipette, RotateCcw, RotateCw, type Lucid
 import { signedDeg } from '@/lib/geometry';
 import { ORIENTATIONS, PLANK_COLORS } from '@/lib/kaplaConstants';
 import { GRID_SIZES } from '@/lib/snapping';
+import { exhaustedText, remainingOf } from '@/lib/stock';
 import { SYMMETRY_MODES } from '@/lib/symmetry';
 import { resetTilt, rotate, selectedPlanks, setColor, setOrientation, setTool, tilt } from '@/store/editorActions';
 import { useKaplaStore, type AngleStep, type Tool } from '@/store/useKaplaStore';
@@ -46,7 +47,8 @@ export function LeftToolbar() {
   const symmetry = useKaplaStore((s) => s.symmetry);
   const carry = useKaplaStore((s) => s.carry);
   const selectionSize = useKaplaStore((s) => s.selection).length;
-  useKaplaStore((s) => s.planks);
+  const planks = useKaplaStore((s) => s.planks);
+  const stock = useKaplaStore((s) => s.stock);
 
   const subject = carry?.planks ?? (tool === 'select' ? selectedPlanks() : []);
   const editing = subject.length > 0;
@@ -55,6 +57,7 @@ export function LeftToolbar() {
   const pitch = editing ? common(subject, (p) => p.tilt[0]) : held.tilt[0];
   const roll = editing ? common(subject, (p) => p.tilt[1]) : held.tilt[1];
   const shownColor = editing ? common(subject, (p) => p.color) : color;
+  const left = shownColor ? remainingOf(planks, stock, shownColor) : null;
   const tilted = pitch !== 0 || roll !== 0;
   const degrees = (v: number | null) => (v === null ? 'gemischt' : `${number.format(v)}°`);
 
@@ -139,8 +142,30 @@ export function LeftToolbar() {
           />
         </Section>
 
-        <Section title="Farbe">
-          <ColorSwatches colors={PLANK_COLORS} value={shownColor} onChange={setColor} />
+        <Section
+          title="Farbe"
+          aside={
+            left === null || !shownColor ? undefined : (
+              <span className={`text-[11px] font-bold ${left <= 0 ? 'text-[#c2271c] dark:text-[#ff9b8f]' : 'text-muted'}`} data-testid="vorrat-rest">
+                {left <= 0 ? 'aufgebraucht' : `noch ${left}`}
+              </span>
+            )
+          }
+        >
+          <ColorSwatches
+            colors={PLANK_COLORS}
+            value={shownColor}
+            onChange={setColor}
+            exhausted={(value) => {
+              const free = remainingOf(planks, stock, value);
+              return free !== null && free <= 0;
+            }}
+          />
+          {left !== null && left <= 0 && shownColor && (
+            <p role="status" className="text-[11px] leading-snug font-semibold text-[#c2271c] dark:text-[#ff9b8f]">
+              {exhaustedText(shownColor)}
+            </p>
+          )}
         </Section>
 
         <Section title="Symmetrie">

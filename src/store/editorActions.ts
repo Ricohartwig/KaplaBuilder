@@ -1,5 +1,6 @@
 import { boundsOf, cachedBox, normalizeDeg, signedDeg } from '@/lib/geometry';
 import type { KaplaPlank, PlankOrientation, PlankPose, Tilt } from '@/lib/kaplaConstants';
+import { stockNotice } from '@/lib/stock';
 import { cleanCoord, posesCollide } from '@/lib/snapping';
 import { SYMMETRY_MODES, rotatePoseAround } from '@/lib/symmetry';
 import { createId, useKaplaStore, type Carry, type HeldPose, type KaplaState, type Tool } from './useKaplaStore';
@@ -118,7 +119,16 @@ export function setColor(color: string) {
   }
   const selected = s.tool === 'select' ? selectedPlanks() : [];
   if (selected.length === 0) s.set({ color });
-  else s.putPlanks(selected.filter((p) => p.color !== color).map((p) => ({ ...p, color })));
+  else {
+    const changed = selected.filter((p) => p.color !== color).map((p) => ({ ...p, color }));
+    const ids = new Set(changed.map((p) => p.id));
+    const notice = stockNotice(s.planks, [...s.planks.filter((p) => !ids.has(p.id)), ...changed], s.stock);
+    if (notice) {
+      s.notify(notice);
+      return;
+    }
+    s.putPlanks(changed);
+  }
 }
 
 export function setStep(step: number) {

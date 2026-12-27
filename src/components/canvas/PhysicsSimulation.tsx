@@ -6,6 +6,7 @@ import { Raycaster, Vector2 } from 'three';
 import { cachedBox, castRay, type Ray } from '@/lib/geometry';
 import type { KaplaPlank } from '@/lib/kaplaConstants';
 import { Simulation, TICK, loadRapier } from '@/lib/physics';
+import { stockNotice } from '@/lib/stock';
 import { HELPER_LAYER } from '@/lib/three/GhostVisual';
 import { PlankBatch, writeMatrix, type BatchStyle } from '@/lib/three/PlankBatch';
 import { liveSimulation } from '@/store/simulationActions';
@@ -127,7 +128,14 @@ export function PhysicsSimulation({ style, marked }: { style: BatchStyle; marked
         // Unter einem Vorsprung würde der Stein im Bauwerk entstehen, dann fällt er von weiter oben.
         const above = castRay({ origin: [x, 1000, z], dir: [0, -1, 0] }, boxes);
         if (above) y = Math.max(y, 1000 - above.distance + DROP_HEIGHT);
-        simulation.add({ ...base, position: [x, y - cachedBox(base).min[1], z] });
+        const dropped = { ...base, position: [x, y - cachedBox(base).min[1], z] as KaplaPlank['position'] };
+        const standing = simulation.toPlanks();
+        const notice = stockNotice(standing, [...standing, dropped], useKaplaStore.getState().stock);
+        if (notice) {
+          useKaplaStore.getState().notify(notice);
+          return;
+        }
+        simulation.add(dropped);
         resume();
         return;
       }

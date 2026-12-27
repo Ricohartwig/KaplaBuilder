@@ -35,6 +35,7 @@ Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit
 | `F`, Leertaste | Zentrieren, Draufsicht und zurück |
 | `+` / `−` | Hintergrundmusik lauter und leiser |
 | Bauwerk sichern / laden | Datei mit Name und Steinen speichern oder öffnen |
+| Steinvorrat | Im Inspektor je Farbe eintragen. Leer heißt genug. Beim Setzen sagt die App, wenn eine Farbe aufgebraucht ist. |
 
 Alle Kürzel zeigt `?` in der App. Zeigt man in die Lücke zwischen zwei Pfeilern, legt sich ein passender Balken als Brücke darüber. Mit `Alt` trifft man stattdessen den Boden dahinter.
 

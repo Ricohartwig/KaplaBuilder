@@ -8,6 +8,7 @@ import { missingStones, planPictures } from '@/lib/pdf/plan';
 import { checkSteps } from '@/lib/physics';
 import { findProblems, lastStep, planSteps } from '@/lib/stepPlanner';
 import { useKaplaStore } from '@/store/useKaplaStore';
+import { StockFields } from '../ui/StockFields';
 import { IconButton, Section, Segmented, Stepper, Switch } from '../ui/controls';
 import { createPlan, type PlanLayout } from './pdfExporter';
 
@@ -145,27 +146,8 @@ export function BlueprintModal() {
           </div>
           <details className="text-xs">
             <summary className="cursor-pointer font-semibold">Unser Steinvorrat</summary>
-            <p className="my-1.5 text-[11px] leading-snug text-muted">Leer heißt: genug da.</p>
-            <div className="grid grid-cols-2 gap-1.5">
-              {PLANK_COLORS.map((c) => (
-                <label key={c.value} className="flex items-center gap-1.5">
-                  <span className="size-4 shrink-0 rounded border border-black/20" style={{ backgroundColor: c.value }} />
-                  <input
-                    type="number"
-                    min={0}
-                    aria-label={`Vorrat ${c.label}`}
-                    title={c.label}
-                    className={`${field} px-1.5`}
-                    value={stock[c.value] ?? ''}
-                    onChange={(e) => {
-                      const next = { ...stock };
-                      if (e.target.value === '') delete next[c.value];
-                      else next[c.value] = Math.max(0, Math.round(Number(e.target.value)));
-                      set({ stock: next });
-                    }}
-                  />
-                </label>
-              ))}
+            <div className="mt-1.5">
+              <StockFields compact />
             </div>
           </details>
           {warnings.length > 0 && (

@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware';
 import type { Vec2 } from '@/lib/geometry';
 import { NATURAL_COLOR, type KaplaPlank, type PlankOrientation, type PlankPose, type Tilt } from '@/lib/kaplaConstants';
 import { clampMusicVolume, DEFAULT_MUSIC_VOLUME } from '@/lib/buildMusic';
+import { sanitizeStock } from '@/lib/stock';
 import { withLayers } from '@/lib/layers';
 import { createDebouncedStorage, sanitizePlanks } from '@/lib/persistence';
 import type { SymmetryMode } from '@/lib/symmetry';
@@ -257,6 +258,7 @@ export const useKaplaStore = create<KaplaState>()(
           ...data,
           backdrop: data.backdrop === 'world' ? 'world' : 'studio',
           musicVolume: clampMusicVolume(data.musicVolume),
+          stock: sanitizeStock(data.stock),
           planks: withLayers(sanitizePlanks(data.planks)),
         };
       },

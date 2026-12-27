@@ -1,7 +1,10 @@
 import { cachedBox, dot, footprint, normalizeDeg, type Bounds, type Vec2, boundsOf } from '../geometry';
 import { ORIENTATIONS, UNIT_MM, type KaplaPlank, type PlankOrientation } from '../kaplaConstants';
+import { missingStones } from '../stock';
 import { rotatePoseAround } from '../symmetry';
 import { lastStep } from '../stepPlanner';
+
+export { missingStones };
 
 /** Ein Bild der Anleitung. Fasst bei Wiederholungen mehrere Bauschritte zusammen. */
 export interface PlanStep {
@@ -101,16 +104,6 @@ export function countParts(planks: readonly KaplaPlank[]): PartCount[] {
   }
   const order = (o: PlankOrientation) => ORIENTATIONS.findIndex((x) => x.id === o);
   return [...counts.values()].sort((a, b) => order(a.orientation) - order(b.orientation) || b.count - a.count);
-}
-
-/** Farben, von denen mehr gebraucht werden als da sind. Ohne Eintrag gilt der Vorrat als unbegrenzt. */
-export function missingStones(planks: readonly KaplaPlank[], stock: Readonly<Record<string, number>>): { color: string; missing: number }[] {
-  const needed = new Map<string, number>();
-  for (const p of planks) needed.set(p.color, (needed.get(p.color) ?? 0) + 1);
-  return [...needed].flatMap(([color, n]) => {
-    const have = stock[color];
-    return have !== undefined && have < n ? [{ color, missing: n - have }] : [];
-  });
 }
 
 /** Winkel der langen Steinachse zum Boden in Grad. */

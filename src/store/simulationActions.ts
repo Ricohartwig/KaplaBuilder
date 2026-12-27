@@ -1,5 +1,6 @@
 import { withLayers } from '@/lib/layers';
 import type { Simulation } from '@/lib/physics';
+import { stockNotice } from '@/lib/stock';
 import { leaveStage } from './stageActions';
 import { useKaplaStore, type SimControls } from './useKaplaStore';
 
@@ -20,7 +21,13 @@ export function adoptSimulation() {
   const simulation = liveSimulation.current;
   if (!simulation) return;
   const s = useKaplaStore.getState();
-  useKaplaStore.setState({ planks: withLayers(simulation.toPlanks()) });
+  const next = simulation.toPlanks();
+  const notice = stockNotice(s.planks, next, s.stock);
+  if (notice) {
+    s.notify(notice);
+    return;
+  }
+  useKaplaStore.setState({ planks: withLayers(next) });
   leaveStage();
   s.notify('Übernommen. Mit Strg+Z kommt der alte Stand zurück');
 }

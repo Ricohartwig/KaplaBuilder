@@ -132,28 +132,36 @@ export function ColorSwatches({
   colors,
   value,
   onChange,
+  exhausted,
 }: {
   colors: readonly { value: string; label: string }[];
   value: string | null;
   onChange: (color: string) => void;
+  exhausted?: (color: string) => boolean;
 }) {
   return (
     <div role="group" aria-label="Farbe" className="grid grid-cols-6 gap-1.5">
-      {colors.map((c) => (
-        <button
-          key={c.value}
-          type="button"
-          title={c.label}
-          aria-label={c.label}
-          aria-pressed={c.value === value}
-          onClick={() => onChange(c.value)}
-          style={{ backgroundColor: c.value }}
-          className={cx(
-            'aspect-square rounded-md border border-black/20 transition-transform hover:scale-108',
-            c.value === value && 'ring-2 ring-accent ring-offset-2 ring-offset-transparent',
-          )}
-        />
-      ))}
+      {colors.map((c) => {
+        const empty = exhausted?.(c.value) ?? false;
+        return (
+          <button
+            key={c.value}
+            type="button"
+            title={empty ? `${c.label}, aufgebraucht` : c.label}
+            aria-label={empty ? `${c.label}, aufgebraucht` : c.label}
+            aria-pressed={c.value === value}
+            onClick={() => onChange(c.value)}
+            style={{ backgroundColor: c.value }}
+            className={cx(
+              'relative aspect-square rounded-md border border-black/20 transition-transform hover:scale-108',
+              c.value === value && 'ring-2 ring-accent ring-offset-2 ring-offset-transparent',
+              empty && 'opacity-45',
+            )}
+          >
+            {empty && <span aria-hidden className="absolute inset-x-1 top-1/2 h-0.5 -translate-y-1/2 rotate-[-28deg] bg-ink/80" />}
+          </button>
+        );
+      })}
     </div>
   );
 }

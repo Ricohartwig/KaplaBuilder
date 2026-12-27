@@ -7,6 +7,7 @@ import { NATURAL_COLOR, ORIENTATIONS, PLANK_COLORS, boxesNeeded, formatCm, type 
 import { deleteSelection, duplicateSelection, setStep } from '@/store/editorActions';
 import { useKaplaStore, type FloorGrid } from '@/store/useKaplaStore';
 import { BuildFileActions } from './BuildFileActions';
+import { StockFields } from './StockFields';
 import { OrientationIcon } from './OrientationIcon';
 import { Kbd, Section, Segmented, Stepper } from './controls';
 
@@ -87,6 +88,9 @@ function Inspector() {
           Noch kein Stein gesetzt. Fahre mit der Maus auf den Boden und klicke, der erste Stein liegt schon in deiner Hand.
         </p>
         <BuildFileActions />
+        <Section title="Steinvorrat">
+          <StockFields />
+        </Section>
       </div>
     );
   }
@@ -121,6 +125,9 @@ function Inspector() {
             <span className="font-semibold">{stats.colors.get(c.value)}</span>
           </div>
         ))}
+      </Section>
+      <Section title="Steinvorrat">
+        <StockFields />
       </Section>
     </div>
   );
@@ -190,7 +197,7 @@ export function RightPanel() {
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('inspector');
   if (!open) return null;
   return (
-    <aside className="glass rise absolute top-16 right-3 z-10 flex max-h-[calc(100%-7.5rem)] w-60 flex-col rounded-2xl">
+    <aside className="glass rise absolute top-16 right-3 z-10 flex max-h-[calc(100%-7.5rem)] w-64 flex-col rounded-2xl">
       <div role="tablist" className="flex gap-4 border-b border-line px-3">
         {TABS.map((t) => (
           <button
