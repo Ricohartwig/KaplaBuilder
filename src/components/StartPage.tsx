@@ -278,7 +278,7 @@ export function StartPage() {
       </section>
 
       {pending && pendingName && (
-        <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/55 p-4 sm:items-center" role="presentation">
+        <div className="start-confirm fixed inset-0 z-30 flex items-end justify-center bg-black/55 p-4 sm:items-center" role="presentation">
           <div role="dialog" aria-modal="true" aria-labelledby="ersetzen-titel" className="start-hero-card w-full max-w-md">
             <h2 id="ersetzen-titel" className="text-lg font-bold">
               Eigenes Bauwerk ersetzen?

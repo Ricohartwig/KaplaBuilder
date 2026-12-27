@@ -131,7 +131,7 @@ body:has(.start-page) {
   color: #f6efe6;
 }
 
-.start-page > :not(.start-motes) {
+.start-page > :not(.start-motes, .start-confirm) {
   position: relative;
   z-index: 1;
 }
