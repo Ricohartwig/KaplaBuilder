@@ -10,6 +10,7 @@ vi.stubGlobal('localStorage', {
 
 const { STORAGE_KEY, loadProject, useKaplaStore } = await import('@/store/useKaplaStore');
 const actions = await import('@/store/editorActions');
+const { setViewTheta } = await import('@/lib/viewAxes');
 
 const stone = (id: string, y: number): KaplaPlank => ({
   id,
@@ -51,6 +52,51 @@ describe('Speichern', () => {
     await loadProject();
     expect(useKaplaStore.getState().planks.map((p) => p.id)).toEqual(['a']);
     expect(useKaplaStore.temporal.getState().pastStates).toHaveLength(0);
+  });
+});
+
+describe('Nachrücken', () => {
+  it('schiebt die Auswahl um ein Rastermaß und lässt sich rückgängig machen', () => {
+    setViewTheta(0);
+    useKaplaStore.setState({ tool: 'select', grid: 1, selection: ['a'], planks: [stone('a', 0.5)] });
+    expect(actions.nudgeSelection('ArrowRight')).toBe(true);
+    expect(useKaplaStore.getState().planks[0]!.position).toEqual([1, 0.5, 0]);
+    actions.undo();
+    expect(useKaplaStore.getState().planks[0]!.position).toEqual([0, 0.5, 0]);
+  });
+
+  it('nimmt das eingestellte Raster und bewegt mehrere Steine gemeinsam', () => {
+    setViewTheta(0);
+    useKaplaStore.setState({
+      tool: 'select',
+      grid: 0.5,
+      selection: ['a', 'b'],
+      planks: [stone('a', 0.5), { ...stone('b', 0.5), position: [4, 0.5, 2] }],
+    });
+    actions.nudgeSelection('ArrowUp');
+    const [a, b] = useKaplaStore.getState().planks;
+    expect(a!.position).toEqual([0, 0.5, -0.5]);
+    expect(b!.position).toEqual([4, 0.5, 1.5]);
+  });
+
+  it('bleibt stehen, wenn der Platz belegt ist', () => {
+    setViewTheta(0);
+    useKaplaStore.setState({
+      tool: 'select',
+      grid: 1,
+      collisionMode: 'block',
+      selection: ['a'],
+      planks: [stone('a', 0.5), { ...stone('b', 0.5), position: [3, 0.5, 0] }],
+    });
+    actions.nudgeSelection('ArrowRight');
+    expect(useKaplaStore.getState().planks[0]!.position).toEqual([0, 0.5, 0]);
+    expect(useKaplaStore.getState().toast?.text).toBe('Dafür ist hier kein Platz');
+  });
+
+  it('tut nichts ohne Auswahl', () => {
+    useKaplaStore.setState({ tool: 'select', selection: [], planks: [stone('a', 0.5)] });
+    expect(actions.nudgeSelection('ArrowLeft')).toBe(false);
+    expect(useKaplaStore.getState().planks[0]!.position).toEqual([0, 0.5, 0]);
   });
 });
 

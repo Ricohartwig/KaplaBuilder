@@ -156,6 +156,11 @@ function handle(e: KeyboardEvent): boolean {
       if (s.selection.length === 0) return false;
       actions.deleteSelection();
       return true;
+    case 'arrowup':
+    case 'arrowdown':
+    case 'arrowleft':
+    case 'arrowright':
+      return actions.nudgeSelection(e.key);
     case 'escape':
       if (s.carry) actions.cancelCarry();
       else s.set({ selection: [] });

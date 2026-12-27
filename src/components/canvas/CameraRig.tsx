@@ -12,6 +12,7 @@ import {
 } from 'three';
 import { boundsOf, cachedBox, type Bounds } from '@/lib/geometry';
 import { HELPER_LAYER } from '@/lib/three/GhostVisual';
+import { setViewTheta } from '@/lib/viewAxes';
 import { selectedPlanks } from '@/store/editorActions';
 import { presentedPlanks } from '@/store/stageActions';
 import { useKaplaStore, type ViewPreset } from '@/store/useKaplaStore';
@@ -98,6 +99,7 @@ export function CameraRig() {
     }
     camera.lookAt(target);
     camera.updateMatrixWorld();
+    setViewTheta(theta);
     if (controls.current) {
       controls.current.target.copy(target);
       controls.current.update();
@@ -138,6 +140,7 @@ export function CameraRig() {
       phi: spherical.phi,
       distance: orthographic ? height / (2 * camera.zoom * HALF_TAN) : spherical.radius,
     };
+    setViewTheta(spherical.theta);
   }, [orthographic, height]);
 
   useEffect(() => {

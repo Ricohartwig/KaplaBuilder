@@ -22,7 +22,7 @@ const HINTS: Record<'build' | 'select' | 'selected' | 'delete' | 'pick' | 'carry
     [['Rechtsklick'], 'umsehen'],
   ],
   selected: [
-    [['Ziehen'], 'verschieben'],
+    [['←↑↓→'], 'rücken'],
     [['Q', 'E'], 'drehen'],
     [['Strg', 'D'], 'duplizieren'],
     [['Entf'], 'löschen'],

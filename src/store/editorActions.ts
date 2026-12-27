@@ -1,7 +1,8 @@
 import { boundsOf, cachedBox, normalizeDeg, signedDeg } from '@/lib/geometry';
 import type { KaplaPlank, PlankOrientation, PlankPose, Tilt } from '@/lib/kaplaConstants';
 import { stockNotice } from '@/lib/stock';
-import { cleanCoord, posesCollide } from '@/lib/snapping';
+import { WORLD_LIMIT, cleanCoord, posesCollide } from '@/lib/snapping';
+import { groundAxes } from '@/lib/viewAxes';
 import { SYMMETRY_MODES, rotatePoseAround } from '@/lib/symmetry';
 import { createId, useKaplaStore, type Carry, type HeldPose, type KaplaState, type Tool } from './useKaplaStore';
 
@@ -129,6 +130,47 @@ export function setColor(color: string) {
     }
     s.putPlanks(changed);
   }
+}
+
+const ARROWS = {
+  ArrowUp: 'forward',
+  ArrowDown: 'back',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+} as const;
+
+/** Schiebt die Auswahl um ein Rastermaß. Die Richtung folgt der Kamera und bleibt auf dem Raster. */
+export function nudgeSelection(key: string): boolean {
+  const dir = ARROWS[key as keyof typeof ARROWS];
+  if (!dir) return false;
+  const s = state();
+  if (s.carry || s.tool !== 'select') return false;
+  const selected = selectedPlanks();
+  if (selected.length === 0) return false;
+
+  const { forward, right } = groundAxes();
+  const axis = dir === 'forward' || dir === 'back' ? forward : right;
+  const sign = dir === 'back' || dir === 'left' ? -1 : 1;
+  const dx = axis[0] * sign * s.grid;
+  const dz = axis[1] * sign * s.grid;
+  const next = selected.map((p) => ({
+    ...p,
+    position: [cleanCoord(p.position[0] + dx), p.position[1], cleanCoord(p.position[2] + dz)] as KaplaPlank['position'],
+  }));
+  if (next.some((p) => Math.abs(p.position[0]) > WORLD_LIMIT || Math.abs(p.position[2]) > WORLD_LIMIT)) {
+    s.notify('Weiter geht es hier nicht');
+    return true;
+  }
+  if (s.collisionMode === 'block') {
+    const ids = new Set(s.selection);
+    const others = s.planks.filter((p) => !ids.has(p.id)).map(cachedBox);
+    if (posesCollide(next.map(cachedBox), others)) {
+      s.notify('Dafür ist hier kein Platz');
+      return true;
+    }
+  }
+  s.putPlanks(next);
+  return true;
 }
 
 export function setStep(step: number) {

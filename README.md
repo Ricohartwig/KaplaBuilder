@@ -29,6 +29,7 @@ Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit
 | `T` / `Umschalt+T` | Kippen, `K` wechselt die Kipprichtung |
 | `Alt` halten | Frei setzen, ohne Einrasten |
 | `B` `V` `X` `I` | Bauen, Auswählen, Löschen, Pipette |
+| Pfeiltasten | Gewählte Steine um ein Rastermaß schieben |
 | `M` | Symmetrie wechseln |
 | `Strg+Z` / `Strg+Y` / `Strg+D` | Rückgängig, Wiederholen, Duplizieren |
 | Rechtsklick ziehen, Mausrad | Umsehen, Zoomen |
