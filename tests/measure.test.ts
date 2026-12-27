@@ -54,6 +54,22 @@ describe('Maßband', () => {
     expect(point?.[2]).toBeCloseTo(3);
   });
 
+  it('lässt die Mitte einer schmalen Stirnfläche stehen', () => {
+    const plank = box([0, 0.5, 0]);
+    const point = measurePoint(rayTo([0, 0.5, 7.5], [0, -0.15, -1]), [plank], 1, false);
+    expect(point?.[0]).toBeCloseTo(0);
+    expect(point?.[1]).toBeCloseTo(0.5);
+    expect(point?.[2]).toBeCloseTo(7.5);
+  });
+
+  it('lässt die Mitte einer kurzen Kante stehen', () => {
+    const plank = box([0, 0.5, 0]);
+    const point = measurePoint(rayTo([1.5, 0.5, 7.5], [-1, -0.1, -0.2]), [plank], 1, false);
+    expect(point?.[0]).toBeCloseTo(1.5);
+    expect(point?.[1]).toBeCloseTo(0.5);
+    expect(point?.[2]).toBeCloseTo(7.5);
+  });
+
   it('lässt mit Alt den freien Treffer stehen', () => {
     const plank = box([0, 0.5, 0]);
     const point = measurePoint(rayTo([1.35, 1, 7.3]), [plank], 1, true);

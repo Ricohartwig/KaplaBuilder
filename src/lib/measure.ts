@@ -120,9 +120,9 @@ function nearestOnEdges(box: Box, hit: Vec3): Vec3 | null {
   return best;
 }
 
-/** Rastet einen Treffer auf dem Stein an Ecke, Mitte oder Kante ein. */
+/** Rastet einen Treffer auf dem Stein an der nächsten Ecke oder Mitte ein, sonst an der Kante. */
 export function snapMeasurePoint(box: Box, hit: Vec3): Vec3 {
-  return nearest(hit, cornersOf(box)) ?? nearest(hit, edgeMidsOf(box)) ?? nearest(hit, faceCentersOf(box)) ?? nearestOnEdges(box, hit) ?? hit;
+  return nearest(hit, [...cornersOf(box), ...edgeMidsOf(box), ...faceCentersOf(box)]) ?? nearestOnEdges(box, hit) ?? hit;
 }
 
 /** Punkt unter dem Zeiger: auf einem Stein die getroffene Stelle, sonst der Boden. */
