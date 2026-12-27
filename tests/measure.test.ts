@@ -21,4 +21,43 @@ describe('Maßband', () => {
     const point = measurePoint({ origin: [1.2, 10, 2.4], dir: [0, -1, 0] }, [], 1, false);
     expect(point).toEqual([1, 0, 2]);
   });
+
+  it('rastet nahe einer Ecke auf die Ecke ein', () => {
+    const plank = box([0, 0.5, 0]);
+    const point = measurePoint(rayTo([1.35, 1, 7.3]), [plank], 1, false);
+    expect(point?.[0]).toBeCloseTo(1.5);
+    expect(point?.[1]).toBeCloseTo(1);
+    expect(point?.[2]).toBeCloseTo(7.5);
+  });
+
+  it('rastet nahe der Kantenmitte auf die Mitte ein', () => {
+    const plank = box([0, 0.5, 0]);
+    const point = measurePoint(rayTo([1.4, 1, 0.15]), [plank], 1, false);
+    expect(point?.[0]).toBeCloseTo(1.5);
+    expect(point?.[1]).toBeCloseTo(1);
+    expect(point?.[2]).toBeCloseTo(0);
+  });
+
+  it('rastet nahe der Flächenmitte auf die Mitte ein', () => {
+    const plank = box([0, 0.5, 0]);
+    const point = measurePoint(rayTo([0.2, 1, -0.15]), [plank], 1, false);
+    expect(point?.[0]).toBeCloseTo(0);
+    expect(point?.[1]).toBeCloseTo(1);
+    expect(point?.[2]).toBeCloseTo(0);
+  });
+
+  it('rastet nahe einer Kante auf die Kante ein', () => {
+    const plank = box([0, 0.5, 0]);
+    const point = measurePoint(rayTo([1.35, 1, 3]), [plank], 1, false);
+    expect(point?.[0]).toBeCloseTo(1.5);
+    expect(point?.[1]).toBeCloseTo(1);
+    expect(point?.[2]).toBeCloseTo(3);
+  });
+
+  it('lässt mit Alt den freien Treffer stehen', () => {
+    const plank = box([0, 0.5, 0]);
+    const point = measurePoint(rayTo([1.35, 1, 7.3]), [plank], 1, true);
+    expect(point?.[0]).toBeCloseTo(1.35, 1);
+    expect(point?.[2]).toBeCloseTo(7.3, 1);
+  });
 });

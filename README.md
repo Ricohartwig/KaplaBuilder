@@ -29,7 +29,7 @@ Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit
 | `T` / `Umschalt+T` | Kippen, `K` wechselt die Kipprichtung |
 | `Alt` halten | Frei setzen, ohne Einrasten |
 | `B` `V` `X` `I` `L` | Bauen, Auswählen, Löschen, Pipette, Maßband |
-| Maßband | Zwei Punkte anklicken. Angezeigt wird der Abstand in Zentimetern, bevor ein Balken dazwischenkommt. |
+| Maßband | Zwei Punkte anklicken. Das Maßband rastet an Kanten und Mitten ein. Alt misst frei. Angezeigt wird der Abstand in Zentimetern. |
 | Pfeiltasten | Gewählte Steine um ein Rastermaß schieben |
 | Auswahlrad | Bei gewählten Steinen: links oder vorn spiegeln, um 90° drehen, kopieren, löschen |
 | `M` | Symmetrie wechseln |

@@ -1,7 +1,7 @@
 'use client';
 
 import { Html, Line } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import { Raycaster, Vector2 } from 'three';
 import { cachedBox, type Box, type Ray } from '@/lib/geometry';
@@ -29,6 +29,16 @@ export function MeasureTape() {
   const invalidate = useThree((s) => s.invalidate);
   const [hover, setHover] = useState<Vec3 | null>(null);
   const pointer = useRef({ x: 0, y: 0, alt: false });
+  const refreshHover = useRef<(() => void) | null>(null);
+  const cameraKey = useRef('');
+
+  useFrame(({ camera: view }) => {
+    if (tool !== 'measure') return;
+    const key = `${view.matrixWorld.elements.join(',')}:${'zoom' in view ? view.zoom : 1}`;
+    if (key === cameraKey.current) return;
+    cameraKey.current = key;
+    refreshHover.current?.();
+  });
 
   useEffect(() => {
     if (tool !== 'measure') return;
@@ -49,14 +59,34 @@ export function MeasureTape() {
       return measurePoint(ray(), boxes, s.grid, pointer.current.alt);
     };
 
+    const refresh = () => {
+      setHover(point());
+      invalidate();
+    };
+    refreshHover.current = () => {
+      if (pointer.current.x === 0 && pointer.current.y === 0) return;
+      refresh();
+    };
+
     const onMove = (e: PointerEvent) => {
       pointer.current = { x: e.clientX, y: e.clientY, alt: e.altKey };
       if (!(e.target instanceof Node) || !element.contains(e.target)) {
         setHover(null);
         return;
       }
-      setHover(point());
-      invalidate();
+      refresh();
+    };
+
+    const onWheel = () => {
+      if (pointer.current.x === 0 && pointer.current.y === 0) return;
+      requestAnimationFrame(refresh);
+    };
+
+    const onAlt = (e: KeyboardEvent) => {
+      if (e.key !== 'Alt') return;
+      pointer.current = { ...pointer.current, alt: e.type === 'keydown' };
+      if (pointer.current.x === 0 && pointer.current.y === 0) return;
+      refresh();
     };
 
     const onDown = (e: PointerEvent) => {
@@ -73,9 +103,16 @@ export function MeasureTape() {
 
     element.addEventListener('pointermove', onMove);
     element.addEventListener('pointerdown', onDown);
+    element.addEventListener('wheel', onWheel, { passive: true });
+    window.addEventListener('keydown', onAlt);
+    window.addEventListener('keyup', onAlt);
     return () => {
       element.removeEventListener('pointermove', onMove);
       element.removeEventListener('pointerdown', onDown);
+      element.removeEventListener('wheel', onWheel);
+      window.removeEventListener('keydown', onAlt);
+      window.removeEventListener('keyup', onAlt);
+      refreshHover.current = null;
     };
   }, [tool, camera, gl, connected, invalidate]);
 
@@ -87,6 +124,7 @@ export function MeasureTape() {
 
   return (
     <>
+      {hover && !measure.b && <Marker point={hover} />}
       {measure.a && <Marker point={measure.a} />}
       {measure.b && <Marker point={measure.b} />}
       {measure.a && end && <Line points={[measure.a, end]} color="#e08a3c" lineWidth={2} depthTest={false} />}

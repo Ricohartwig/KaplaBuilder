@@ -88,7 +88,7 @@ export function LeftToolbar() {
           <p className="text-xs leading-relaxed text-muted">
             {measure.a && measure.b
               ? `${formatCm(measureSpan(measure.a, measure.b).flat)} cm waagerecht`
-              : 'Zwei Punkte anklicken. Der Abstand erscheint in Zentimetern.'}
+              : 'Zwei Punkte anklicken. Das Maßband rastet an Kanten und Mitten ein. Alt misst frei.'}
           </p>
         )}
 

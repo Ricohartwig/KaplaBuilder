@@ -41,7 +41,7 @@ const HINTS: Record<'build' | 'select' | 'selected' | 'delete' | 'pick' | 'measu
     [['Klick'], 'ersten Punkt'],
     [['Klick'], 'zweiten Punkt'],
     [['Esc'], 'Messung löschen'],
-    [['Alt'], 'frei'],
+    [['Alt'], 'frei, ohne Einrasten'],
   ],
   carry: [
     [['Klick'], 'absetzen'],

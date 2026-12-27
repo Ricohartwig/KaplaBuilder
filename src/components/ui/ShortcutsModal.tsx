@@ -33,6 +33,7 @@ const GROUPS: { title: string; rows: [keys: string[], text: string][] }[] = [
     title: 'Maßband',
     rows: [
       [['Klick', 'Klick'], 'Abstand zwischen zwei Punkten'],
+      [['Alt'], 'Frei messen, ohne an Kanten und Mitten einzurasten'],
       [['Esc'], 'Messung löschen'],
     ],
   },
