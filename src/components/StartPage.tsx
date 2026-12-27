@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { parseBuildFile, type BuildFile } from '@/lib/buildFile';
 import { hasSavedBuild, savedPlanks, savedProjectName, writeBuildProject, writeTemplateProject } from '@/lib/savedProject';
 import { getTemplate, listTemplates, type Template } from '@/lib/templates';
+import { StartParticles } from './StartParticles';
 import { TemplatePreview } from './TemplatePreview';
 
 type Pending = { kind: 'template'; template: Template } | { kind: 'file'; build: BuildFile };
@@ -117,6 +118,7 @@ export function StartPage() {
 
   return (
     <main data-theme="dark" className="start-page min-h-dvh text-[#f6efe6]">
+      <StartParticles />
       <header className="start-top">
         <div className="start-top-bar">
           <Link href="/" className="start-brand">

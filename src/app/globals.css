@@ -123,10 +123,17 @@ body:has(.start-page) {
 }
 
 .start-page {
+  position: relative;
+  isolation: isolate;
   background:
     radial-gradient(ellipse 50% 40% at 72% 28%, rgb(176 110 48 / 0.16), transparent 62%),
     #100e0c;
   color: #f6efe6;
+}
+
+.start-page > :not(.start-motes) {
+  position: relative;
+  z-index: 1;
 }
 
 .start-top {
@@ -502,6 +509,8 @@ body:has(.start-page) {
 .start-motes {
   position: fixed;
   inset: 0;
+  z-index: 0;
+  overflow: hidden;
   pointer-events: none;
   perspective: 900px;
 }
@@ -539,10 +548,14 @@ body:has(.start-page) {
   position: absolute;
   bottom: -4%;
   border-radius: 999px;
-  background: rgb(255 244 214 / 0.85);
-  box-shadow: 0 0 8px rgb(255 214 140 / 0.8);
+  background: rgb(255 214 160 / 0.62);
   animation: start-rise var(--duration) linear infinite;
   animation-delay: var(--delay);
+}
+
+.start-mote-glow {
+  background: rgb(255 236 200 / 0.92);
+  box-shadow: 0 0 10px rgb(232 160 80 / 0.55);
 }
 
 .start-card {
@@ -560,14 +573,17 @@ body:has(.start-page) {
 
 @keyframes start-rise {
   from {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
     opacity: 0;
   }
-  20% {
+  12% {
     opacity: 0.9;
   }
+  80% {
+    opacity: 0.55;
+  }
   to {
-    transform: translateY(-110vh);
+    transform: translate3d(var(--drift), -112vh, 0);
     opacity: 0;
   }
 }
@@ -581,5 +597,10 @@ body:has(.start-page) {
   .start-stone {
     bottom: auto;
     top: 18%;
+  }
+  .start-mote {
+    bottom: auto;
+    top: calc(8% + (var(--drift) * 0.2));
+    opacity: 0.45;
   }
 }
