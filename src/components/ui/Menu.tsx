@@ -9,6 +9,8 @@ export function Menu({
   label,
   text,
   align = 'left',
+  wide = false,
+  active = false,
   className = '',
   children,
 }: {
@@ -17,6 +19,8 @@ export function Menu({
   /** Sichtbare Beschriftung. Ohne sie bleibt nur das Symbol. */
   text?: string;
   align?: 'left' | 'right';
+  wide?: boolean;
+  active?: boolean;
   className?: string;
   children: (close: () => void) => ReactNode;
 }) {
@@ -56,7 +60,7 @@ export function Menu({
         aria-expanded={open}
         title={label}
         onClick={() => setOpen(!open)}
-        className={`flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs font-semibold ${open ? 'bg-raised' : 'hover:bg-raised'}`}
+        className={`flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs font-semibold ${active ? 'bg-accent text-accent-ink' : open ? 'bg-raised' : 'hover:bg-raised'}`}
       >
         <Glyph size={17} strokeWidth={1.9} aria-hidden />
         {text && (
@@ -70,7 +74,7 @@ export function Menu({
         <div
           role="group"
           aria-label={label}
-          className={`absolute top-full z-30 mt-2.5 flex max-h-[calc(100dvh-5rem)] w-60 flex-col gap-0.5 overflow-y-auto rounded-2xl border border-line bg-(--stage) p-1.5 shadow-2xl ${align === 'right' ? 'right-0' : 'left-0 max-[560px]:-left-24'}`}
+          className={`absolute top-full z-30 mt-2.5 flex max-h-[calc(100dvh-5rem)] flex-col gap-0.5 overflow-y-auto rounded-2xl border border-line bg-(--stage) p-1.5 shadow-2xl ${wide ? 'w-76' : 'w-60'} ${align === 'right' ? 'right-0' : 'left-0 max-[560px]:-left-24'}`}
         >
           {children(() => setOpen(false))}
         </div>

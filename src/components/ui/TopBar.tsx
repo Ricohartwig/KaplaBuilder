@@ -35,6 +35,7 @@ import { IconButton, Segmented } from './controls';
 import { Menu, MenuItem, MenuLine } from './Menu';
 import { MusicVolume } from './MusicVolume';
 import { SaveStatus } from './SaveStatus';
+import { WorldPicker } from './WorldPicker';
 
 const MODES: { value: ViewMode; label: string; title: string }[] = [
   { value: 'wood', label: 'Holz', title: 'Studio-Holz' },
@@ -118,13 +119,6 @@ export function TopBar() {
     },
   ];
   const moreActions: BarAction[] = [
-    {
-      icon: Trees,
-      label: backdrop === 'world' ? 'Normaler Hintergrund' : '3D-Welt',
-      active: backdrop === 'world',
-      disabled: !editing,
-      onClick: () => set({ backdrop: backdrop === 'world' ? 'studio' : 'world', walkMode: false }),
-    },
     {
       icon: Footprints,
       label: walkMode ? 'Zurück zum Bauen' : 'Durch die Welt laufen',
@@ -278,15 +272,22 @@ export function TopBar() {
         <FileText size={15} aria-hidden /> <span className="max-[1199px]:hidden">Bauplan (PDF)</span>
       </button>
       <Divider className="max-[767px]:hidden" />
+      <Menu icon={Trees} label="Welt und Bauplatz" align="right" wide active={backdrop === 'world'} className="max-[560px]:hidden">
+        {() => <WorldPicker />}
+      </Menu>
       <div className="hidden items-center gap-1 min-[1420px]:flex">
         <MusicVolume />
         {moreActions.map((action) => (
           <IconButton key={action.label} {...action} />
         ))}
       </div>
-      <Menu icon={Ellipsis} label="Mehr" align="right" className="min-[1420px]:hidden">
+      <Menu icon={Ellipsis} label="Mehr" align="right" wide className="min-[1420px]:hidden">
         {(close) => (
           <>
+            <div className="min-[561px]:hidden">
+              <WorldPicker />
+              <MenuLine />
+            </div>
             {moreActions.map((action) => (
               <MenuItem
                 key={action.label}

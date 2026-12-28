@@ -60,6 +60,8 @@ export interface PlacementQuery {
   grab?: Vec2;
   previous?: Placement | null;
   anchor?: Anchor | null;
+  /** So weit von der Mitte entfernt darf ein Stein liegen. */
+  limit?: number;
 }
 
 export function makeRig(poses: readonly PlankPose[]): Rig {
@@ -307,26 +309,26 @@ function snapPosition(
   ];
 }
 
-function clampWorld(v: number): number {
-  return Math.min(WORLD_LIMIT, Math.max(-WORLD_LIMIT, v));
+function clampWorld(v: number, limit: number): number {
+  return Math.min(limit, Math.max(-limit, v));
 }
 
 /** Schnittpunkt mit dem Boden. Zeigt der Strahl ins Leere, zählt die senkrechte Ebene durch den letzten Ort. */
-function groundPoint(ray: Ray, previous: Placement | null): Vec2 {
+function groundPoint(ray: Ray, previous: Placement | null, limit: number): Vec2 {
   if (ray.dir[1] < -1e-6) {
     const t = -ray.origin[1] / ray.dir[1];
     const x = ray.origin[0] + t * ray.dir[0];
     const z = ray.origin[2] + t * ray.dir[2];
-    if (t > 0 && Math.abs(x) <= WORLD_LIMIT && Math.abs(z) <= WORLD_LIMIT) return [x, z];
+    if (t > 0 && Math.abs(x) <= limit && Math.abs(z) <= limit) return [x, z];
   }
   const len = Math.hypot(ray.dir[0], ray.dir[2]);
-  if (len < 1e-6) return [clampWorld(ray.origin[0]), clampWorld(ray.origin[2])];
+  if (len < 1e-6) return [clampWorld(ray.origin[0], limit), clampWorld(ray.origin[2], limit)];
   const nx = ray.dir[0] / len;
   const nz = ray.dir[2] / len;
   const px = previous?.offset[0] ?? 0;
   const pz = previous?.offset[2] ?? 0;
   const t = ((px - ray.origin[0]) * nx + (pz - ray.origin[2]) * nz) / len;
-  return [clampWorld(ray.origin[0] + t * ray.dir[0]), clampWorld(ray.origin[2] + t * ray.dir[2])];
+  return [clampWorld(ray.origin[0] + t * ray.dir[0], limit), clampWorld(ray.origin[2] + t * ray.dir[2], limit)];
 }
 
 /**
@@ -390,7 +392,7 @@ export function resolvePlacement(query: PlacementQuery): Placement {
   const hitBox = hit ? world[hit.index]! : null;
   const point: Vec2 = hit
     ? [ray.origin[0] + hit.distance * ray.dir[0], ray.origin[2] + hit.distance * ray.dir[2]]
-    : groundPoint(ray, previous);
+    : groundPoint(ray, previous, query.limit ?? WORLD_LIMIT);
   // Zeigt man in die Lücke zwischen zwei Pfeilern, ist die Brücke darüber gemeint und nicht der Boden dahinter.
   if (rig.boxes.length === 1 && !snap.free) {
     const bridge = restInAir(query, previous, { above: 0, until: hit?.distance ?? Infinity, supports: 2 });

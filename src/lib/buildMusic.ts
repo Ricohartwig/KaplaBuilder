@@ -1,3 +1,6 @@
+/** Wird die Musik im selben Moment beendet, bricht der Browser das Starten ab. Das ist kein Fehler. */
+const resume = (ctx: AudioContext) => ctx.resume().catch(() => {});
+
 /** Lautstärke der Hintergrundmusik im Baumodus, 0 stumm bis 1 voll. */
 export const DEFAULT_MUSIC_VOLUME = 0.4;
 export const MUSIC_VOLUME_STEP = 0.1;
@@ -155,11 +158,11 @@ export function startBuildMusic(volume: number): void {
   if (typeof window === 'undefined') return;
   if (engine) {
     setBuildMusicVolume(volume);
-    void engine.ctx.resume();
+    void resume(engine.ctx);
     return;
   }
   engine = createEngine(volume);
-  void engine.ctx.resume();
+  void resume(engine.ctx);
 }
 
 export function stopBuildMusic(): void {
@@ -181,7 +184,7 @@ export function setBuildMusicVolume(volume: number): void {
 
 export function unlockBuildMusic(): void {
   if (!engine) return;
-  if (engine.ctx.state === 'suspended') void engine.ctx.resume();
+  if (engine.ctx.state === 'suspended') void resume(engine.ctx);
 }
 
 export function buildMusicPlaying(): boolean {

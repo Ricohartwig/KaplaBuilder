@@ -1,6 +1,6 @@
 import { cachedBox, rayBox, type Box } from './geometry';
 import { PLANK_LENGTH, type KaplaPlank, type Vec3 } from './kaplaConstants';
-import { rockCenterY, rockRadius, trunkHeight, trunkRadius, WORLD_ROCKS, WORLD_TREES } from './worldLayout';
+import { layoutOf, plotHalf, walkRadius, type PlotSize, type WorldId } from './worlds';
 
 /** Ein stehender Stein ist so hoch wie die Figur. */
 export const FIGURE_HEIGHT = PLANK_LENGTH;
@@ -67,26 +67,16 @@ export interface WalkSolids {
   boxes: readonly Box[];
   trunks: readonly WalkTrunk[];
   rocks: readonly WalkRock[];
+  /** Grenze der Welt. Ohne Angabe 40 flache Steine vom Zentrum. */
+  radius?: number;
 }
 
-const WORLD_TRUNKS: WalkTrunk[] = WORLD_TREES.map((tree) => ({
-  x: tree.x,
-  z: tree.z,
-  r: trunkRadius(tree.scale),
-  h: trunkHeight(tree.scale),
-}));
-const WORLD_WALK_ROCKS: WalkRock[] = WORLD_ROCKS.map((rock) => ({
-  x: rock.x,
-  y: rockCenterY(rock.scale),
-  z: rock.z,
-  r: rockRadius(rock.scale),
-}));
-
-export function spawnBody(): WalkBody {
+/** Die Figur startet am Rand des Bauplatzes und schaut auf das Bauwerk. */
+export function spawnBody(size?: PlotSize): WalkBody {
   return {
     x: SPAWN.x,
     y: 0,
-    z: SPAWN.z,
+    z: size ? plotHalf(size) + 12 : SPAWN.z,
     vx: 0,
     vy: 0,
     vz: 0,
@@ -106,11 +96,12 @@ export function eyeHeight(body: WalkBody): number {
   return EYE_HEIGHT + (CROUCH_EYE - EYE_HEIGHT) * body.crouch;
 }
 
-export function worldSolids(planks: readonly KaplaPlank[]): WalkSolids {
+export function worldSolids(planks: readonly KaplaPlank[], world: WorldId, size: PlotSize): WalkSolids {
   return {
     boxes: planks.map(cachedBox),
-    trunks: WORLD_TRUNKS,
-    rocks: WORLD_WALK_ROCKS,
+    trunks: layoutOf(world, size).colliders,
+    rocks: [],
+    radius: walkRadius(world),
   };
 }
 
@@ -210,8 +201,8 @@ function pushBox(body: WalkBody, box: Box) {
   body.z += (dz / flat) * push;
 }
 
-function clampBoundary(body: WalkBody) {
-  const limit = WALK_RADIUS - FIGURE_RADIUS;
+function clampBoundary(body: WalkBody, radius = WALK_RADIUS) {
+  const limit = radius - FIGURE_RADIUS;
   const dist = Math.hypot(body.x, body.z);
   if (dist <= limit || dist < 1e-6) return;
   const scale = limit / dist;
@@ -289,7 +280,7 @@ function resolve(body: WalkBody, solids: WalkSolids, grid: Map<number, Box[]> | 
       body.x += (dx / flat) * push;
       body.z += (dz / flat) * push;
     }
-    clampBoundary(body);
+    clampBoundary(body, solids.radius);
   }
 }
 

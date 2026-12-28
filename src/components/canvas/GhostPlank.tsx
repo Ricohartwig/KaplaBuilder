@@ -17,7 +17,7 @@ import { stockNotice } from '@/lib/stock';
 import { symmetricPoses } from '@/lib/symmetry';
 import { GhostVisual } from '@/lib/three/GhostVisual';
 import type { BatchStyle } from '@/lib/three/PlankBatch';
-import { pickFrom, selectedPlanks, standingPlanks } from '@/store/editorActions';
+import { buildLimit, pickFrom, selectedPlanks, standingPlanks } from '@/store/editorActions';
 import { createId, useKaplaStore, type KaplaState } from '@/store/useKaplaStore';
 import { PlankInstances } from './PlankMesh';
 
@@ -42,6 +42,8 @@ interface Hand {
   /** Steine am exakten Ziel, wie sie ein Klick setzen würde */
   target: KaplaPlank[];
   blocked: boolean;
+  /** Liegt jenseits des Bauplatzes. Das geht auch dann nicht, wenn Kollisionen erlaubt sind. */
+  outside: boolean;
   ids: string[];
   press: { x: number; y: number; id: string; wasSelected: boolean } | null;
 }
@@ -74,6 +76,7 @@ export function GhostPlank() {
     anchor: null,
     target: [],
     blocked: false,
+    outside: false,
     ids: [],
     press: null,
   });
@@ -137,6 +140,7 @@ export function GhostPlank() {
       setHovered(null);
 
       const lead: PlankPose = { position: [0, 0, 0], ...s.held };
+      const limit = buildLimit(s);
       const rig = makeRig(s.carry ? s.carry.planks : [lead]);
       const placement = resolvePlacement({
         ray: pointerRay(),
@@ -146,6 +150,7 @@ export function GhostPlank() {
         grab: s.carry?.grab,
         previous: h.placement,
         anchor: s.carry ? null : h.anchor,
+        limit,
       });
       h.placement = placement;
       if (s.carry) {
@@ -159,6 +164,8 @@ export function GhostPlank() {
         );
         h.blocked = posesCollide(h.target.map(cachedBox), world);
       }
+      h.outside = h.target.some((p) => Math.max(Math.abs(p.position[0]), Math.abs(p.position[2])) > limit + 1);
+      h.blocked ||= h.outside;
       document.body.dataset.hand = h.blocked ? 'blocked' : 'free';
       visual.show(h.target, world, h.blocked);
       invalidate();
@@ -167,6 +174,10 @@ export function GhostPlank() {
     const place = () => {
       const s = get();
       if (h.target.length === 0) return;
+      if (h.outside) {
+        s.notify('Hier endet der Bauplatz');
+        return;
+      }
       if (h.blocked && s.collisionMode === 'block') {
         s.notify('Hier ist kein Platz');
         return;
@@ -188,8 +199,8 @@ export function GhostPlank() {
       const s = get();
       const carry = s.carry;
       if (!carry) return;
-      if (h.blocked && s.collisionMode === 'block') {
-        s.notify('Hier ist kein Platz');
+      if (h.outside || (h.blocked && s.collisionMode === 'block')) {
+        s.notify(h.outside ? 'Hier endet der Bauplatz' : 'Hier ist kein Platz');
         if (carry.kind === 'copy') return;
         s.set({ carry: null });
         return;

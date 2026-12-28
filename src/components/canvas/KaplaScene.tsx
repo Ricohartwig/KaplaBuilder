@@ -18,6 +18,7 @@ import { SelectionWheel } from './SelectionWheel';
 import { PerformanceProbe, type PerformanceReport } from './PerformanceProbe';
 import { PhysicsSimulation } from './PhysicsSimulation';
 import { PlankInstances } from './PlankMesh';
+import { plotFor, plotHalf, type WorldId } from '@/lib/worlds';
 import { BuildWorld } from './BuildWorld';
 import { WalkMode } from './WalkMode';
 import { CenterOfMass } from './CenterOfMass';
@@ -70,6 +71,29 @@ const CURSORS: Record<Tool, string> = {
   delete: 'pointer',
   pick: 'crosshair',
   measure: 'crosshair',
+};
+
+/** Licht der Welten, je Tag und Nacht. Die Steine sollen immer gut zu erkennen bleiben. */
+const WORLD_LIGHT: Record<WorldId, Record<'light' | 'dark', { sun: string; strength: number; fill: string; around: number }>> = {
+  wald: {
+    light: { sun: '#fff0c4', strength: 1.55, fill: '#d9efc9', around: 0.5 },
+    dark: { sun: '#bfe4ff', strength: 0.75, fill: '#8fd6c0', around: 0.3 },
+  },
+  inseln: {
+    light: { sun: '#ffe9c9', strength: 1.6, fill: '#ffd2cf', around: 0.52 },
+    dark: { sun: '#d9d2ff', strength: 0.75, fill: '#ffb0a0', around: 0.3 },
+  },
+  riff: {
+    light: { sun: '#dffff2', strength: 1.15, fill: '#8fe0ea', around: 0.46 },
+    dark: { sun: '#9fd4ff', strength: 0.7, fill: '#7f9cff', around: 0.28 },
+  },
+};
+
+const lines = (line: string, lineStrength: number): FloorColors => ({ line, pool: '#000000', poolStrength: 0, lineStrength });
+const WORLD_FLOOR: Record<WorldId, Record<'light' | 'dark', FloorColors>> = {
+  wald: { light: lines('#4f3014', 0.42), dark: lines('#f0d9a8', 0.4) },
+  inseln: { light: lines('#6e4a3a', 0.42), dark: lines('#ffe3cf', 0.36) },
+  riff: { light: lines('#1f5560', 0.42), dark: lines('#bdeaf5', 0.36) },
 };
 
 /** Hält die Linienbreite in Pixeln konstant, auch wenn sich Fenster oder Pixeldichte ändern. */
@@ -149,8 +173,12 @@ function Studio() {
   const planks = useKaplaStore((s) => (s.stage === 'steps' ? presentedPlanks(s) : standingPlanks(s)));
   const light = useKaplaStore((s) => s.light);
   const dark = useKaplaStore((s) => s.theme === 'dark');
-  const world = useKaplaStore((s) => s.backdrop === 'world');
-  return <StudioLight planks={planks} intensity={light} dark={dark} reach={world ? 680 : 30} />;
+  // Bauschritte und Simulation zeigen das Studio, auch wenn eine Welt gewählt ist.
+  const inWorld = useKaplaStore((s) => s.backdrop === 'world' && s.stage === 'edit');
+  const world = useKaplaStore((s) => s.world);
+  return (
+    <StudioLight planks={planks} intensity={light} dark={dark} reach={inWorld ? 45 : 30} sky={inWorld ? WORLD_LIGHT[world][dark ? 'dark' : 'light'] : undefined} />
+  );
 }
 
 export default function KaplaScene({
@@ -166,6 +194,8 @@ export default function KaplaScene({
   const viewMode = useKaplaStore((s) => s.viewMode);
   const theme = useKaplaStore((s) => s.theme);
   const backdrop = useKaplaStore((s) => s.backdrop);
+  const worldId = useKaplaStore((s) => s.world);
+  const size = useKaplaStore((s) => plotFor(s.plotSize, s.planks));
   const floorGrid = useKaplaStore((s) => s.floorGrid);
   const symmetry = useKaplaStore((s) => s.symmetry);
   const tool = useKaplaStore((s) => s.tool);
@@ -174,11 +204,7 @@ export default function KaplaScene({
   const carrying = useKaplaStore((s) => s.carry !== null);
   const world = backdrop === 'world' && viewMode !== 'blueprint' && stage === 'edit';
   const look = SCENE[viewMode === 'blueprint' ? 'blueprint' : theme];
-  const floor = world
-    ? theme === 'dark'
-      ? { line: '#e2d2b4', pool: '#6a543c', poolStrength: 0.35, lineStrength: 0.34 }
-      : { line: '#6d5438', pool: '#c4a574', poolStrength: 0.42, lineStrength: 0.46 }
-    : look.floor;
+  const floor = world ? WORLD_FLOOR[worldId][theme] : look.floor;
 
   return (
     <div
@@ -196,12 +222,12 @@ export default function KaplaScene({
         onMouseDown={(e) => e.button === 1 && e.preventDefault()}
         aria-label="3D-Bauplatz"
       >
-        <color attach="background" args={[world ? (theme === 'dark' ? '#1a2430' : '#b9d4ea') : look.background]} />
+        <color attach="background" args={[look.background]} />
         <LineScale />
         <CameraRig lock={lock} />
-        {world && <BuildWorld dark={theme === 'dark'} />}
+        {world && <BuildWorld world={worldId} size={size} night={theme === 'dark'} />}
         {world && walkMode && !lock && <WalkMode />}
-        <StudioFloor grid={floorGrid} colors={floor} symmetry={symmetry} />
+        <StudioFloor grid={floorGrid} colors={floor} symmetry={symmetry} plot={world ? plotHalf(size) : 0} />
         {viewMode !== 'blueprint' && <Studio />}
         {stage === 'edit' && (
           <>

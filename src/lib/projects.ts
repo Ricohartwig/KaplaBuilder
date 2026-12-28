@@ -133,6 +133,8 @@ export function writeProject(project: Project): void {
 export function markSynced(id: string, version: number, owner: string): void {
   const project = readStoredProject(id);
   if (project) writeProject({ ...project, synced: version, owner });
+  // Während der Übertragung gelöscht: Dann muss auch die eben angekommene Fassung wieder weg.
+  else noteDeletion({ id, owner, synced: version });
 }
 
 /** Entfernt nur die Kopie in diesem Browser. In der Cloud bleibt das Bauwerk. */
@@ -145,7 +147,7 @@ export function forgetProject(id: string): void {
 export function removeProject(id: string): void {
   const project = readStoredProject(id);
   if (project?.owner && project.synced !== undefined) {
-    localStorage.setItem(DELETED_PREFIX + id, JSON.stringify({ owner: project.owner, synced: project.synced }));
+    noteDeletion({ id, owner: project.owner, synced: project.synced });
   }
   forgetProject(id);
 }
@@ -154,6 +156,10 @@ export interface Deletion {
   id: string;
   owner: string;
   synced: number;
+}
+
+function noteDeletion({ id, owner, synced }: Deletion): void {
+  localStorage.setItem(DELETED_PREFIX + id, JSON.stringify({ owner, synced }));
 }
 
 function storedKeys(prefix: string): string[] {
