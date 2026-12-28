@@ -18,6 +18,8 @@ import { symmetricPoses } from '@/lib/symmetry';
 import { GhostVisual } from '@/lib/three/GhostVisual';
 import type { BatchStyle } from '@/lib/three/PlankBatch';
 import { buildLimit, pickFrom, selectedPlanks, standingPlanks } from '@/store/editorActions';
+import { lockedBy } from '@/lib/together/locks';
+import { showHand } from '@/store/together';
 import { createId, useKaplaStore, type KaplaState } from '@/store/useKaplaStore';
 import { PlankInstances } from './PlankMesh';
 
@@ -116,6 +118,7 @@ export function GhostPlank() {
       h.target = [];
       h.placement = null;
       delete document.body.dataset.hand;
+      showHand(null);
       if (visual.visible) {
         visual.hide();
         invalidate();
@@ -168,6 +171,7 @@ export function GhostPlank() {
       h.blocked ||= h.outside;
       document.body.dataset.hand = h.blocked ? 'blocked' : 'free';
       visual.show(h.target, world, h.blocked);
+      showHand({ poses: h.target, color: h.target[0]!.color });
       invalidate();
     };
 
@@ -237,6 +241,11 @@ export function GhostPlank() {
           : [0, 0];
       const reach = Math.hypot(...grab);
       const k = reach > 9 ? 9 / reach : 1;
+      const holder = group.map((p) => lockedBy(p.id)).find((name) => name !== undefined);
+      if (holder) {
+        s.notify(`${holder} hat den Stein gerade in der Hand`, true);
+        return;
+      }
       h.placement = null;
       s.set({ carry: { kind: 'move', planks: group, grab: [grab[0] * k, grab[1] * k] } });
     };

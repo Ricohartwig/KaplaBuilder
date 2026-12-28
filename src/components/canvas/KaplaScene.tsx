@@ -10,12 +10,14 @@ import type { BatchStyle } from '@/lib/three/PlankBatch';
 import { linePixelRatio, lineResolution } from '@/lib/three/plankMaterials';
 import { standingPlanks } from '@/store/editorActions';
 import { presentedPlanks } from '@/store/stageActions';
+import { useTogether } from '@/store/together';
 import { useKaplaStore, type Tool } from '@/store/useKaplaStore';
 import { CameraRig } from './CameraRig';
 import { ExplosionGuides } from './ExplosionGuides';
 import { GhostPlank } from './GhostPlank';
 import { MeasureTape } from './MeasureTape';
 import { SelectionWheel } from './SelectionWheel';
+import { Peers } from './Peers';
 import { PerformanceProbe, type PerformanceReport } from './PerformanceProbe';
 import { PhysicsSimulation } from './PhysicsSimulation';
 import { PlankInstances } from './PlankMesh';
@@ -168,10 +170,14 @@ function Planks() {
     return [colored, colored.filter((p) => order.has(p.id))];
   }, [planks, moved]);
 
+  // Was ein Mitbauer gerade trägt, bleibt nur als blasser Umriss stehen.
+  const peers = useTogether((s) => s.peers);
   const [active, faded] = useMemo<[KaplaPlank[], KaplaPlank[]]>(() => {
-    if (viewMode !== 'xray') return [shown, []];
-    return [shown.filter((p) => p.step === activeStep), shown.filter((p) => p.step !== activeStep)];
-  }, [shown, viewMode, activeStep]);
+    const carried = new Set(peers.flatMap((p) => p.holding));
+    if (viewMode !== 'xray' && carried.size === 0) return [shown, []];
+    const clear = (p: KaplaPlank) => !carried.has(p.id) && (viewMode !== 'xray' || p.step === activeStep);
+    return [shown.filter(clear), shown.filter((p) => !clear(p))];
+  }, [shown, viewMode, activeStep, peers]);
 
   const selected = useMemo(() => {
     const ids = new Set(selection);
@@ -287,6 +293,7 @@ export default function KaplaScene({
         {stage === 'edit' && (
           <>
             <Planks />
+            <Peers />
             {!walkMode && <GhostPlank />}
             {!walkMode && <MeasureTape />}
             {!walkMode && <SelectionWheel />}

@@ -9,6 +9,7 @@ import { withLayers } from '@/lib/layers';
 import { clampVolume, DEFAULT_MUSIC_VOLUME, DEFAULT_SOUND_VOLUME } from '@/lib/volume';
 import { createDebouncedStorage } from '@/lib/persistence';
 import { STORAGE_KEY } from '@/lib/projects';
+import { lockedBy } from '@/lib/together/locks';
 import { isPlotSize, isWorld, type PlotSize, type WorldId } from '@/lib/worlds';
 import type { SymmetryMode } from '@/lib/symmetry';
 
@@ -162,6 +163,11 @@ export function createId(): string {
 
 const HISTORY_LIMIT = 200;
 
+function tellLocked(ids: readonly string[], notify: KaplaState['notify']) {
+  const holder = ids.map(lockedBy).find((name) => name !== undefined);
+  if (holder) notify(`${holder} hat den Stein gerade in der Hand`, true);
+}
+
 export const useKaplaStore = create<KaplaState>()(
   // `persist` liegt außen, denn nur dann laufen auch Undo und Redo durch das Speichern.
   persist(
@@ -240,13 +246,16 @@ export const useKaplaStore = create<KaplaState>()(
           return added;
         },
         removePlanks: (ids) => {
-          const gone = new Set(ids);
+          const gone = new Set(ids.filter((id) => !lockedBy(id)));
+          tellLocked(ids, get().notify);
           const { planks, selection } = get();
           const rest = planks.filter((p) => !gone.has(p.id));
           if (rest.length === planks.length) return;
           set({ planks: withLayers(rest), selection: selection.filter((id) => !gone.has(id)) });
         },
-        putPlanks: (changed) => {
+        putPlanks: (wanted) => {
+          const changed = wanted.filter((p) => !lockedBy(p.id));
+          tellLocked(wanted.map((p) => p.id), get().notify);
           if (changed.length === 0) return;
           const byId = new Map(changed.map((p) => [p.id, p]));
           const planks = get().planks.map((p) => {

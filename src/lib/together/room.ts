@@ -1,0 +1,363 @@
+import type { KaplaPlank, PlankPose } from '../kaplaConstants';
+import { cleanName } from '../projects';
+import { pack, SharedBuild, unpack, type Entry, type PackedEntry } from './shared';
+import type { Wire } from './wire';
+
+/** Stein in der Hand eines Mitbauers */
+export interface Hand {
+  poses: PlankPose[];
+  color: string;
+}
+
+export type Walk = [x: number, y: number, z: number, yaw: number];
+
+export interface Peer {
+  id: string;
+  name: string;
+  /** Platz in der Farbliste */
+  color: number;
+  /** Steine, die er gerade trägt. Sie sind so lange gesperrt. */
+  holding: string[];
+  hand: Hand | null;
+  /** Läuft gerade durch die Welt: x, y, z und Blickrichtung */
+  walk: Walk | null;
+  /** Schaut sich die Einladung erst an */
+  lobby: boolean;
+}
+
+type Message =
+  | { t: 'hello'; from: string; name: string; lobby: boolean; was?: string }
+  | { t: 'here'; from: string; name: string; lobby: boolean; digest: string; stones: number; holding: string[]; since: number }
+  | { t: 'bye'; from: string }
+  | { t: 'ops'; from: string; list: PackedEntry[] }
+  | { t: 'ask'; from: string; to: string }
+  | { t: 'state'; from: string; to: string; part: number; parts: number; list: PackedEntry[]; title: [string, number, string] }
+  | { t: 'title'; from: string; title: [string, number, string] }
+  | { t: 'hand'; from: string; hand: [number[], string] | null; holding: string[]; walk: Walk | null };
+
+export interface RoomEvents {
+  /** Neue Änderungen der anderen */
+  changed(entries: Entry[]): void;
+  titled(name: string): void;
+  peers(peers: Peer[]): void;
+  /** Der erste vollständige Stand ist da, oder es ist noch niemand sonst hier. */
+  ready(alone: boolean): void;
+  full(): void;
+}
+
+export const MAX_PEOPLE = 4;
+/** Farben der Mitbauer, gut zu unterscheiden auf Holz, hell und dunkel */
+export const PEER_COLORS = ['#2f9be0', '#e0559b', '#3fae5a', '#8c5fe0'] as const;
+
+const BEAT = 4000;
+/** Fenster im Hintergrund melden sich nur etwa einmal in der Minute. */
+const SILENT = 75_000;
+/** Danach gilt niemand mehr als „hat etwas in der Hand“. */
+const HANDS_FREE = 10_000;
+/** Größe eines Pakets. Bleibt weit unter der Grenze des Dienstes. */
+const PART = 250;
+const ASK_AGAIN = 3500;
+const JOIN_WAIT = 5000;
+const HAND_PAUSE = 110;
+
+const cleanPerson = (value: unknown) => (typeof value === 'string' && value.replace(/\s+/g, ' ').trim().slice(0, 20)) || 'Gast';
+const cleanIds = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && v.length <= 64).slice(0, 500) : []);
+
+/**
+ * Ein gemeinsamer Bauplatz. Es gibt keinen Server, der den Stand kennt: Jeder hält ihn ganz und gleicht ihn mit
+ * den anderen ab. Alle paar Sekunden vergleichen sie Fingerabdrücke, dadurch schaden verlorene Nachrichten nicht.
+ */
+export class Room {
+  readonly build: SharedBuild;
+  private title: { name: string; version: number; by: string };
+  private readonly people = new Map<string, Peer & { seen: number; digest: string; stones: number; since: number }>();
+  private readonly timers: ReturnType<typeof setInterval>[] = [];
+  private readonly since = Date.now() + Math.random();
+  private parts: { from: string; got: Map<number, PackedEntry[]>; parts: number } | null = null;
+  private asked: { to: string; at: number } | null = null;
+  private ready = false;
+  private closed = false;
+  private holding: string[] = [];
+  private lastHand: { at: number; text: string; message: Message | null } = { at: 0, text: '', message: null };
+  private pendingHand: ReturnType<typeof setTimeout> | undefined;
+  private lastChange = 0;
+
+  constructor(
+    private readonly wire: Wire,
+    readonly me: string,
+    public name: string,
+    private readonly events: RoomEvents,
+    options: { planks?: readonly KaplaPlank[]; title?: string; lobby?: boolean; host?: boolean; was?: string } = {},
+  ) {
+    const { planks = [], title = '', lobby = false, host = false } = options;
+    this.lobby = lobby;
+    this.was = options.was;
+    // Wer den Raum eröffnet, bestimmt den ersten Stand. Wer zurückkommt, richtet sich nach den anderen.
+    this.build = new SharedBuild(me, planks, host ? 1 : 0);
+    this.title = { name: title, version: host ? 1 : title ? 0 : -1, by: me };
+    wire.listen((data) => this.receive(data));
+    wire.connected(() => this.greet());
+    this.timers.push(setInterval(() => this.beat(), BEAT));
+    this.timers.push(setTimeout(() => this.settle(), JOIN_WAIT) as ReturnType<typeof setInterval>);
+  }
+
+  private readonly lobby: boolean;
+  /** Kennung vor dem Neuladen. Der Abschied kommt dabei oft nicht mehr an. */
+  private readonly was: string | undefined;
+
+  get peers(): Peer[] {
+    return [...this.people.values()].sort((a, b) => a.since - b.since);
+  }
+
+  private send(message: Message) {
+    if (!this.closed) this.wire.send(message);
+  }
+
+  /** Auch nach jeder Unterbrechung: Die Antworten zeigen, ob hier etwas fehlt. */
+  private greet() {
+    this.send({ t: 'hello', from: this.me, name: this.name, lobby: this.lobby, ...(this.was && { was: this.was }) });
+    this.here();
+  }
+
+  private here() {
+    const { me, name, lobby, holding, since } = this;
+    this.send({ t: 'here', from: me, name, lobby, digest: this.build.digest(), stones: this.build.size, holding, since });
+  }
+
+  private beat() {
+    this.here();
+    // Ging die letzte Meldung verloren, bliebe sonst ein Stein in der Luft hängen.
+    if (this.lastHand.message && this.people.size > 0) this.send(this.lastHand.message);
+    const now = Date.now();
+    let gone = false;
+    for (const [id, peer] of this.people) {
+      if (now - peer.seen > HANDS_FREE && (peer.hand || peer.walk || peer.holding.length > 0)) {
+        Object.assign(peer, { hand: null, walk: null, holding: [] });
+        gone = true;
+      }
+      if (now - peer.seen <= SILENT) continue;
+      this.people.delete(id);
+      gone = true;
+    }
+    if (gone) this.tellPeers();
+  }
+
+  private tellPeers() {
+    // Farben nach Ankunft, damit jeder jeden in derselben Farbe sieht.
+    const order = [...this.people.values()].filter((p) => !p.lobby).sort((a, b) => a.since - b.since);
+    const mine = this.since;
+    const before = order.filter((p) => p.since < mine).length;
+    order.forEach((p, i) => (p.color = (i < before ? i : i + 1) % PEER_COLORS.length));
+    this.events.peers(this.peers.map(({ id, name, color, holding, hand, walk, lobby }) => ({ id, name, color, holding, hand, walk, lobby })));
+  }
+
+  /** Eigene Farbe in der Liste */
+  get color(): number {
+    return [...this.people.values()].filter((p) => !p.lobby && p.since < this.since).length % PEER_COLORS.length;
+  }
+
+  private settle(alone = [...this.people.values()].every((p) => p.lobby)) {
+    if (this.ready || this.closed) return;
+    this.ready = true;
+    this.events.ready(alone);
+  }
+
+  private receive(raw: unknown) {
+    if (this.closed || typeof raw !== 'object' || raw === null) return;
+    const message = raw as Record<string, unknown> & { t?: string };
+    const { t, from } = message;
+    if (typeof from !== 'string' || from.length > 24 || from === this.me) return;
+    if ('to' in message && message.to !== this.me) return;
+
+    const person = this.people.get(from);
+    if (person) person.seen = Date.now();
+    switch (t) {
+      case 'hello':
+        if (typeof message.was === 'string') this.people.delete(message.was);
+        this.here();
+        return;
+      case 'here':
+        return this.meet(from, message);
+      case 'bye':
+        if (this.people.delete(from)) this.tellPeers();
+        return;
+      case 'ops':
+        return this.take(unpack(message.list));
+      case 'ask':
+        return this.sendState(from);
+      case 'state':
+        return this.collect(from, message);
+      case 'title':
+        return this.takeTitle(message.title);
+      case 'hand':
+        if (!person) return;
+        person.hand = readHand(message.hand);
+        person.holding = cleanIds(message.holding);
+        person.walk = readWalk(message.walk);
+        this.tellPeers();
+        return;
+    }
+  }
+
+  private meet(id: string, message: Record<string, unknown>) {
+    const known = this.people.get(id);
+    const lobby = message.lobby === true;
+    const since = typeof message.since === 'number' && Number.isFinite(message.since) ? message.since : Date.now();
+    if (!known && !lobby && !this.lobby) {
+      const builders = [...this.people.values()].filter((p) => !p.lobby);
+      // Voll ist es nur für die, die zuletzt kamen.
+      if (builders.length >= MAX_PEOPLE - 1) {
+        if ([...builders, { since }].filter((p) => p.since < this.since).length >= MAX_PEOPLE) this.events.full();
+        return;
+      }
+    }
+    const peer = {
+      id,
+      name: cleanPerson(message.name),
+      color: known?.color ?? 0,
+      holding: cleanIds(message.holding),
+      hand: known?.hand ?? null,
+      walk: known?.walk ?? null,
+      lobby,
+      since,
+      seen: Date.now(),
+      digest: typeof message.digest === 'string' ? message.digest : '',
+      stones: Number(message.stones) || 0,
+    };
+    this.people.set(id, peer);
+    this.tellPeers();
+    if (this.lobby || lobby) return;
+    if (peer.digest === this.build.digest()) return this.settle();
+    // Direkt nach einer Änderung sind die Nachrichten vielleicht noch unterwegs.
+    if (this.ready && Date.now() - this.lastChange < 1500) return;
+    this.ask(id);
+  }
+
+  private ask(to: string) {
+    const now = Date.now();
+    if (this.asked && now - this.asked.at < ASK_AGAIN) return;
+    this.asked = { to, at: now };
+    this.parts = null;
+    this.send({ t: 'ask', from: this.me, to });
+  }
+
+  private sendState(to: string) {
+    if (this.lobby) return;
+    const list = this.build.all().map(pack);
+    const parts = Math.max(1, Math.ceil(list.length / PART));
+    for (let part = 0; part < parts; part++) {
+      this.send({ t: 'state', from: this.me, to, part, parts, list: list.slice(part * PART, (part + 1) * PART), title: this.packedTitle() });
+    }
+  }
+
+  private collect(from: string, message: Record<string, unknown>) {
+    const { part, parts } = message as { part: unknown; parts: unknown };
+    if (!Number.isInteger(part) || !Number.isInteger(parts) || (parts as number) > 1000 || !Array.isArray(message.list)) return;
+    if (!this.parts || this.parts.from !== from || this.parts.parts !== parts) this.parts = { from, got: new Map(), parts: parts as number };
+    this.parts.got.set(part as number, message.list as PackedEntry[]);
+    this.takeTitle(message.title);
+    if (this.parts.got.size < this.parts.parts) return;
+    const theirs = unpack([...this.parts.got.values()].flat());
+    this.parts = null;
+    this.take(theirs);
+    // Was nur hier bekannt ist, braucht die andere Seite auch.
+    const known = new Map(theirs.map((e) => [e.id, e]));
+    this.sendOps(
+      this.build.all().filter((mine) => {
+        const other = known.get(mine.id);
+        return !other || other.version !== mine.version || other.by !== mine.by;
+      }),
+    );
+    this.settle(false);
+  }
+
+  private take(entries: readonly Entry[]) {
+    const fresh = this.build.merge(entries);
+    if (fresh.length > 0) {
+      this.lastChange = Date.now();
+      this.events.changed(fresh);
+    }
+  }
+
+  private packedTitle(): [string, number, string] {
+    return [this.title.name, this.title.version, this.title.by];
+  }
+
+  private takeTitle(raw: unknown) {
+    if (!Array.isArray(raw)) return;
+    const [name, version, by] = raw as unknown[];
+    if (typeof name !== 'string' || !Number.isSafeInteger(version) || typeof by !== 'string') return;
+    const { title } = this;
+    if ((version as number) < title.version || ((version as number) === title.version && by <= title.by)) return;
+    this.title = { name: cleanName(name), version: version as number, by };
+    this.events.titled(this.title.name);
+  }
+
+  private sendOps(entries: readonly Entry[]) {
+    for (let i = 0; i < entries.length; i += PART) this.send({ t: 'ops', from: this.me, list: entries.slice(i, i + PART).map(pack) });
+  }
+
+  /** Der Editor hat sich geändert. */
+  update(planks: readonly KaplaPlank[]) {
+    const changed = this.build.change(planks);
+    if (changed.length === 0) return;
+    this.lastChange = Date.now();
+    this.sendOps(changed);
+  }
+
+  rename(name: string) {
+    if (name === this.title.name) return;
+    this.title = { name, version: this.title.version + 1, by: this.me };
+    this.send({ t: 'title', from: this.me, title: this.packedTitle() });
+  }
+
+  /** Zeigt den anderen, was hier gerade in der Hand liegt. Höchstens rund neunmal in der Sekunde. */
+  show(hand: Hand | null, holding: string[], walk: Walk | null = null) {
+    const packed: [number[], string] | null = hand && [hand.poses.slice(0, 40).flatMap((p) => [...p.position, p.rotationY, ...p.tilt, ['flat', 'edge', 'upright'].indexOf(p.orientation)]), hand.color];
+    const text = JSON.stringify([packed, holding, walk]);
+    if (text === this.lastHand.text) return;
+    const send = () => {
+      this.pendingHand = undefined;
+      this.holding = holding;
+      const message: Message = { t: 'hand', from: this.me, hand: packed, holding, walk };
+      this.lastHand = { at: Date.now(), text, message };
+      // Allein nur merken. Kommt jemand dazu, meldet es der nächste Takt.
+      if (this.people.size > 0) this.send(message);
+    };
+    clearTimeout(this.pendingHand);
+    const wait = this.lastHand.at + HAND_PAUSE - Date.now();
+    if (wait <= 0) send();
+    else this.pendingHand = setTimeout(send, wait);
+  }
+
+  introduce(name: string) {
+    this.name = name;
+    this.here();
+  }
+
+  leave() {
+    if (this.closed) return;
+    this.send({ t: 'bye', from: this.me });
+    this.closed = true;
+    this.timers.forEach(clearInterval);
+    clearTimeout(this.pendingHand);
+    this.wire.close();
+  }
+}
+
+function readWalk(raw: unknown): Walk | null {
+  return Array.isArray(raw) && raw.length === 4 && raw.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 10_000) ? (raw as Walk) : null;
+}
+
+function readHand(raw: unknown): Hand | null {
+  if (!Array.isArray(raw)) return null;
+  const [numbers, color] = raw as unknown[];
+  if (!Array.isArray(numbers) || numbers.length > 40 * 7 || numbers.length % 7 !== 0 || typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) return null;
+  if (!numbers.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 10_000)) return null;
+  const values = numbers as number[];
+  const poses = Array.from({ length: values.length / 7 }, (_, i): PlankPose => {
+    const [x, y, z, rotationY, pitch, roll, orientation] = values.slice(i * 7, i * 7 + 7) as [number, number, number, number, number, number, number];
+    return { position: [x, y, z], rotationY, tilt: [pitch, roll], orientation: (['flat', 'edge', 'upright'] as const)[orientation] ?? 'flat' };
+  });
+  return poses.length > 0 ? { poses, color } : null;
+}

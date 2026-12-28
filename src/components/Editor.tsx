@@ -6,11 +6,14 @@ import { createTestScene } from '@/lib/testScene';
 import { adoptLegacyProject, listProjects, readProject, STORAGE_KEY } from '@/lib/projects';
 import { lastStep } from '@/lib/stepPlanner';
 import { getTemplate } from '@/lib/templates';
+import { readCode, togetherAvailable } from '@/lib/together/wire';
+import { joinRoom, roomProject, useTogether } from '@/store/together';
 import { closeProject, openDraft, openProject } from '@/store/projectSession';
 import { loadSettings, useKaplaStore } from '@/store/useKaplaStore';
 import type { PerformanceReport } from './canvas/PerformanceProbe';
 import { StabilityWatch } from './StabilityWatch';
 import { ClearConfirm } from './ui/ClearConfirm';
+import { TogetherDialog, TogetherStatus } from './ui/Together';
 import { ImageDialog } from './ui/ImageDialog';
 import { HintBar } from './ui/HintBar';
 import { WalkHud } from './ui/WalkHud';
@@ -40,8 +43,19 @@ function supportsWebGL(): boolean {
   }
 }
 
+const roomCode = () => (togetherAvailable && window.location.hash.startsWith('#zusammen=') ? readCode(window.location.hash) : null);
+
 /** Öffnet, was die Adresse nennt, sonst das zuletzt geänderte Bauwerk. */
 function openFromAddress(params: URLSearchParams) {
+  const code = roomCode();
+  if (code) {
+    // Eine Einladung beginnt immer auf einem leeren Platz, damit kein eigenes Bauwerk dazwischengerät.
+    const known = roomProject(code);
+    const project = known ? readProject(known) : null;
+    if (project) openProject(project);
+    else openDraft();
+    return;
+  }
   const id = params.get('projekt');
   const template = getTemplate(params.get('vorlage') ?? '');
   const project = id ? readProject(id) : params.has('neu') || template ? null : listProjects()[0];
@@ -131,6 +145,7 @@ export function Editor() {
   const [report, setReport] = useState<PerformanceReport | null>(null);
   const planOpen = useKaplaStore((s) => s.planOpen);
   const imageOpen = useKaplaStore((s) => s.imageOpen);
+  const togetherOpen = useTogether((s) => s.dialogOpen);
   const mode = useKaplaStore((s) => s.stage);
   const splitView = useKaplaStore((s) => s.splitView) && mode !== 'sim';
   const walkMode = useKaplaStore((s) => s.walkMode);
@@ -139,7 +154,13 @@ export function Editor() {
 
   useEffect(() => {
     let active = true;
-    void start(() => active).then((next) => active && setStage(next));
+    // Vorher lesen: Das Öffnen eines Bauwerks schreibt die Adresse neu.
+    const code = roomCode();
+    void start(() => active).then((next) => {
+      if (!active) return;
+      setStage(next);
+      if (code && next.state === 'ready') void joinRoom(code);
+    });
     return () => {
       active = false;
       closeProject();
@@ -206,6 +227,8 @@ export function Editor() {
       <ShortcutsModal />
       {planOpen && <BlueprintModal />}
       {imageOpen && <ImageDialog />}
+      {togetherOpen && <TogetherDialog />}
+      <TogetherStatus />
       <StabilityWatch />
     </main>
   );
