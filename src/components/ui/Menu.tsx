@@ -38,14 +38,30 @@ export function Menu({
     };
     // Vor den Editor-Kürzeln, sonst hebt Escape zugleich die Auswahl auf.
     const onKeyDown = (e: KeyboardEvent) => {
+      const inside = root.current?.contains(document.activeElement);
+      if (inside && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key) && !(e.target instanceof HTMLInputElement)) {
+        // Im Menü wandern die Pfeile durch die Einträge, der Stein bleibt liegen.
+        e.preventDefault();
+        const items = [...root.current!.querySelectorAll<HTMLElement>('[role=group] :is(button, a, input):not(:disabled)')];
+        const at = items.indexOf(document.activeElement as HTMLElement);
+        const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : (at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+        items[at < 0 && e.key === 'ArrowUp' ? items.length - 1 : next]?.focus();
+        return;
+      }
       if (e.key !== 'Escape') return;
       e.preventDefault();
       setOpen(false);
       trigger.current?.focus();
     };
     window.addEventListener('pointerdown', onPointerDown, true);
+    // Wer mit Tab hinausgeht, lässt kein offenes Menü zurück.
+    const onFocus = (e: FocusEvent) => {
+      if (e.target instanceof Node && !root.current?.contains(e.target)) setOpen(false);
+    };
     window.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener('focusin', onFocus);
     return () => {
+      document.removeEventListener('focusin', onFocus);
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('keydown', onKeyDown, true);
     };

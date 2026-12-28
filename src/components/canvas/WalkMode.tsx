@@ -103,6 +103,9 @@ export function WalkMode() {
     if (!walkMode) return;
     const solids = worldSolids(standingPlanks(useKaplaStore.getState()), world, size);
     const jump = performance.now() < jumpUntil.current;
+    // Umsehen ohne Maus
+    const turn = (pressed('KeyE') ? 1 : 0) - (pressed('KeyQ') ? 1 : 0);
+    if (turn !== 0) body.current = lookBy(body.current, turn * 700 * Math.min(dt, 0.05), 0);
     const before = body.current;
     body.current = stepWalk(
       before,

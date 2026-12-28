@@ -47,6 +47,12 @@ Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit
 
 Alle Kürzel zeigt `?` in der App. Zeigt man in die Lücke zwischen zwei Pfeilern, legt sich ein passender Balken als Brücke darüber. Mit `Alt` trifft man stattdessen den Boden dahinter.
 
+### Ohne Maus und mit Vorleseprogramm
+
+Mit Tab kommt man auf den Bauplatz. Die Pfeiltasten bewegen den Stein (mit Umschalt weiter), Eingabe setzt ihn, Bild auf und ab wählen die Höhe. N geht Stein für Stein durch das Bauwerk, Eingabe nimmt den gewählten Stein in die Hand, H beschreibt das Bauwerk. Komma und Punkt drehen die Kamera.
+
+Jede Änderung wird angesagt: Lage, Farbe, Ort vom Betrachter aus, Höhe und ob der Stein dort liegen kann (`src/lib/describe.ts`, `src/store/speech.ts`, `Announcer.tsx`). Die Tasten erreichen den Stein in der 3D-Szene über `src/lib/keyboardHand.ts`.
+
 ## Bauschritte und Stabilität
 
 - **Bauschritte** teilt das Bauwerk in eine baubare Reihenfolge ein, spielt den Aufbau ab und zieht die Ebenen auseinander. „Zwischenstände prüfen“ testet nach jedem Schritt, ob alles stehen bleibt.

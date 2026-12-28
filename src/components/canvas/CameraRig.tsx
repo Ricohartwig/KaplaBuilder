@@ -18,6 +18,14 @@ import { presentedPlanks } from '@/store/stageActions';
 import { plotFor, plotHalf } from '@/lib/worlds';
 import { useKaplaStore, type ViewPreset } from '@/store/useKaplaStore';
 
+/** Bewegungen gegenüber der jetzigen Ansicht: Drehung und Abstand */
+const MOVES: Partial<Record<ViewPreset, { turn: number; zoom: number }>> = {
+  turnLeft: { turn: -Math.PI / 4, zoom: 1 },
+  turnRight: { turn: Math.PI / 4, zoom: 1 },
+  closer: { turn: 0, zoom: 1 / 1.25 },
+  farther: { turn: 0, zoom: 1.25 },
+};
+
 const FOV = 32;
 const HALF_TAN = Math.tan((FOV * Math.PI) / 360);
 /** Abstand der orthografischen Kamera. Er ändert das Bild nicht, muss aber hinter allen Steinen liegen. */
@@ -196,7 +204,7 @@ export function CameraRig({ lock }: { lock?: 'front' | 'top' }) {
       const selected = selectedPlanks();
       const planks = selected.length > 0 && preset === 'focus' ? selected : presentedPlanks(useKaplaStore.getState());
       const bounds = boundsOf(planks.map(cachedBox));
-      const angles = lock ? PRESETS[lock] : preset === 'focus' || preset === 'toggleTop' ? view.current : PRESETS[preset];
+      const angles = lock ? PRESETS[lock] : preset in PRESETS ? PRESETS[preset as keyof typeof PRESETS] : view.current;
       const { theta, phi } = angles;
       if (!bounds) return { target: DEFAULT_VIEW.target.clone(), theta, phi, distance: DEFAULT_VIEW.distance };
       const target = new Vector3(
@@ -208,7 +216,13 @@ export function CameraRig({ lock }: { lock?: 'front' | 'top' }) {
     };
 
     let to: View;
-    if (command.preset === 'toggleTop') {
+    const move = MOVES[command.preset];
+    if (move) {
+      // Schnell nacheinander gedrückt, zählt jeder Druck.
+      to = cloneView(flight.current?.to ?? view.current);
+      to.theta += move.turn;
+      to.distance = Math.min(980, Math.max(14, to.distance * move.zoom));
+    } else if (command.preset === 'toggleTop') {
       const isTop = view.current.phi < 0.05;
       if (isTop) to = beforeTop.current ?? destination('iso');
       else {
@@ -227,7 +241,8 @@ export function CameraRig({ lock }: { lock?: 'front' | 'top' }) {
   useFrame((_, dt) => {
     const f = flight.current;
     if (!f) return;
-    f.time = Math.min(1, f.time + Math.min(dt, 0.05) / DURATION);
+    // Wer Bewegung reduziert, springt gleich ans Ziel.
+    f.time = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, f.time + Math.min(dt, 0.05) / DURATION);
     const k = 1 - (1 - f.time) ** 3;
     view.current = {
       target: f.from.target.clone().lerp(f.to.target, k),

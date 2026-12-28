@@ -10,6 +10,7 @@ import { closeProject, openDraft, openProject } from '@/store/projectSession';
 import { loadSettings, useKaplaStore } from '@/store/useKaplaStore';
 import type { PerformanceReport } from './canvas/PerformanceProbe';
 import { StabilityWatch } from './StabilityWatch';
+import { Announcer } from './ui/Announcer';
 import { ClearConfirm } from './ui/ClearConfirm';
 import { ImageDialog } from './ui/ImageDialog';
 import { HintBar } from './ui/HintBar';
@@ -201,6 +202,7 @@ export function Editor() {
       {mode === 'steps' && <TimelineBar />}
       {mode === 'sim' && <SimulationBar />}
       <Toast />
+      <Announcer />
       {stage.debug && <DebugPanel report={report} />}
       <ClearConfirm />
       <ShortcutsModal />

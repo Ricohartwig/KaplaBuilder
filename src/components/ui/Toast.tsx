@@ -7,7 +7,8 @@ export function Toast() {
   const toast = useKaplaStore((s) => s.toast);
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => useKaplaStore.getState().set({ toast: null }), 2200);
+    // Lange Sätze brauchen länger zum Lesen.
+    const timer = setTimeout(() => useKaplaStore.getState().set({ toast: null }), 2000 + toast.text.length * 45);
     return () => clearTimeout(timer);
   }, [toast]);
   return (

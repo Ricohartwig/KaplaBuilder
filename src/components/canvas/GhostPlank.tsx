@@ -3,9 +3,17 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Raycaster, Vector2, type EventDispatcher } from 'three';
-import { boxFromPose, cachedBox, castRay, type Box, type Ray } from '@/lib/geometry';
+import { boxFromPose, cachedBox, castRay, translateBox, type Box, type Ray } from '@/lib/geometry';
 import type { KaplaPlank, PlankPose } from '@/lib/kaplaConstants';
+import { describeHeight, describePlace, describePose } from '@/lib/describe';
+import { offerHand } from '@/lib/keyboardHand';
+import { groundAxes } from '@/lib/viewAxes';
+import { speak } from '@/store/speech';
 import {
+  cleanCoord,
+  collidesWithAny,
+  dropLevel,
+  isBalanced,
   makeRig,
   placedPosition,
   posesCollide,
@@ -13,7 +21,7 @@ import {
   type Anchor,
   type Placement,
 } from '@/lib/snapping';
-import { stockNotice } from '@/lib/stock';
+import { colorLabel, stockNotice } from '@/lib/stock';
 import { symmetricPoses } from '@/lib/symmetry';
 import { GhostVisual } from '@/lib/three/GhostVisual';
 import type { BatchStyle } from '@/lib/three/PlankBatch';
@@ -46,6 +54,11 @@ interface Hand {
   outside: boolean;
   ids: string[];
   press: { x: number; y: number; id: string; wasSelected: boolean } | null;
+  /**
+   * Mit den Pfeiltasten geführt: Ort des Leitsteins und von welcher Höhe er fällt. `fixed` heißt, die Höhe ist
+   * mit Bild auf oder ab gewählt und bleibt beim Schieben.
+   */
+  keys: { x: number; z: number; from: number; fixed: boolean } | null;
 }
 
 function toPlank(pose: PlankPose, id: string, s: KaplaState): KaplaPlank {
@@ -79,6 +92,7 @@ export function GhostPlank() {
     outside: false,
     ids: [],
     press: null,
+    keys: null,
   });
 
   useEffect(() => {
@@ -125,12 +139,12 @@ export function GhostPlank() {
     /** Rechnet synchron im Mausereignis, damit der Stein im nächsten Bild am Ziel ist. */
     const update = () => {
       const s = get();
-      if (!h.inside && !s.carry) {
+      if (!h.inside && !s.carry && !(h.keys && s.tool === 'build')) {
         emptyHand();
         setHovered(null);
         return;
       }
-      if (h.orbiting) return;
+      if (h.orbiting && !h.keys) return;
       refreshWorld();
       if (!s.carry && s.tool !== 'build') {
         emptyHand();
@@ -149,7 +163,7 @@ export function GhostPlank() {
         snap: { grid: s.grid, magnet: s.magnet, free: h.alt },
         grab: s.carry?.grab,
         previous: h.placement,
-        anchor: s.carry ? null : h.anchor,
+        anchor: h.keys ?? (s.carry ? null : h.anchor),
         limit,
       });
       h.placement = placement;
@@ -201,7 +215,8 @@ export function GhostPlank() {
       if (!carry) return;
       if (h.outside || (h.blocked && s.collisionMode === 'block')) {
         s.notify(h.outside ? 'Hier endet der Bauplatz' : 'Hier ist kein Platz', true);
-        if (carry.kind === 'copy') return;
+        // Mit den Tasten bleibt der Stein in der Hand, es gibt ja kein Loslassen.
+        if (carry.kind === 'copy' || h.keys) return;
         s.set({ carry: null });
         return;
       }
@@ -213,6 +228,7 @@ export function GhostPlank() {
         return;
       }
       s.putPlanks(target);
+      if (h.keys) speak(`Abgesetzt. ${describePlace(target[0]!.position)}, ${describeHeight(target[0]!)}`);
       s.set({ carry: null, selection: target.map((p) => p.id) });
     };
 
@@ -241,7 +257,117 @@ export function GhostPlank() {
       s.set({ carry: { kind: 'move', planks: group, grab: [grab[0] * k, grab[1] * k] } });
     };
 
+    /** Sagt an, wo der Stein gerade schwebt und ob er dort liegen kann. */
+    const tell = () => {
+      const lead = h.target[0];
+      if (!lead) return;
+      const s = get();
+      const count = h.target.length > 1 ? `${h.target.length} Steine, ` : '';
+      const state = h.outside ? 'außerhalb des Bauplatzes' : h.blocked ? 'kein Platz' : 'frei';
+      const rig = makeRig([lead]);
+      const loose =
+        !h.blocked && h.target.length === 1 && rig.straight && h.placement && !isBalanced(rig, [lead.position[0], h.placement.offset[1], lead.position[2]], world) ? ', würde kippen' : '';
+      speak(`${count}${describePose(lead)}, ${colorLabel(s.carry ? lead.color : s.color)}. ${describePlace(lead.position)}, ${describeHeight(lead)}, ${state}${loose}.`);
+    };
+
+    const takeKeys = () => {
+      if (h.keys) return h.keys;
+      const start = get().carry?.planks[0]?.position ?? h.target[0]?.position ?? [0, 0, 0];
+      h.keys = { x: start[0], z: start[2], from: Infinity, fixed: false };
+      return h.keys;
+    };
+
+    const canHold = () => get().tool === 'build' || get().carry !== null;
+
+    const releaseHand = offerHand({
+      show: () => {
+        if (!canHold()) return;
+        takeKeys();
+        update();
+        tell();
+      },
+      move: (key, far) => {
+        if (!canHold()) return;
+        const s = get();
+        const fresh = !h.keys;
+        const keys = takeKeys();
+        const { forward, right } = groundAxes();
+        const axis = key === 'ArrowUp' || key === 'ArrowDown' ? forward : right;
+        const reach = (key === 'ArrowDown' || key === 'ArrowLeft' ? -1 : 1) * (far ? 5 : s.grid);
+        const limit = buildLimit(s);
+        // Der erste Druck zeigt nur, wo der Stein ist.
+        if (!fresh) {
+          const snapped = (v: number, by: number) => (by === 0 ? v : cleanCoord(Math.round((v + by) / s.grid) * s.grid));
+          const [x, z] = [snapped(keys.x, axis[0] * reach), snapped(keys.z, axis[1] * reach)];
+          if (Math.abs(x) > limit || Math.abs(z) > limit) {
+            s.notify('Hier endet der Bauplatz', true);
+            return;
+          }
+          keys.x = x;
+          keys.z = z;
+          if (!keys.fixed) keys.from = Infinity;
+        }
+        update();
+        tell();
+      },
+      level: (direction) => {
+        if (!canHold()) return;
+        const s = get();
+        const keys = takeKeys();
+        update();
+        const now = h.placement?.offset[1] ?? 0;
+        const rig = makeRig(s.carry ? s.carry.planks : [{ position: [0, 0, 0], ...s.held }]);
+        const heights = [0, ...world.map((b) => b.max[1])].map(cleanCoord);
+        const levels = [...new Set(heights)].filter((v) => (direction > 0 ? v > now + 0.01 : v < now - 0.01)).sort((a, b) => (a - b) * direction);
+        for (const top of levels) {
+          const rest = dropLevel(rig, keys.x, keys.z, top, world);
+          if (direction > 0 ? rest <= now + 0.01 : rest >= now - 0.01) continue;
+          if (rig.boxes.some((b) => collidesWithAny(translateBox(b, [keys.x, rest, keys.z]), world))) continue;
+          keys.from = rest;
+          keys.fixed = true;
+          update();
+          tell();
+          return;
+        }
+        speak(direction > 0 ? 'Darüber ist kein weiterer Platz' : 'Darunter ist kein weiterer Platz');
+      },
+      place: () => {
+        if (!canHold()) return;
+        if (!h.keys && !h.inside) {
+          takeKeys();
+          update();
+          tell();
+          return;
+        }
+        update();
+        if (get().carry) {
+          drop();
+          return;
+        }
+        const top = h.target[0] ? cachedBox(h.target[0]).max[1] : 0;
+        const before = get().planks;
+        place();
+        // Der nächste Stein liegt gleich obenauf.
+        if (h.keys?.fixed && get().planks !== before) {
+          h.keys.from = Math.max(h.keys.from, top);
+          update();
+        }
+      },
+      pickUp: () => {
+        const s = get();
+        const group = selectedPlanks();
+        if (group.length === 0 || s.carry) return;
+        const [x, , z] = group[0]!.position;
+        h.placement = null;
+        h.keys = { x, z, from: Math.min(...group.map((p) => cachedBox(p).min[1])), fixed: false };
+        s.set({ carry: { kind: 'move', planks: group, grab: [0, 0] } });
+        tell();
+      },
+    });
+
     const track = (e: PointerEvent) => {
+      // Ein Zittern der Maus nimmt den Tasten den Stein nicht weg.
+      if (h.keys && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 3) h.keys = null;
       h.x = e.clientX;
       h.y = e.clientY;
       h.alt = e.altKey;
@@ -366,7 +492,9 @@ export function GhostPlank() {
         return;
       }
       if (s.tool !== before.tool) h.anchor = null;
+      if (!s.carry && s.tool !== 'build') h.keys = null;
       update();
+      if (h.keys && s.planks === before.planks && (s.held !== before.held || s.color !== before.color || s.carry !== before.carry)) tell();
     });
 
     update();
@@ -383,6 +511,7 @@ export function GhostPlank() {
       controls?.removeEventListener('end', onOrbitEnd);
       controls?.removeEventListener('change', onOrbitChange);
       unsubscribe();
+      releaseHand();
     };
   }, [gl, connected, camera, controls, invalidate, visual]);
 
