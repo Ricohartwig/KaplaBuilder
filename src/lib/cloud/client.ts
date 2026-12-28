@@ -3,8 +3,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-/** Ohne Zugangsdaten läuft die App wie bisher ganz ohne Konto. */
-export const cloudAvailable = Boolean(url && key);
+/**
+ * Konten gibt es erst, wenn sie eingeschaltet sind. Dieselben Zugangsdaten braucht auch das gemeinsame Bauen,
+ * und das geht ganz ohne Konto.
+ */
+export const cloudAvailable = Boolean(url && key && process.env.NEXT_PUBLIC_KONTO === '1');
 
 export const SESSION_KEY = 'kaplastudio-anmeldung';
 

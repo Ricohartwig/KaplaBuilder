@@ -75,7 +75,8 @@ export class Simulation {
 
   constructor(
     private readonly rapier: Rapier,
-    planks: readonly KaplaPlank[],
+    /** Stand beim Start */
+    readonly start: readonly KaplaPlank[],
   ) {
     this.world = new rapier.World({ x: 0, y: GRAVITY, z: 0 });
     this.world.timestep = TICK;
@@ -83,7 +84,7 @@ export class Simulation {
     this.world.integrationParameters.contact_natural_frequency = CONTACT_FREQUENCY;
     this.ground = this.world.createRigidBody(rapier.RigidBodyDesc.kinematicPositionBased());
     this.world.createCollider(rapier.ColliderDesc.cuboid(1000, 5, 1000).setTranslation(0, -5, 0).setFriction(FRICTION), this.ground);
-    for (const plank of planks) this.add(plank);
+    for (const plank of start) this.add(plank);
   }
 
   add(plank: KaplaPlank) {
@@ -330,7 +331,9 @@ export async function checkSteps(
   const rapierModule = await loadRapier();
   const total = lastStep(planks);
   const result = new Map<number, string[]>();
-  for (let step = 1; step <= total; step++) {
+  // Ein leerer Schritt ändert nichts. Fremde Daten können sehr große Lücken haben.
+  const steps = [...new Set(planks.map((p) => p.step))].sort((a, b) => a - b);
+  for (const step of steps) {
     if (!onProgress(step - 1, total)) return null;
     await new Promise((resolve) => setTimeout(resolve));
     const moved = settle(rapierModule, planks.filter((p) => p.step <= step));

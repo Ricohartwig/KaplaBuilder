@@ -22,6 +22,7 @@ import {
   Trash,
   TriangleAlert,
   Undo2,
+  Users,
   Weight,
   type LucideIcon,
 } from 'lucide-react';
@@ -37,6 +38,9 @@ import { IconButton, Segmented } from './controls';
 import { Menu, MenuItem, MenuLine } from './Menu';
 import { SaveStatus } from './SaveStatus';
 import { SoundControls, SoundMenu } from './SoundMenu';
+import { togetherAvailable } from '@/lib/together/wire';
+import { useTogether } from '@/store/together';
+import { TogetherButton } from './Together';
 import { WorldPicker } from './WorldPicker';
 
 const MODES: { value: ViewMode; label: string; title: string }[] = [
@@ -283,6 +287,11 @@ export function TopBar() {
         <FileText size={15} aria-hidden /> <span className="max-[1199px]:hidden">Bauplan (PDF)</span>
       </button>
       <Divider className="max-[767px]:hidden" />
+      {togetherAvailable && (
+        <div className="max-[560px]:hidden">
+          <TogetherButton />
+        </div>
+      )}
       <Menu icon={Trees} label="Welt und Bauplatz" align="right" wide active={backdrop === 'world'} className="max-[560px]:hidden">
         {() => <WorldPicker />}
       </Menu>
@@ -299,6 +308,18 @@ export function TopBar() {
               <WorldPicker />
               <MenuLine />
             </div>
+            {togetherAvailable && (
+              <div className="min-[561px]:hidden">
+                <MenuItem
+                  icon={Users}
+                  label="Zusammen bauen"
+                  onClick={() => {
+                    useTogether.setState({ dialogOpen: true });
+                    close();
+                  }}
+                />
+              </div>
+            )}
             {moreActions.map((action) => (
               <MenuItem
                 key={action.label}
