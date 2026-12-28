@@ -9,7 +9,9 @@ import { getTemplate } from '@/lib/templates';
 import { closeProject, openDraft, openProject } from '@/store/projectSession';
 import { loadSettings, useKaplaStore } from '@/store/useKaplaStore';
 import type { PerformanceReport } from './canvas/PerformanceProbe';
+import { StabilityWatch } from './StabilityWatch';
 import { ClearConfirm } from './ui/ClearConfirm';
+import { ImageDialog } from './ui/ImageDialog';
 import { HintBar } from './ui/HintBar';
 import { WalkHud } from './ui/WalkHud';
 import { LeftToolbar } from './ui/LeftToolbar';
@@ -81,6 +83,7 @@ async function start(isActive: () => boolean): Promise<Stage> {
     selection: [],
     carry: null,
     planOpen: false,
+    imageOpen: false,
     clearDialogOpen: false,
     walkMode: false,
   });
@@ -127,6 +130,7 @@ export function Editor() {
   const [stage, setStage] = useState<Stage>({ state: 'loading' });
   const [report, setReport] = useState<PerformanceReport | null>(null);
   const planOpen = useKaplaStore((s) => s.planOpen);
+  const imageOpen = useKaplaStore((s) => s.imageOpen);
   const mode = useKaplaStore((s) => s.stage);
   const splitView = useKaplaStore((s) => s.splitView) && mode !== 'sim';
   const walkMode = useKaplaStore((s) => s.walkMode);
@@ -201,6 +205,8 @@ export function Editor() {
       <ClearConfirm />
       <ShortcutsModal />
       {planOpen && <BlueprintModal />}
+      {imageOpen && <ImageDialog />}
+      <StabilityWatch />
     </main>
   );
 }

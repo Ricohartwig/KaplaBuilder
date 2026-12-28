@@ -1,5 +1,6 @@
 import type RapierModule from '@dimforge/rapier3d-compat';
 import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import { gust, QUAKE_SECONDS, quakeShift, WIND_PRESSURE, windAreas, type Strength } from './forces';
 import { cachedBox, castRay, normalizeDeg, signedDeg, type Box, type Ray } from './geometry';
 import type { KaplaPlank, Vec3 } from './kaplaConstants';
 import { cleanCoord } from './snapping';
@@ -13,6 +14,13 @@ type Body = InstanceType<Rapier['RigidBody']>;
  * Weniger Schwerkraft und etwas Dämpfung ändern nicht, was kippt, sondern nur, wie schnell.
  */
 const GRAVITY = -19.6;
+/** Holzkugel: Halbmesser 3 sind 4,7 cm Durchmesser, etwa so schwer wie acht Steine */
+export const BALL_RADIUS = 3;
+const BALL_DENSITY = 3.2;
+const BALL_SPEED = 34;
+const MAX_BALLS = 6;
+/** So viele Zeitschritte gilt eine Berechnung, welche Steine im Windschatten stehen. */
+const SHELTER_TICKS = 12;
 const DAMPING = 2;
 const ITERATIONS = 16;
 const CONTACT_FREQUENCY = 120;
@@ -56,6 +64,13 @@ export class Simulation {
   readonly moved: string[] = [];
   time = 0;
   private readonly world: InstanceType<Rapier['World']>;
+  /** Kugeln gehören nicht zum Bauwerk und werden nie übernommen. */
+  readonly balls: Body[] = [];
+  private readonly ground: Body;
+  /** Wohin das Beben den Boden gerade schiebt */
+  private shift: [x: number, z: number] = [0, 0];
+  private quake: { start: number; strength: Strength } | null = null;
+  private wind: { x: number; z: number; strength: Strength; areas: number[]; ticks: number } | null = null;
   private held: { stone: Stone; distance: number; target: Vector3; grip: Vector3 } | null = null;
 
   constructor(
@@ -66,7 +81,8 @@ export class Simulation {
     this.world.timestep = TICK;
     this.world.numSolverIterations = ITERATIONS;
     this.world.integrationParameters.contact_natural_frequency = CONTACT_FREQUENCY;
-    this.world.createCollider(rapier.ColliderDesc.cuboid(1000, 5, 1000).setTranslation(0, -5, 0).setFriction(FRICTION));
+    this.ground = this.world.createRigidBody(rapier.RigidBodyDesc.kinematicPositionBased());
+    this.world.createCollider(rapier.ColliderDesc.cuboid(1000, 5, 1000).setTranslation(0, -5, 0).setFriction(FRICTION), this.ground);
     for (const plank of planks) this.add(plank);
   }
 
@@ -103,11 +119,83 @@ export class Simulation {
       stone.body.setLinvel(v, true);
       stone.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     }
+    this.shake();
+    this.blow();
     this.world.step();
     this.time += TICK;
     for (const stone of this.stones) {
       if (!stone.body.isSleeping() && this.hasMoved(stone) && !this.moved.includes(stone.plank.id)) this.moved.push(stone.plank.id);
     }
+  }
+
+  startQuake(strength: Strength) {
+    this.quake = { start: this.time, strength };
+    this.wakeAll();
+  }
+
+  get quaking(): boolean {
+    return this.quake !== null;
+  }
+
+  private wakeAll() {
+    for (const { body } of this.stones) body.wakeUp();
+  }
+
+  private shake() {
+    if (!this.quake) return;
+    const t = this.time + TICK - this.quake.start;
+    this.shift = quakeShift(t, this.quake.strength, -GRAVITY);
+    this.ground.setNextKinematicTranslation({ x: this.shift[0], y: 0, z: this.shift[1] });
+    if (t >= QUAKE_SECONDS) this.quake = null;
+  }
+
+  /** Wind in Richtung (x, z), null stellt ihn ab. */
+  setWind(strength: Strength | null, x = 1, z = 0) {
+    const length = Math.hypot(x, z) || 1;
+    this.wind = strength && { x: x / length, z: z / length, strength, areas: [], ticks: 0 };
+    this.wakeAll();
+  }
+
+  private blow() {
+    const { wind } = this;
+    if (!wind) return;
+    if (wind.ticks-- <= 0 || wind.areas.length !== this.stones.length) {
+      wind.areas = windAreas(this.stones.map((_, i) => this.box(i)), wind.x, wind.z);
+      wind.ticks = SHELTER_TICKS;
+    }
+    const push = WIND_PRESSURE[wind.strength] * gust(this.time) * TICK;
+    this.stones.forEach(({ body }, i) => {
+      const force = wind.areas[i]! * push;
+      if (force > 0) body.applyImpulse({ x: wind.x * force, y: 0, z: wind.z * force }, true);
+    });
+  }
+
+  /** Rollt eine Kugel auf den Punkt zu. Sie startet vor dem Bauwerk auf der Seite von `from`. */
+  rollBall(target: Vec3, from: Vec3) {
+    let x = from[0] - target[0];
+    let z = from[2] - target[2];
+    const length = Math.hypot(x, z) || 1;
+    x /= length;
+    z /= length;
+    // Erst hinter dem letzten Stein auf dieser Seite, sonst entstünde sie im Bauwerk.
+    let distance = 30;
+    this.stones.forEach((_, i) => {
+      const { c } = this.box(i);
+      distance = Math.max(distance, (c[0] - target[0]) * x + (c[2] - target[2]) * z + 9 + BALL_RADIUS);
+    });
+    const { RigidBodyDesc, ColliderDesc } = this.rapier;
+    const body = this.world.createRigidBody(
+      RigidBodyDesc.dynamic()
+        .setTranslation(target[0] + x * distance, BALL_RADIUS + 0.02, target[2] + z * distance)
+        .setLinvel(-x * BALL_SPEED, 0, -z * BALL_SPEED)
+        .setAngvel({ x: (-z * BALL_SPEED) / BALL_RADIUS, y: 0, z: (x * BALL_SPEED) / BALL_RADIUS })
+        .setLinearDamping(0.12)
+        .setAngularDamping(0.3)
+        .setCcdEnabled(true),
+    );
+    this.world.createCollider(ColliderDesc.ball(BALL_RADIUS).setDensity(BALL_DENSITY).setFriction(FRICTION).setRestitution(0.2), body);
+    this.balls.push(body);
+    if (this.balls.length > MAX_BALLS) this.world.removeRigidBody(this.balls.shift()!);
   }
 
   /** Aufpralle seit der letzten Abfrage: Wo ein Stein plötzlich langsamer wurde. `strength` von 0 bis 1. */
@@ -128,12 +216,13 @@ export class Simulation {
   private hasMoved({ plank, body, start }: Stone): boolean {
     const p = body.translation();
     const [x, y, z] = plank.position;
-    if (Math.hypot(p.x - x, p.z - z) > MOVED_SIDEWAYS || Math.abs(p.y - y) > sinkLimit(y)) return true;
+    // Beim Beben zählt nur, was sich gegenüber dem Boden verschiebt.
+    if (Math.hypot(p.x - this.shift[0] - x, p.z - this.shift[1] - z) > MOVED_SIDEWAYS || Math.abs(p.y - y) > sinkLimit(y)) return true;
     return start.angleTo(q.copy(body.rotation() as Quaternion)) > MOVED_ANGLE;
   }
 
   get resting(): boolean {
-    return this.stones.every((s) => s.body.isSleeping());
+    return !this.quake && !this.wind && this.stones.every((s) => s.body.isSleeping()) && this.balls.every((b) => b.isSleeping());
   }
 
   box(index: number): Box {

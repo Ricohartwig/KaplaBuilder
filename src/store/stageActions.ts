@@ -5,7 +5,7 @@ import { cancelCarry } from './editorActions';
 import { useKaplaStore, type KaplaState } from './useKaplaStore';
 
 const state = useKaplaStore.getState;
-const REST = { explosion: 0, spread: 0, selection: [], simStatus: { moved: [], resting: false } };
+const REST = { explosion: 0, spread: 0, selection: [], simStatus: { moved: [], resting: false, quaking: false } };
 
 export function enterSteps() {
   const s = state();
@@ -29,7 +29,7 @@ export function enterSimulation() {
   if (state().planks.length === 0) return;
   cancelCarry();
   const { sim } = state();
-  state().set({ ...REST, walkMode: false, stage: 'sim', sim: { running: true, slow: false, tool: 'push', run: sim.run + 1 } });
+  state().set({ ...REST, walkMode: false, stage: 'sim', sim: { ...sim, running: true, slow: false, tool: 'push', run: sim.run + 1, wind: false, quakes: 0 } });
 }
 
 export function leaveStage() {

@@ -14,6 +14,7 @@ export const LOOPS = {
   'umgebung-wald-nacht': 40,
   'umgebung-inseln': 40,
   'umgebung-riff': 40,
+  'umgebung-sturm': 40,
 } as const;
 export type LoopName = keyof typeof LOOPS;
 
@@ -45,6 +46,8 @@ export const EFFECTS = [
   'schritt-sand-3',
   'sprung',
   'landung',
+  'beben',
+  'rollen',
 ] as const;
 export type EffectName = (typeof EFFECTS)[number];
 

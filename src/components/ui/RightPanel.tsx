@@ -6,6 +6,7 @@ import { boundsOf, cachedBox, signedDeg } from '@/lib/geometry';
 import { NATURAL_COLOR, ORIENTATIONS, PLANK_COLORS, boxesNeeded, formatCm, type KaplaPlank } from '@/lib/kaplaConstants';
 import { deleteSelection, duplicateSelection, setStep } from '@/store/editorActions';
 import { useKaplaStore, type FloorGrid } from '@/store/useKaplaStore';
+import { MAX_WATCHED } from '../StabilityWatch';
 import { BuildFileActions } from './BuildFileActions';
 import { StockFields } from './StockFields';
 import { OrientationIcon } from './OrientationIcon';
@@ -59,6 +60,30 @@ function SelectionCard({ selected }: { selected: KaplaPlank[] }) {
   );
 }
 
+function Steadiness() {
+  const on = useKaplaStore((s) => s.showWobble && s.stage === 'edit');
+  const planks = useKaplaStore((s) => s.planks);
+  const stability = useKaplaStore((s) => s.stability);
+  if (!on) return null;
+  const count = stability?.moved.length ?? 0;
+  return (
+    <div role="status" data-testid="standfestigkeit">
+      <Row label="Standfestigkeit">
+        {planks.length > MAX_WATCHED ? (
+          'zu groß, bitte testen'
+        ) : stability?.planks !== planks ? (
+          <span className="text-muted">wird geprüft …</span>
+        ) : count === 0 ? (
+          <span className="text-[#23763f] dark:text-[#8fd6a3]">steht fest</span>
+        ) : (
+          <span className="text-[#c2271c] dark:text-[#ff9b8f]">{count === 1 ? '1 Stein wackelt' : `${count} Steine wackeln`}</span>
+        )}
+      </Row>
+      {stability?.planks === planks && count > 0 && <p className="text-[11px] leading-snug text-muted">Rot: hier fängt es an. Orange: geht mit.</p>}
+    </div>
+  );
+}
+
 function Inspector() {
   const planks = useKaplaStore((s) => s.planks);
   const selection = useKaplaStore((s) => s.selection);
@@ -104,6 +129,7 @@ function Inspector() {
         <Row label="Breite">{formatCm(max[0] - min[0])} cm</Row>
         <Row label="Tiefe">{formatCm(max[2] - min[2])} cm</Row>
         <Row label="Höhe">{formatCm(max[1])} cm</Row>
+        <Steadiness />
         <Row label="Ebenen">{stats.layers}</Row>
         <Row label="Passt in">{boxesNeeded(planks.length).map((b) => `${b.count} × ${b.size}er`).join(' + ')} Box</Row>
       </Section>

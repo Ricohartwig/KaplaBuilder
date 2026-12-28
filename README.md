@@ -50,7 +50,9 @@ Alle Kürzel zeigt `?` in der App. Zeigt man in die Lücke zwischen zwei Pfeiler
 ## Bauschritte und Stabilität
 
 - **Bauschritte** teilt das Bauwerk in eine baubare Reihenfolge ein, spielt den Aufbau ab und zieht die Ebenen auseinander. „Zwischenstände prüfen“ testet nach jedem Schritt, ob alles stehen bleibt.
-- **Stabilität testen** schaltet die Schwerkraft ein. Steine lassen sich anstupsen, ziehen, herausnehmen und fallen lassen. Das Ergebnis lässt sich verwerfen oder übernehmen.
+- **Stabilität testen** schaltet die Schwerkraft ein. Steine lassen sich anstupsen, ziehen, herausnehmen und fallen lassen. Erdbeben, Wind und rollende Holzkugeln gibt es in drei Stärken. Das Ergebnis lässt sich verwerfen oder übernehmen.
+- **Wackelige Steine** färbt der Editor schon beim Bauen: rot, wo es anfängt, orange, was mitgeht. Die Prüfung läuft im Hintergrund.
+- **Bild speichern** (Kamera oben) zeichnet die Ansicht bis 7.680 Pixel, auf Wunsch nur das Bauwerk auf Weiß oder durchsichtig.
 
 Die Physik rechnet mit verringerter Schwerkraft und Dämpfung, damit hohe Türme nicht durch Rechenfehler einstürzen. `tests/physics.test.ts` sichert das an stabilen und wackeligen Bauwerken ab.
 

@@ -2,6 +2,7 @@
 
 import {
   Box,
+  Camera,
   CircleHelp,
   Columns2,
   Ellipsis,
@@ -19,6 +20,7 @@ import {
   Square,
   Sun,
   Trash,
+  TriangleAlert,
   Undo2,
   Weight,
   type LucideIcon,
@@ -74,6 +76,7 @@ export function TopBar() {
   const orthographic = useKaplaStore((s) => s.orthographic);
   const splitView = useKaplaStore((s) => s.splitView);
   const showCenter = useKaplaStore((s) => s.showCenter);
+  const showWobble = useKaplaStore((s) => s.showWobble);
   const panelOpen = useKaplaStore((s) => s.panelOpen);
   const canUndo = useStore(useKaplaStore.temporal, (s) => s.pastStates.length > 0);
   const canRedo = useStore(useKaplaStore.temporal, (s) => s.futureStates.length > 0);
@@ -108,6 +111,13 @@ export function TopBar() {
       active: showCenter,
       disabled: planks.length === 0 || stage === 'sim',
       onClick: () => set({ showCenter: !showCenter }),
+    },
+    {
+      icon: TriangleAlert,
+      label: showWobble ? 'Wackelige Steine nicht färben' : 'Wackelige Steine färben',
+      active: showWobble,
+      disabled: !editing,
+      onClick: () => set({ showWobble: !showWobble }),
     },
     {
       icon: orthographic ? Square : Box,
@@ -147,6 +157,7 @@ export function TopBar() {
       label: theme === 'dark' ? 'Helles Studio' : 'Dunkles Studio',
       onClick: () => set({ theme: theme === 'dark' ? 'light' : 'dark' }),
     },
+    { icon: Camera, label: 'Bild speichern', disabled: planks.length === 0 || walkMode, onClick: () => set({ imageOpen: true }) },
     { icon: CircleHelp, label: 'Tastenkürzel', shortcut: '?', onClick: () => set({ helpOpen: true }) },
   ];
   const modes = (

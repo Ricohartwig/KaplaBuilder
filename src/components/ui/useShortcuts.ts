@@ -55,7 +55,7 @@ function handle(e: KeyboardEvent): boolean {
   const s = useKaplaStore.getState();
   const mod = e.ctrlKey || e.metaKey;
 
-  if (s.planOpen) return false;
+  if (s.planOpen || s.imageOpen) return false;
   // Der Abräumen-Dialog entscheidet selbst. Escape schließt ihn, Tab bleibt für die Knöpfe, alles andere bleibt draußen.
   if (s.clearDialogOpen) return e.key === 'Escape';
   if (s.helpOpen) {

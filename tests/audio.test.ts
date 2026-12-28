@@ -40,13 +40,22 @@ describe('Lautstärke', () => {
 });
 
 describe('Musik zum Ort', () => {
+  const sim = { running: true, slow: false, tool: 'push', run: 1, strength: 2, wind: false, quakes: 0 } as const;
+  const calm = { stage: 'edit', sim } as const;
+
+  it('lässt es bei Wind stürmen, je stärker, desto lauter', () => {
+    const windy = (strength: 1 | 3) => sceneFor({ backdrop: 'studio', world: 'wald', theme: 'dark', walkMode: false, stage: 'sim', sim: { ...sim, wind: true, strength } });
+    expect(windy(1).ambience).toBe('umgebung-sturm');
+    expect(windy(3).ambienceLevel).toBeGreaterThan(windy(1).ambienceLevel);
+  });
+
   it('hat für Startseite, Studio und jede Welt das passende Stück', () => {
     expect(sceneFor(null).music).toBe('musik-start');
-    expect(sceneFor({ backdrop: 'studio', world: 'riff', theme: 'dark', walkMode: false })).toMatchObject({ music: 'musik-bauen', ambience: null });
+    expect(sceneFor({ backdrop: 'studio', world: 'riff', theme: 'dark', walkMode: false, ...calm })).toMatchObject({ music: 'musik-bauen', ambience: null });
     for (const { id } of WORLDS) {
       for (const theme of ['light', 'dark'] as const) {
-        const building = sceneFor({ backdrop: 'world', world: id, theme, walkMode: false });
-        const walking = sceneFor({ backdrop: 'world', world: id, theme, walkMode: true });
+        const building = sceneFor({ backdrop: 'world', world: id, theme, walkMode: false, ...calm });
+        const walking = sceneFor({ backdrop: 'world', world: id, theme, walkMode: true, ...calm });
         expect(building.music).toBe('musik-bauen');
         expect(walking.music).toBe(`musik-${id}`);
         expect(Object.keys(LOOPS)).toContain(walking.music);
@@ -67,7 +76,7 @@ describe('Geräusche beim Bauen', () => {
     toast: null,
     stage: 'edit',
     shownStep: 1,
-    simStatus: { moved: [], resting: false },
+    simStatus: { moved: [], resting: false, quaking: false },
   };
   const heard = (patch: Partial<Heard>, before: Partial<Heard> = {}) => buildSound({ ...base, ...before, ...patch }, { ...base, ...before });
 
@@ -88,9 +97,9 @@ describe('Geräusche beim Bauen', () => {
   });
 
   it('freut sich nur, wenn in der Simulation alles stehen blieb', () => {
-    expect(heard({ simStatus: { moved: [], resting: true } }, { stage: 'sim' })).toEqual({ kind: 'cheer' });
-    expect(heard({ simStatus: { moved: ['a'], resting: true } }, { stage: 'sim' })).toBeNull();
-    expect(heard({ simStatus: { moved: [], resting: true } })).toBeNull();
+    expect(heard({ simStatus: { moved: [], resting: true, quaking: false } }, { stage: 'sim' })).toEqual({ kind: 'cheer' });
+    expect(heard({ simStatus: { moved: ['a'], resting: true, quaking: false } }, { stage: 'sim' })).toBeNull();
+    expect(heard({ simStatus: { moved: [], resting: true, quaking: false } })).toBeNull();
   });
 
   it('kennt den Boden unter den Füßen', () => {

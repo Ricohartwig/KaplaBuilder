@@ -149,7 +149,7 @@ export function hidePrivateProject(): void {
   flushProject();
   clearTimeout(timer);
   timer = undefined;
-  useKaplaStore.setState({ stage: 'edit', walkMode: false, planOpen: false, tool: 'build', explosion: 0, spread: 0 });
+  useKaplaStore.setState({ stage: 'edit', walkMode: false, planOpen: false, imageOpen: false, tool: 'build', explosion: 0, spread: 0 });
   openDraft();
   if (typeof window !== 'undefined') window.history.replaceState(null, '', '/bauen?neu');
   useKaplaStore.getState().notify('Abgemeldet. Das Bauwerk liegt in deinem Konto');

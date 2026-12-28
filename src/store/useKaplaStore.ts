@@ -1,6 +1,7 @@
 import { temporal } from 'zundo';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { Strength } from '@/lib/forces';
 import type { Vec2 } from '@/lib/geometry';
 import { NATURAL_COLOR, type KaplaPlank, type PlankOrientation, type PlankPose, type Tilt, type Vec3 } from '@/lib/kaplaConstants';
 import { sanitizeStock } from '@/lib/stock';
@@ -24,7 +25,7 @@ export type AngleStep = 1 | 5 | 15;
 export type Stage = 'edit' | 'steps' | 'sim';
 /** new: noch kein Projekt, null: wird gar nicht gespeichert (Testszene) */
 export type SaveStatus = 'new' | 'saving' | 'saved' | 'error';
-export type SimTool = 'push' | 'drag' | 'remove' | 'drop';
+export type SimTool = 'push' | 'drag' | 'remove' | 'drop' | 'ball';
 export type ViewPreset = 'iso' | 'front' | 'side' | 'top' | 'focus' | 'toggleTop';
 
 export interface HeldPose {
@@ -83,6 +84,8 @@ interface SettingsState {
   splitView: boolean;
   /** Schwerpunkt des Bauwerks einblenden. */
   showCenter: boolean;
+  /** Beim Bauen im Hintergrund prüfen und wackelige Steine färben. */
+  showWobble: boolean;
   panelOpen: boolean;
   maxPerStep: number;
   plan: PlanSettings;
@@ -96,6 +99,11 @@ export interface SimControls {
   tool: SimTool;
   /** Erhöht sich beim Zurücksetzen */
   run: number;
+  /** Stärke von Erdbeben und Wind */
+  strength: Strength;
+  wind: boolean;
+  /** Erhöht sich mit jedem ausgelösten Beben */
+  quakes: number;
 }
 
 interface TransientState {
@@ -109,9 +117,11 @@ interface TransientState {
   spread: number;
   guides: boolean;
   sim: SimControls;
-  simStatus: { moved: string[]; resting: boolean };
+  simStatus: { moved: string[]; resting: boolean; quaking: boolean };
   /** Ergebnis der letzten Prüfung aller Zwischenstände, gültig für genau diese Steine */
   stepCheck: { planks: KaplaPlank[]; wobbling: Map<number, string[]> } | null;
+  /** Letztes Urteil beim Bauen. Es gilt für `planks`, bis das nächste kommt. */
+  stability: { planks: KaplaPlank[]; moved: string[] } | null;
   tool: Tool;
   selection: string[];
   /** Erster und zweiter Messpunkt. Null, solange noch nicht geklickt wurde. */
@@ -119,6 +129,8 @@ interface TransientState {
   carry: Carry | null;
   helpOpen: boolean;
   planOpen: boolean;
+  /** Bild in hoher Auflösung speichern */
+  imageOpen: boolean;
   /** Nachfrage, bevor alles abgeräumt wird. */
   clearDialogOpen: boolean;
   /** Ego-Lauf durch die 3D-Welt. */
@@ -180,6 +192,7 @@ export const useKaplaStore = create<KaplaState>()(
         orthographic: false,
         splitView: false,
         showCenter: false,
+        showWobble: true,
         panelOpen: true,
         maxPerStep: 8,
         plan: { author: '', description: '', style: 'color', layout: 'kids', template: true, check: true },
@@ -192,9 +205,10 @@ export const useKaplaStore = create<KaplaState>()(
         explosion: 0,
         spread: 0,
         guides: true,
-        sim: { running: true, slow: false, tool: 'push', run: 0 },
-        simStatus: { moved: [], resting: false },
+        sim: { running: true, slow: false, tool: 'push', run: 0, strength: 2, wind: false, quakes: 0 },
+        simStatus: { moved: [], resting: false, quaking: false },
         stepCheck: null,
+        stability: null,
 
         tool: 'build',
         selection: [],
@@ -202,6 +216,7 @@ export const useKaplaStore = create<KaplaState>()(
         carry: null,
         helpOpen: false,
         planOpen: false,
+        imageOpen: false,
         clearDialogOpen: false,
         walkMode: false,
         toast: null,
@@ -281,6 +296,7 @@ export const useKaplaStore = create<KaplaState>()(
         orthographic: s.orthographic,
         splitView: s.splitView,
         showCenter: s.showCenter,
+        showWobble: s.showWobble,
         panelOpen: s.panelOpen,
         maxPerStep: s.maxPerStep,
         plan: s.plan,
@@ -301,6 +317,7 @@ export const useKaplaStore = create<KaplaState>()(
           theme: data.theme === 'light' ? 'light' : 'dark',
           splitView: data.splitView === true,
           showCenter: data.showCenter === true,
+          showWobble: data.showWobble !== false,
           backdrop: data.backdrop === 'world' ? 'world' : 'studio',
           world: isWorld(data.world) ? data.world : 'wald',
           plotSize: isPlotSize(data.plotSize) ? data.plotSize : 'mittel',
