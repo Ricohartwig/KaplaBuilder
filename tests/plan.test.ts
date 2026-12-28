@@ -66,3 +66,20 @@ it('zählt Teile, Vorrat und Neigung', () => {
   expect(missingStones(planks, {})).toEqual([]);
   expect(slopeOf(roof(60)[0]!)).toBe(60);
 });
+
+describe('Bauplan aus einer manipulierten Datei', () => {
+  const at = (i: number, x: number, z: number, step = 1): KaplaPlank => ({ id: `${i}`, position: [x, 0.5, z], rotationY: 0, tilt: [0, 0], orientation: 'flat', color: NATURAL_COLOR, step, layer: 1 });
+
+  it('legt nicht für jeden Schritt eine Kopie aller Steine an', () => {
+    const many = Array.from({ length: 20_000 }, (_, i) => at(i, (i % 140) * 20, Math.floor(i / 140) * 20, i + 1));
+    const start = performance.now();
+    const pictures = planPictures(many);
+    expect(performance.now() - start).toBeLessThan(2000);
+    expect(pictures).toHaveLength(20_000);
+    expect(pictures[41]!.earlier).toHaveLength(41);
+  });
+
+  it('druckt keinen Legebogen, der ein Fußballfeld bedeckt', () => {
+    expect(groundPlan([at(1, -9000, -9000), at(2, 9000, 9000)], 186, 240, 12)).toBeNull();
+  });
+});

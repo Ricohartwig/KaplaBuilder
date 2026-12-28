@@ -1,12 +1,15 @@
 import { sanitizePlanks } from './persistence';
 import { cleanName } from './projects';
 import type { KaplaPlank } from './kaplaConstants';
+import { isOvercrowded, withoutStepGaps } from './stepPlanner';
 
 export const BUILD_FORMAT = 'kaplastudio';
 export const BUILD_VERSION = 1;
 /** Große Türme bleiben weit darunter. Darüber ist die Datei kein Bauwerk mehr. */
 const MAX_BYTES = 20_000_000;
 const MAX_PLANKS = 20_000;
+/** Der Bauplan zeichnet für jede Farbe eigene Symbole. */
+const MAX_COLORS = 200;
 
 export interface BuildFile {
   name: string;
@@ -47,7 +50,9 @@ export function parseBuildFile(text: string): BuildRead {
   const planks = sanitizePlanks(record.planks);
   if (planks.length > MAX_PLANKS) return { ok: false, error: 'Das Bauwerk hat zu viele Steine.' };
   if (planks.length === 0) return { ok: false, error: 'In der Datei sind keine Steine.' };
-  return { ok: true, build: { name: cleanName(record.name), planks } };
+  if (new Set(planks.map((p) => p.color)).size > MAX_COLORS) return { ok: false, error: 'Das Bauwerk hat zu viele verschiedene Farben.' };
+  if (isOvercrowded(planks)) return { ok: false, error: 'In dieser Datei stecken zu viele Steine ineinander.' };
+  return { ok: true, build: { name: cleanName(record.name), planks: withoutStepGaps(planks) } };
 }
 
 export function downloadBuild(name: string, planks: readonly KaplaPlank[]): void {

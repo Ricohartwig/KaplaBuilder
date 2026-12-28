@@ -145,8 +145,9 @@ export async function signOut(): Promise<void> {
   await syncNow();
   const { error } = await client.auth.signOut({ scope: 'local' });
   if (error) throw error;
-  if (user) forgetSyncedProjects(user.id);
+  // Erst abmelden, dann aufräumen: Ein Abgleich in einem anderen Fenster holt sonst alles gleich wieder.
   setCurrentAccount(null);
+  if (user) forgetSyncedProjects(user.id);
 }
 
 /** Löscht das Konto samt allem in der Cloud. Die Bauwerke in diesem Browser bleiben. */

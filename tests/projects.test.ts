@@ -139,3 +139,56 @@ describe('Fremde Dateien', () => {
     expect(parseBuildFile(JSON.stringify({ planks }))).toEqual({ ok: false, error: 'Das Bauwerk hat zu viele Steine.' });
   });
 });
+
+describe('Abmelden', () => {
+  const openPrivate = () => {
+    projects.setCurrentAccount('konto-1');
+    const own = projects.createProject('Geheime Burg', [stone('a')]);
+    projects.markSynced(own.id, own.updatedAt, 'konto-1');
+    session.openProject(projects.readProject(own.id)!);
+    return own.id;
+  };
+
+  it('räumt das Bauwerk des Kontos aus einem offenen Editor', () => {
+    openPrivate();
+    projects.setCurrentAccount(null);
+    projects.forgetSyncedProjects('konto-1');
+    session.hidePrivateProject();
+    const { planks, projectId, projectName } = useKaplaStore.getState();
+    expect({ planks, projectId, projectName }).toEqual({ planks: [], projectId: null, projectName: 'Mein Bauwerk' });
+    undo();
+    expect(useKaplaStore.getState().planks).toEqual([]);
+    vi.runAllTimers();
+    expect(projects.listProjects()).toEqual([]);
+  });
+
+  it('sichert eine offene Änderung beim Konto statt für alle sichtbar', () => {
+    const id = openPrivate();
+    useKaplaStore.getState().putPlanks([stone('b', 1.5)]);
+    projects.setCurrentAccount(null);
+    projects.forgetSyncedProjects('konto-1');
+    session.hidePrivateProject();
+    vi.runAllTimers();
+    expect(projects.listProjects()).toEqual([]);
+    expect(projects.readStoredProject(id)).toMatchObject({ owner: 'konto-1' });
+    projects.setCurrentAccount('konto-1');
+    expect(projects.readProject(id)!.planks).toHaveLength(2);
+  });
+
+  it('räumt auch ein Bauwerk weg, das auf einem anderen Gerät gelöscht wurde', () => {
+    const id = openPrivate();
+    projects.forgetProject(id);
+    session.detachProject(id);
+    projects.setCurrentAccount(null);
+    session.hidePrivateProject();
+    expect(useKaplaStore.getState().planks).toEqual([]);
+  });
+
+  it('lässt Bauwerke ohne Konto offen', () => {
+    projects.setCurrentAccount(null);
+    const own = projects.createProject('Turm', [stone('a')]);
+    session.openProject(own);
+    session.hidePrivateProject();
+    expect(useKaplaStore.getState().projectId).toBe(own.id);
+  });
+});

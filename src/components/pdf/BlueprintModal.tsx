@@ -4,13 +4,13 @@ import { Download, FileText, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PLANK_COLORS } from '@/lib/kaplaConstants';
 import type { PlanStyle } from '@/lib/pdf/StepRenderer';
-import { missingStones, planPictures } from '@/lib/pdf/plan';
+import { MAX_PICTURES, missingStones, planPictures } from '@/lib/pdf/plan';
 import { checkSteps } from '@/lib/physics';
 import { findProblems, lastStep, planSteps } from '@/lib/stepPlanner';
 import { useKaplaStore } from '@/store/useKaplaStore';
 import { StockFields } from '../ui/StockFields';
 import { IconButton, Section, Segmented, Stepper, Switch } from '../ui/controls';
-import { createPlan, type PlanLayout } from './pdfExporter';
+import { createPlan, templateFits, type PlanLayout } from './pdfExporter';
 
 const LAYOUTS: { value: PlanLayout; label: string; title: string }[] = [
   { value: 'kids', label: 'Kinder', title: 'Ein großes Bild pro Seite, kaum Text' },
@@ -55,6 +55,8 @@ export function BlueprintModal() {
   const problems = useMemo(() => findProblems(planks), [planks]);
   const missing = useMemo(() => missingStones(planks, stock), [planks, stock]);
   const pictures = useMemo(() => planPictures(planks).length, [planks]);
+  const tooMany = pictures > MAX_PICTURES;
+  const tooWide = useMemo(() => !templateFits(planks), [planks]);
   const wobbling = stepCheck?.planks === planks ? stepCheck.wobbling : null;
   const total = lastStep(planks);
   const key = JSON.stringify([projectName, plan, planks]);
@@ -99,6 +101,8 @@ export function BlueprintModal() {
   };
 
   const warnings = [
+    tooMany && `Das ergäbe ${pictures.toLocaleString('de-DE')} Bilder, mehr als ${MAX_PICTURES.toLocaleString('de-DE')} gehen nicht. Erhöhe die Steine pro Schritt.`,
+    tooWide && plan.template && 'Für einen Legebogen ist die erste Lage zu groß. Er fehlt im Plan.',
     problems.floating.length > 0 && `${count(problems.floating.length, 'Stein schwebt', 'Steine schweben')} in der Luft.`,
     problems.colliding.length > 0 && `${count(problems.colliding.length, 'Stein steckt', 'Steine stecken')} in anderen.`,
     wobbling?.has(total) && 'Das fertige Bauwerk hält nicht von allein.',
@@ -163,7 +167,7 @@ export function BlueprintModal() {
             </p>
             <button
               type="button"
-              disabled={progress !== null}
+              disabled={progress !== null || tooMany}
               onClick={() => void create()}
               className={`flex h-10 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold disabled:opacity-60 ${result && !stale ? 'bg-raised' : 'bg-accent text-accent-ink'}`}
             >

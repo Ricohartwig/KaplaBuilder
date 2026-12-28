@@ -11,7 +11,8 @@ export interface PlanStep {
   from: number;
   to: number;
   fresh: KaplaPlank[];
-  earlier: KaplaPlank[];
+  /** Was vorher schon steht. Erst beim Lesen zusammengestellt, sonst läge jeder Zwischenstand einzeln im Speicher. */
+  readonly earlier: KaplaPlank[];
   /** Drehung von Lage zu Lage in Grad, wenn der vorherige Schritt wiederholt wird */
   repeat: { times: number; turn: number } | null;
 }
@@ -21,6 +22,13 @@ export interface PartCount {
   color: string;
   count: number;
 }
+
+/** Mehr Bilder ergeben kein brauchbares Heft und passen nicht in den Speicher. */
+export const MAX_PICTURES = 1000;
+/** Größere Lagen fasst niemand als „n× wiederholen“ zusammen, der Vergleich würde aber lange dauern. */
+const MAX_REPEATED = 64;
+/** So viele Blätter hat ein Legebogen höchstens, gut drei mal vier Meter. */
+const MAX_SHEETS = 300;
 
 const near = (a: number, b: number) => Math.abs(a - b) < 0.01;
 /** Ein Stein sieht nach einer halben Drehung gleich aus. */
@@ -36,7 +44,7 @@ const signedHalf = (deg: number) => {
 
 /** Drehung, die Schritt `a` um seine Mitte in Schritt `b` überführt, oder null. */
 function turnBetween(a: readonly KaplaPlank[], b: readonly KaplaPlank[]): number | null {
-  if (a.length !== b.length || a.length === 0) return null;
+  if (a.length !== b.length || a.length === 0 || a.length > MAX_REPEATED) return null;
   if (![...a, ...b].every((p) => p.tilt[0] === 0 && p.tilt[1] === 0)) return null;
   const middle = (list: readonly KaplaPlank[], i: 0 | 1 | 2) => list.reduce((s, p) => s + p.position[i], 0) / list.length;
   const [cx, cy, cz] = [middle(a, 0), middle(a, 1), middle(a, 2)];
@@ -68,9 +76,18 @@ function turnBetween(a: readonly KaplaPlank[], b: readonly KaplaPlank[]): number
 /** Baut die Bilderfolge. Ab zwei gleichen Folgeschritten entsteht ein Bild „n× wiederholen“. */
 export function planPictures(planks: readonly KaplaPlank[]): PlanStep[] {
   const total = lastStep(planks);
-  const groups = Array.from({ length: total }, (_, i) => planks.filter((p) => p.step === i + 1));
+  const groups = Array.from({ length: total }, (): KaplaPlank[] => []);
+  for (const p of planks) groups[p.step - 1]!.push(p);
   const result: PlanStep[] = [];
-  const upTo = (step: number) => planks.filter((p) => p.step < step);
+  const picture = (from: number, to: number, fresh: KaplaPlank[], repeat: PlanStep['repeat']): PlanStep => ({
+    from,
+    to,
+    fresh,
+    repeat,
+    get earlier() {
+      return planks.filter((p) => p.step < from);
+    },
+  });
   let i = 0;
   while (i < total) {
     const fresh = groups[i]!;
@@ -78,7 +95,7 @@ export function planPictures(planks: readonly KaplaPlank[]): PlanStep[] {
       i++;
       continue;
     }
-    result.push({ from: i + 1, to: i + 1, fresh, earlier: upTo(i + 1), repeat: null });
+    result.push(picture(i + 1, i + 1, fresh, null));
     const turn = i + 1 < total ? turnBetween(fresh, groups[i + 1]!) : null;
     let end = i;
     while (turn !== null && end + 1 < total) {
@@ -87,7 +104,7 @@ export function planPictures(planks: readonly KaplaPlank[]): PlanStep[] {
       end++;
     }
     if (end - i >= 2) {
-      result.push({ from: i + 2, to: end + 1, fresh: groups.slice(i + 1, end + 1).flat(), earlier: upTo(i + 2), repeat: { times: end - i, turn: turn! } });
+      result.push(picture(i + 2, end + 1, groups.slice(i + 1, end + 1).flat(), { times: end - i, turn: turn! }));
       i = end + 1;
     } else i++;
   }
@@ -139,7 +156,7 @@ export interface GroundPlan {
   bounds: { x: number; z: number; width: number; depth: number };
 }
 
-/** Teilt die Bodensteine in Originalgröße auf Blätter mit nutzbarer Fläche `width` × `height` (mm) auf. */
+/** Teilt die Bodensteine in Originalgröße auf Blätter mit nutzbarer Fläche `width` × `height` (mm) auf. null, wenn es zu viele würden. */
 export function groundPlan(planks: readonly KaplaPlank[], width: number, height: number, overlap: number): GroundPlan | null {
   const ground = planks.filter((p) => cachedBox(p).min[1] < 0.02);
   const bounds: Bounds | null = boundsOf(ground.map(cachedBox));
@@ -153,6 +170,7 @@ export function groundPlan(planks: readonly KaplaPlank[], width: number, height:
   const fit = (size: number, page: number) => Math.max(1, Math.ceil((size + 4 - overlap) / (page - overlap)));
   const columns = fit(w, width);
   const rows = fit(d, height);
+  if (columns * rows > MAX_SHEETS) return null;
   const spanX = width + (columns - 1) * (width - overlap);
   const spanZ = height + (rows - 1) * (height - overlap);
   const x0 = ((bounds.min[0] + bounds.max[0]) / 2) * UNIT_MM - spanX / 2;

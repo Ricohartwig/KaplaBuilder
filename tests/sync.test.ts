@@ -220,4 +220,19 @@ describe('Abgleich mit der Cloud', () => {
     projects.setCurrentAccount('konto-2');
     expect(names()).toEqual([]);
   });
+
+  it('schreibt nichts mehr in den Browser, wenn währenddessen abgemeldet wird', async () => {
+    await shared();
+    devices.tablet.clear();
+    on('tablet');
+    const slow: Remote = {
+      ...remote,
+      load: async (id) => {
+        projects.setCurrentAccount(null);
+        return remote.load(id);
+      },
+    };
+    await syncProjects(slow, OWNER, hooks);
+    expect([...devices.tablet.keys()]).toEqual([]);
+  });
 });
