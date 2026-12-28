@@ -149,6 +149,17 @@ function startLoop({ ctx }: Engine, name: LoopName, target: AudioNode, level: nu
   };
 }
 
+let effectsRequested = false;
+function loadEffects(ctx: AudioContext) {
+  if (effectsRequested) return;
+  effectsRequested = true;
+  for (const name of EFFECTS) {
+    void load(ctx, `effekt-${name}`)
+      .then((buffer) => effects.set(name, buffer))
+      .catch(() => {});
+  }
+}
+
 function apply() {
   if (!engine) return;
   const now = engine.ctx.currentTime;
@@ -157,6 +168,7 @@ function apply() {
   if (engine.ctx.state !== 'running') return;
 
   // Was stumm ist, wird gar nicht erst geladen.
+  if (volumes.sound > 0) loadEffects(engine.ctx);
   const music = volumes.music > 0 ? scene.music : null;
   if (players.music?.name !== (music ?? undefined)) {
     players.music?.stop();
@@ -184,11 +196,6 @@ function createEngine(): Engine {
   music.connect(limiter);
   sound.connect(limiter);
   ctx.addEventListener('statechange', apply);
-  for (const name of EFFECTS) {
-    void load(ctx, `effekt-${name}`)
-      .then((buffer) => effects.set(name, buffer))
-      .catch(() => {});
-  }
   document.addEventListener('visibilitychange', () => {
     // Im Hintergrund soll nichts weiterspielen.
     if (document.visibilityState === 'hidden') void ctx.suspend().catch(() => {});
