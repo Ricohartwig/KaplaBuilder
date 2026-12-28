@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { cloud, cloudAvailable, SESSION_KEY } from '@/lib/cloud/client';
 import { AccountFullError, supabaseRemote } from '@/lib/cloud/remote';
 import { hasUnsynced, syncProjects } from '@/lib/cloud/sync';
-import { currentAccount, forgetSyncedProjects, releaseProjects, setCurrentAccount, subscribeProjects } from '@/lib/projects';
+import { currentAccount, forgetSyncedProjects, listDeletions, releaseProjects, setCurrentAccount, subscribeProjects } from '@/lib/projects';
 import { continueInCopy, detachProject, flushProject, showNewerVersion } from './projectSession';
 
 /** waiting: Änderungen liegen erst hier, offline: Cloud gerade nicht erreichbar, full: Höchstzahl erreicht */
@@ -126,7 +126,9 @@ export function startAccount(force = false): void {
     });
   subscribeProjects(() => {
     const { user, sync } = useAccount.getState();
-    if (!user || running || sync === 'full' || !hasUnsynced(user.id)) return;
+    if (!user || running || !hasUnsynced(user.id)) return;
+    // Ein volles Konto nimmt nichts mehr an, aber Löschen schafft wieder Platz.
+    if (sync === 'full' && listDeletions(user.id).length === 0) return;
     if (sync !== 'waiting') useAccount.setState({ sync: 'waiting' });
     schedule(UPLOAD_DELAY);
   });

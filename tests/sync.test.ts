@@ -156,6 +156,27 @@ describe('Abgleich mit der Cloud', () => {
     expect(table.get(id)?.deleted).toBe(true);
   });
 
+  it('löscht auch, was während des Hochladens gelöscht wird', async () => {
+    const id = await shared();
+    const { id: fresh } = projects.createProject('Neu', [stone('x')]);
+    edit(id, 'b');
+    const slow: Remote = {
+      ...remote,
+      insert: async (p) => {
+        projects.removeProject(p.id);
+        return remote.insert(p);
+      },
+      update: async (p, base) => {
+        if (!p.deleted) projects.removeProject(p.id);
+        return remote.update(p, base);
+      },
+    };
+    await syncProjects(slow, OWNER, hooks);
+    await sync();
+    expect(names()).toEqual([]);
+    expect([id, fresh].map((key) => table.get(key)?.deleted)).toEqual([true, true]);
+  });
+
   it('überschreibt nichts, was während des Ladens gebaut wurde', async () => {
     const id = await shared();
     edit(id, 'tablet');
