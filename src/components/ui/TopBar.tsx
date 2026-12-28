@@ -206,7 +206,8 @@ export function TopBar() {
           shortcut="Esc"
           active={walkMode}
           disabled={stage !== 'edit'}
-          onClick={() =>
+          onClick={() => {
+            if (!walkMode) document.querySelector('canvas')?.requestPointerLock();
             set(
               walkMode
                 ? { walkMode: false }
@@ -219,8 +220,8 @@ export function TopBar() {
                     carry: null,
                     measure: { a: null, b: null },
                   },
-            )
-          }
+            );
+          }}
         />
         <IconButton
           icon={ThemeIcon}

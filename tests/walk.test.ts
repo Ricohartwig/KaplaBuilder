@@ -13,7 +13,7 @@ import {
   type WalkSolids,
 } from '@/lib/walk';
 
-const idle: WalkInput = { forward: 0, strafe: 0, jump: false, run: false };
+const idle: WalkInput = { forward: 0, strafe: 0, jump: false, run: false, crouch: false };
 
 const stone = (position: KaplaPlank['position'], orientation: KaplaPlank['orientation']): KaplaPlank => ({
   id: position.join(':'),
@@ -44,7 +44,7 @@ describe('Laufen', () => {
 
   it('läuft vorwärts und bleibt auf dem Boden', () => {
     let body = spawnBody();
-    for (let i = 0; i < 30; i++) body = stepWalk(body, { ...idle, forward: 1 }, 1 / 60, empty);
+    for (let i = 0; i < 45; i++) body = stepWalk(body, { ...idle, forward: 1 }, 1 / 60, empty);
     expect(body.z).toBeLessThan(spawnBody().z - 4);
     expect(body.y).toBe(0);
     expect(body.grounded).toBe(true);
@@ -107,6 +107,22 @@ describe('Laufen', () => {
     for (let i = 0; i < 30; i++) body = stepWalk(body, { ...idle, forward: 1, run: true }, 0.05, solidsOf(wall));
     expect(body.z).toBeGreaterThan(61);
     expect(body.y).toBeLessThan(1);
+  });
+
+  it('bleibt neben einer Wand aufrecht', () => {
+    const wall = stone([4, PLANK_LENGTH / 2, 60], 'upright');
+    let body = { ...spawnBody(), x: 1.2, z: 60 };
+    for (let i = 0; i < 20; i++) body = stepWalk(body, idle, 1 / 60, solidsOf(wall));
+    expect(body.crouch).toBeLessThan(0.05);
+  });
+
+  it('duckt sich unter eine niedrige Decke', () => {
+    const roof = stone([0, 11, 64], 'flat');
+    let body = { ...spawnBody(), z: 70 };
+    for (let i = 0; i < 50; i++) body = stepWalk(body, { ...idle, forward: 1, crouch: true }, 1 / 60, solidsOf(roof));
+    expect(body.crouch).toBeGreaterThan(0.8);
+    expect(body.y).toBeLessThan(1);
+    expect(body.z).toBeLessThan(62);
   });
 
   it('nimmt Bäume und Steine der Welt als Hindernis', () => {

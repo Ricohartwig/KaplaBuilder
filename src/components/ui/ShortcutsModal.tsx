@@ -79,6 +79,7 @@ const GROUPS: { title: string; rows: [keys: string[], text: string][] }[] = [
       [['W', 'A', 'S', 'D'], 'Laufen, mit der Maus umsehen'],
       [['Leertaste'], 'Springen'],
       [['Umschalt'], 'Rennen'],
+      [['Strg', 'C'], 'Ducken, auch unter niedrigen Steinen'],
       [['Esc'], 'Zurück zum Bauen'],
       [['Num 5'], 'Perspektive oder orthografisch'],
     ],

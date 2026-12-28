@@ -82,10 +82,12 @@ function handle(e: KeyboardEvent): boolean {
     // Laufen, Springen und Umsehen gehören der Figur. Bautasten bleiben aus.
     const walkKey = e.key.toLowerCase();
     return (
-      ['w', 'a', 's', 'd', ' ', 'shift', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(walkKey) ||
+      ['w', 'a', 's', 'd', ' ', 'shift', 'control', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(walkKey) ||
       e.code.startsWith('Key') ||
       e.code.startsWith('Arrow') ||
-      e.code === 'Space'
+      e.code === 'Space' ||
+      e.code === 'ControlLeft' ||
+      e.code === 'ControlRight'
     );
   }
 

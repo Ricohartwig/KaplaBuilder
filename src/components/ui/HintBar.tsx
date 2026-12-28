@@ -62,6 +62,7 @@ export function HintBar(): ReactNode {
         [['Maus'], 'umsehen'],
         [['Leertaste'], 'springen'],
         [['Umschalt'], 'rennen'],
+        [['Strg'], 'ducken'],
         [['Esc'], 'zurück zum Bauen'],
       ]
     : HINTS[carry ? 'carry' : tool === 'select' && hasSelection ? 'selected' : tool];

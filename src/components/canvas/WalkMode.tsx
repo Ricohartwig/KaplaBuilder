@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { DoubleSide, type Group, type PerspectiveCamera } from 'three';
 import {
-  EYE_HEIGHT,
+  eyeHeight,
   FIGURE_RADIUS,
   lookBy,
   spawnBody,
@@ -13,6 +13,7 @@ import {
   worldSolids,
   type WalkBody,
 } from '@/lib/walk';
+import { playFootstep, playLand, unlockWalkSound } from '@/lib/walkSound';
 import { standingPlanks } from '@/store/editorActions';
 import { useKaplaStore } from '@/store/useKaplaStore';
 
@@ -29,31 +30,49 @@ function pressed(...codes: string[]) {
   return codes.some((code) => keys.has(code));
 }
 
+function reducedMotion() {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 /** Ego-Lauf: WASD, Mausblick, Sprung. Die Kamera sitzt auf Augenhöhe. */
 export function WalkMode() {
   const walkMode = useKaplaStore((s) => s.walkMode);
   const gl = useThree((s) => s.gl);
   const body = useRef<WalkBody>(spawnBody());
-  const jumpQueued = useRef(false);
+  const jumpUntil = useRef(0);
   const shadow = useRef<Group>(null);
+  const camY = useRef(spawnBody().y);
+  const bob = useRef(0);
+  const stride = useRef(0);
+  const land = useRef(0);
+  const wasGrounded = useRef(true);
+  const fallSpeed = useRef(0);
 
   useEffect(() => {
     if (!walkMode) return;
     body.current = spawnBody();
-    jumpQueued.current = false;
+    jumpUntil.current = 0;
+    camY.current = body.current.y;
+    bob.current = 0;
+    stride.current = 0;
+    land.current = 0;
+    wasGrounded.current = true;
     keys.clear();
     window.kaplaWalk = () => body.current;
     const canvas = gl.domElement;
+    unlockWalkSound();
+    if (document.pointerLockElement !== canvas) void canvas.requestPointerLock();
 
     const down = (e: KeyboardEvent) => {
       keys.add(e.code);
-      if (e.code === 'Space' && !e.repeat) jumpQueued.current = true;
+      if (e.code === 'Space' && !e.repeat) jumpUntil.current = performance.now() + 140;
     };
     const up = (e: KeyboardEvent) => {
       keys.delete(e.code);
     };
     const blur = () => keys.clear();
     const click = () => {
+      unlockWalkSound();
       if (document.pointerLockElement !== canvas) void canvas.requestPointerLock();
     };
     const move = (e: MouseEvent) => {
@@ -81,30 +100,61 @@ export function WalkMode() {
   useFrame(({ camera }, dt) => {
     if (!walkMode) return;
     const solids = worldSolids(standingPlanks(useKaplaStore.getState()));
-    const jump = jumpQueued.current;
-    jumpQueued.current = false;
+    const jump = performance.now() < jumpUntil.current;
+    const before = body.current;
     body.current = stepWalk(
-      body.current,
+      before,
       {
         forward: (pressed('KeyW', 'ArrowUp') ? 1 : 0) - (pressed('KeyS', 'ArrowDown') ? 1 : 0),
         strafe: (pressed('KeyD', 'ArrowRight') ? 1 : 0) - (pressed('KeyA', 'ArrowLeft') ? 1 : 0),
         jump,
         run: pressed('ShiftLeft', 'ShiftRight'),
+        crouch: pressed('ControlLeft', 'ControlRight', 'KeyC'),
       },
       dt,
       solids,
     );
     const pose = body.current;
-    camera.position.set(pose.x, pose.y + EYE_HEIGHT, pose.z);
+    if (jump && !pose.grounded) jumpUntil.current = 0;
+
+    const calm = reducedMotion();
+    const follow = 1 - Math.exp(-Math.min(dt, 0.05) * (pose.grounded ? 16 : 22));
+    camY.current += (pose.y - camY.current) * follow;
+    const speed = Math.hypot(pose.vx, pose.vz);
+    if (pose.grounded && speed > 2 && !calm) {
+      stride.current += speed * dt;
+      bob.current = Math.sin(stride.current * 0.55) * Math.min(0.16, speed * 0.004);
+      const stepGap = pose.crouch > 0.45 ? 7.5 : pressed('ShiftLeft', 'ShiftRight') ? 5.4 : 6.4;
+      if (stride.current > stepGap) {
+        stride.current = 0;
+        playFootstep(pressed('ShiftLeft', 'ShiftRight'));
+      }
+    } else {
+      bob.current *= Math.exp(-Math.min(dt, 0.05) * 10);
+    }
+
+    if (!wasGrounded.current && pose.grounded) {
+      land.current = Math.min(0.55, Math.abs(fallSpeed.current) * 0.018);
+      playLand(Math.abs(fallSpeed.current));
+    }
+    land.current *= Math.exp(-Math.min(dt, 0.05) * 9);
+    wasGrounded.current = pose.grounded;
+    fallSpeed.current = pose.vy;
+
+    camera.position.set(pose.x, camY.current + eyeHeight(pose) + bob.current - land.current, pose.z);
     camera.rotation.order = 'YXZ';
     camera.rotation.y = pose.yaw;
     camera.rotation.x = pose.pitch;
     camera.rotation.z = 0;
     const perspective = camera as PerspectiveCamera;
-    if (perspective.isPerspectiveCamera && (perspective.fov !== 68 || perspective.near !== 0.2)) {
-      perspective.fov = 68;
-      perspective.near = 0.2;
-      perspective.updateProjectionMatrix();
+    if (perspective.isPerspectiveCamera) {
+      const want = pressed('ShiftLeft', 'ShiftRight') && speed > 8 ? 74 : 68;
+      const nextFov = perspective.fov + (want - perspective.fov) * (1 - Math.exp(-Math.min(dt, 0.05) * 6));
+      if (Math.abs(perspective.fov - nextFov) > 0.01 || perspective.near !== 0.2) {
+        perspective.fov = nextFov;
+        perspective.near = 0.2;
+        perspective.updateProjectionMatrix();
+      }
     }
     shadow.current?.position.set(pose.x, pose.y + 0.04, pose.z);
   });

@@ -8,6 +8,7 @@ import type { PerformanceReport } from './canvas/PerformanceProbe';
 import { BuildMusic } from './ui/BuildMusic';
 import { ClearConfirm } from './ui/ClearConfirm';
 import { HintBar } from './ui/HintBar';
+import { WalkHud } from './ui/WalkHud';
 import { LeftToolbar } from './ui/LeftToolbar';
 import { SimulationBar } from './ui/SimulationBar';
 import { TimelineBar } from './ui/TimelineBar';
@@ -162,6 +163,7 @@ export function Editor() {
         <>
           {!walkMode && <LeftToolbar />}
           {!walkMode && <RightPanel />}
+          <WalkHud />
           <HintBar />
         </>
       )}

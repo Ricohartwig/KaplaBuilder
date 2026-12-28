@@ -6,26 +6,39 @@ import { rockCenterY, rockRadius, trunkHeight, trunkRadius, WORLD_ROCKS, WORLD_T
 export const FIGURE_HEIGHT = PLANK_LENGTH;
 export const FIGURE_RADIUS = 1.35;
 export const EYE_HEIGHT = 13.6;
+export const CROUCH_HEIGHT = 8.6;
+export const CROUCH_EYE = 7.5;
 /** So viele flache Steine hintereinander vom Zentrum bis zur Grenze. */
 export const WALK_STONES = 40;
 export const WALK_RADIUS = WALK_STONES * PLANK_LENGTH;
 export const STEP_HEIGHT = 3.4;
 export const WALK_SPEED = 22;
 export const RUN_SPEED = 38;
+export const CROUCH_SPEED = 11;
 export const JUMP_SPEED = 24;
 export const GRAVITY = 52;
 export const SPAWN = { x: 0, z: 72, yaw: 0 };
 
 const SKIN = 0.04;
+const GROUND_ACCEL = 120;
+const AIR_ACCEL = 22;
+const GROUND_DRAG = 64;
+const COYOTE = 0.12;
+const CELL = 28;
 
 export interface WalkBody {
   x: number;
   y: number;
   z: number;
+  vx: number;
   vy: number;
+  vz: number;
   yaw: number;
   pitch: number;
   grounded: boolean;
+  /** 0 steht, 1 duckt sich. */
+  crouch: number;
+  coyote: number;
 }
 
 export interface WalkInput {
@@ -33,6 +46,7 @@ export interface WalkInput {
   strafe: number;
   jump: boolean;
   run: boolean;
+  crouch: boolean;
 }
 
 export interface WalkRock {
@@ -55,20 +69,48 @@ export interface WalkSolids {
   rocks: readonly WalkRock[];
 }
 
+const WORLD_TRUNKS: WalkTrunk[] = WORLD_TREES.map((tree) => ({
+  x: tree.x,
+  z: tree.z,
+  r: trunkRadius(tree.scale),
+  h: trunkHeight(tree.scale),
+}));
+const WORLD_WALK_ROCKS: WalkRock[] = WORLD_ROCKS.map((rock) => ({
+  x: rock.x,
+  y: rockCenterY(rock.scale),
+  z: rock.z,
+  r: rockRadius(rock.scale),
+}));
+
 export function spawnBody(): WalkBody {
-  return { x: SPAWN.x, y: 0, z: SPAWN.z, vy: 0, yaw: SPAWN.yaw, pitch: 0, grounded: true };
+  return {
+    x: SPAWN.x,
+    y: 0,
+    z: SPAWN.z,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    yaw: SPAWN.yaw,
+    pitch: 0,
+    grounded: true,
+    crouch: 0,
+    coyote: COYOTE,
+  };
+}
+
+export function bodyHeight(body: WalkBody): number {
+  return FIGURE_HEIGHT + (CROUCH_HEIGHT - FIGURE_HEIGHT) * body.crouch;
+}
+
+export function eyeHeight(body: WalkBody): number {
+  return EYE_HEIGHT + (CROUCH_EYE - EYE_HEIGHT) * body.crouch;
 }
 
 export function worldSolids(planks: readonly KaplaPlank[]): WalkSolids {
   return {
     boxes: planks.map(cachedBox),
-    trunks: WORLD_TREES.map((tree) => ({ x: tree.x, z: tree.z, r: trunkRadius(tree.scale), h: trunkHeight(tree.scale) })),
-    rocks: WORLD_ROCKS.map((rock) => ({
-      x: rock.x,
-      y: rockCenterY(rock.scale),
-      z: rock.z,
-      r: rockRadius(rock.scale),
-    })),
+    trunks: WORLD_TRUNKS,
+    rocks: WORLD_WALK_ROCKS,
   };
 }
 
@@ -136,8 +178,9 @@ function pushCircle(body: WalkBody, x: number, z: number, radius: number) {
 }
 
 function pushBox(body: WalkBody, box: Box) {
+  const height = bodyHeight(body);
   const low = body.y + FIGURE_RADIUS;
-  const high = body.y + FIGURE_HEIGHT - FIGURE_RADIUS * 0.35;
+  const high = body.y + height - FIGURE_RADIUS * 0.35;
   const sampleY = Math.max(low, Math.min(high, box.c[1]));
   const sample: Vec3 = [body.x, sampleY, body.z];
   const closest = closestOnBox(box, sample);
@@ -176,11 +219,60 @@ function clampBoundary(body: WalkBody) {
   body.z *= scale;
 }
 
-function resolve(body: WalkBody, solids: WalkSolids) {
+function cellKey(ix: number, iz: number) {
+  return ix * 73856093 + iz * 19349663;
+}
+
+function indexBoxes(boxes: readonly Box[]) {
+  if (boxes.length < 48) return null;
+  const grid = new Map<number, Box[]>();
+  for (const box of boxes) {
+    const x0 = Math.floor(box.min[0] / CELL);
+    const x1 = Math.floor(box.max[0] / CELL);
+    const z0 = Math.floor(box.min[2] / CELL);
+    const z1 = Math.floor(box.max[2] / CELL);
+    for (let ix = x0; ix <= x1; ix++) {
+      for (let iz = z0; iz <= z1; iz++) {
+        const key = cellKey(ix, iz);
+        const list = grid.get(key);
+        if (list) list.push(box);
+        else grid.set(key, [box]);
+      }
+    }
+  }
+  return grid;
+}
+
+function nearbyBoxes(body: WalkBody, solids: WalkSolids, grid: Map<number, Box[]> | null): readonly Box[] {
+  if (!grid) return solids.boxes;
+  const reach = FIGURE_RADIUS + 2;
+  const x0 = Math.floor((body.x - reach) / CELL);
+  const x1 = Math.floor((body.x + reach) / CELL);
+  const z0 = Math.floor((body.z - reach) / CELL);
+  const z1 = Math.floor((body.z + reach) / CELL);
+  const seen = new Set<Box>();
+  const found: Box[] = [];
+  for (let ix = x0; ix <= x1; ix++) {
+    for (let iz = z0; iz <= z1; iz++) {
+      const list = grid.get(cellKey(ix, iz));
+      if (!list) continue;
+      for (const box of list) {
+        if (seen.has(box)) continue;
+        seen.add(box);
+        found.push(box);
+      }
+    }
+  }
+  return found;
+}
+
+function resolve(body: WalkBody, solids: WalkSolids, grid: Map<number, Box[]> | null) {
   for (let pass = 0; pass < 5; pass++) {
-    for (const box of solids.boxes) pushBox(body, box);
+    for (const box of nearbyBoxes(body, solids, grid)) pushBox(body, box);
     for (const trunk of solids.trunks) {
       if (body.y >= trunk.h) continue;
+      if (Math.abs(body.x - trunk.x) > trunk.r + FIGURE_RADIUS + 2) continue;
+      if (Math.abs(body.z - trunk.z) > trunk.r + FIGURE_RADIUS + 2) continue;
       pushCircle(body, trunk.x, trunk.z, trunk.r);
     }
     for (const rock of solids.rocks) {
@@ -201,48 +293,94 @@ function resolve(body: WalkBody, solids: WalkSolids) {
   }
 }
 
-function blocked(body: WalkBody, solids: WalkSolids): boolean {
+function blocked(body: WalkBody, solids: WalkSolids, grid: Map<number, Box[]> | null): boolean {
   const probe = { ...body };
-  resolve(probe, solids);
+  resolve(probe, solids, grid);
   return Math.hypot(probe.x - body.x, probe.z - body.z) > 0.08;
+}
+
+function approach(current: number, target: number, rate: number, dt: number) {
+  const delta = target - current;
+  const max = rate * dt;
+  if (Math.abs(delta) <= max) return target;
+  return current + Math.sign(delta) * max;
+}
+
+function headroom(body: WalkBody, solids: WalkSolids, grid: Map<number, Box[]> | null, height: number) {
+  const head = body.y + height;
+  for (const box of nearbyBoxes(body, solids, grid)) {
+    if (body.x < box.min[0] - FIGURE_RADIUS || body.x > box.max[0] + FIGURE_RADIUS) continue;
+    if (body.z < box.min[2] - FIGURE_RADIUS || body.z > box.max[2] + FIGURE_RADIUS) continue;
+    // Nur eine Decke über dem Kopf hält die Figur geduckt, keine Wand daneben.
+    if (box.min[1] > body.y + CROUCH_HEIGHT - 0.4 && box.min[1] < head - 0.05) return false;
+  }
+  return true;
 }
 
 /** Kürzer als die halbe Steindicke, damit ein Schritt nicht durch einen Stein springt. */
 const MAX_SLICE = 0.4;
 
-function stepOnce(body: WalkBody, input: WalkInput, step: number, solids: WalkSolids): WalkBody {
+function stepOnce(
+  body: WalkBody,
+  input: WalkInput,
+  step: number,
+  solids: WalkSolids,
+  grid: Map<number, Box[]> | null,
+): WalkBody {
   const next: WalkBody = { ...body };
-  const speed = input.run ? RUN_SPEED : WALK_SPEED;
+  const wantCrouch = input.crouch || !headroom({ ...next, crouch: 0 }, solids, grid, FIGURE_HEIGHT);
+  next.crouch = approach(next.crouch, wantCrouch ? 1 : 0, 14, step);
+
+  const speed = next.crouch > 0.45 ? CROUCH_SPEED : input.run ? RUN_SPEED : WALK_SPEED;
   const sin = Math.sin(next.yaw);
   const cos = Math.cos(next.yaw);
   // yaw 0 schaut nach −Z, wie die Kamera.
   const wishX = -sin * input.forward + cos * input.strafe;
   const wishZ = -cos * input.forward - sin * input.strafe;
   const wishLen = Math.hypot(wishX, wishZ);
-  const moveX = wishLen > 1 ? (wishX / wishLen) * speed * step : wishX * speed * step;
-  const moveZ = wishLen > 1 ? (wishZ / wishLen) * speed * step : wishZ * speed * step;
+  const dirX = wishLen > 1 ? wishX / wishLen : wishX;
+  const dirZ = wishLen > 1 ? wishZ / wishLen : wishZ;
+  const targetX = dirX * speed;
+  const targetZ = dirZ * speed;
+  const accel = next.grounded ? (wishLen > 0.01 ? GROUND_ACCEL : GROUND_DRAG) : AIR_ACCEL;
+  next.vx = approach(next.vx, targetX, accel, step);
+  next.vz = approach(next.vz, targetZ, accel, step);
 
+  const moveX = next.vx * step;
+  const moveZ = next.vz * step;
   const before = { ...next };
   next.x += moveX;
   next.z += moveZ;
-  resolve(next, solids);
+  resolve(next, solids, grid);
 
-  if (next.grounded && blocked(next, solids)) {
+  if (next.grounded && blocked(next, solids, grid)) {
     const raised = { ...before, y: before.y + STEP_HEIGHT };
     raised.x += moveX;
     raised.z += moveZ;
-    resolve(raised, solids);
+    resolve(raised, solids, grid);
     const land = groundHeight(raised.x, raised.z, solids, before.y);
-    if (!blocked(raised, solids) && land <= before.y + STEP_HEIGHT + 0.05 && land >= before.y - 0.2) {
+    if (!blocked(raised, solids, grid) && land <= before.y + STEP_HEIGHT + 0.05 && land >= before.y - 0.2) {
       next.x = raised.x;
       next.z = raised.z;
       next.y = land;
     }
   }
 
-  if (input.jump && next.grounded) {
+  // An der Wand die Geschwindigkeit in die Wand nehmen, entlang der Wand weiterlaufen.
+  const slippedX = next.x - before.x;
+  const slippedZ = next.z - before.z;
+  if (Math.hypot(slippedX - moveX, slippedZ - moveZ) > 0.02 && step > 0) {
+    next.vx = slippedX / step;
+    next.vz = slippedZ / step;
+  }
+
+  if (next.grounded) next.coyote = COYOTE;
+  else next.coyote = Math.max(0, next.coyote - step);
+
+  if (input.jump && next.coyote > 0 && next.crouch < 0.4) {
     next.vy = JUMP_SPEED;
     next.grounded = false;
+    next.coyote = 0;
   }
 
   next.vy -= GRAVITY * step;
@@ -264,17 +402,17 @@ function stepOnce(body: WalkBody, input: WalkInput, step: number, solids: WalkSo
   }
 
   // Kopf stößt an, der Sprung endet.
-  const head = next.y + FIGURE_HEIGHT;
-  for (const box of solids.boxes) {
+  const head = next.y + bodyHeight(next);
+  for (const box of nearbyBoxes(next, solids, grid)) {
     if (next.x < box.min[0] - FIGURE_RADIUS || next.x > box.max[0] + FIGURE_RADIUS) continue;
     if (next.z < box.min[2] - FIGURE_RADIUS || next.z > box.max[2] + FIGURE_RADIUS) continue;
     if (box.min[1] > next.y + STEP_HEIGHT && box.min[1] < head && next.vy > 0) {
-      next.y = Math.min(next.y, box.min[1] - FIGURE_HEIGHT);
+      next.y = Math.min(next.y, box.min[1] - bodyHeight(next));
       next.vy = 0;
     }
   }
 
-  resolve(next, solids);
+  resolve(next, solids, grid);
   return next;
 }
 
@@ -282,13 +420,14 @@ function stepOnce(body: WalkBody, input: WalkInput, step: number, solids: WalkSo
 export function stepWalk(body: WalkBody, input: WalkInput, dt: number, solids: WalkSolids): WalkBody {
   const total = Math.min(Math.max(dt, 0), 0.05);
   if (total === 0) return { ...body };
-  const speed = input.run ? RUN_SPEED : WALK_SPEED;
+  const grid = indexBoxes(solids.boxes);
+  const speed = Math.max(Math.hypot(body.vx, body.vz), input.run ? RUN_SPEED : WALK_SPEED);
   const travel = Math.max(speed * total, Math.abs(body.vy) * total + 0.5 * GRAVITY * total * total);
   const slices = Math.max(1, Math.ceil(travel / MAX_SLICE));
   const slice = total / slices;
   let next = body;
   for (let i = 0; i < slices; i++) {
-    next = stepOnce(next, i === 0 ? input : { ...input, jump: false }, slice, solids);
+    next = stepOnce(next, i === 0 ? input : { ...input, jump: false }, slice, solids, grid);
   }
   return next;
 }
