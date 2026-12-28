@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import { X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useKaplaStore } from '@/store/useKaplaStore';
@@ -122,14 +123,14 @@ export function ShortcutsModal() {
       <div className="p-6">
         <div className="mb-4 flex items-center justify-between">
           <h2 id="kuerzel-titel" className="text-lg font-bold">
-            Tastenkürzel
+            {t('Tastenkürzel')}
           </h2>
-          <IconButton icon={X} label="Schließen" shortcut="Esc" onClick={close} />
+          <IconButton icon={X} label={t('Schließen')} shortcut="Esc" onClick={close} />
         </div>
         <div className="grid grid-cols-1 gap-x-8 min-[620px]:grid-cols-2 gap-y-5">
           {GROUPS.map((g) => (
             <section key={g.title}>
-              <h3 className="mb-1.5 text-xs font-bold">{g.title}</h3>
+              <h3 className="mb-1.5 text-xs font-bold">{t(g.title)}</h3>
               <dl className="space-y-1">
                 {g.rows.map(([keys, text]) => (
                   <div key={text} className="flex items-center gap-3 text-xs">
@@ -138,7 +139,7 @@ export function ShortcutsModal() {
                         <Kbd key={`${k}-${i}`}>{k}</Kbd>
                       ))}
                     </dt>
-                    <dd>{text}</dd>
+                    <dd>{t(text)}</dd>
                   </div>
                 ))}
               </dl>
@@ -146,7 +147,7 @@ export function ShortcutsModal() {
           ))}
         </div>
         <p className="mt-5 text-xs text-muted">
-          Strg+Q schließt in manchen Browsern das Programm. Strg+E oder die Knöpfe „±90°“ links bewirken dasselbe.
+          {t('Strg+Q schließt in manchen Browsern das Programm. Strg+E oder die Knöpfe „±90°“ links bewirken dasselbe.')}
         </p>
       </div>
     </dialog>

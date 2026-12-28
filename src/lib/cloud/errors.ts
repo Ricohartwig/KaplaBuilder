@@ -1,3 +1,5 @@
+import { t } from '@/lib/i18n';
+
 const TEXTS: Record<string, string> = {
   invalid_credentials: 'E-Mail oder Passwort stimmt nicht.',
   email_not_confirmed: 'Bestätige zuerst deine Adresse über den Link in der E-Mail.',
@@ -17,7 +19,7 @@ const TEXTS: Record<string, string> = {
 
 export function authErrorText(error: unknown): string {
   const { code, name } = (typeof error === 'object' && error !== null ? error : {}) as { code?: string; name?: string };
-  if (code && TEXTS[code]) return TEXTS[code];
-  if (name === 'AuthRetryableFetchError' || error instanceof TypeError) return 'Keine Verbindung. Prüfe dein Internet und versuche es noch einmal.';
-  return 'Das hat nicht geklappt. Versuche es noch einmal.';
+  if (code && TEXTS[code]) return t(TEXTS[code]);
+  if (name === 'AuthRetryableFetchError' || error instanceof TypeError) return t('Keine Verbindung. Prüfe dein Internet und versuche es noch einmal.');
+  return t('Das hat nicht geklappt. Versuche es noch einmal.');
 }

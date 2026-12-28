@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { boundsOf, cachedBox } from '@/lib/geometry';
 import type { KaplaPlank } from '@/lib/kaplaConstants';
 import { lastStep, planSteps } from '@/lib/stepPlanner';
@@ -47,7 +48,7 @@ export function replanSteps() {
   s.putPlanks(changed);
   const total = lastStep(state().planks);
   s.set({ shownStep: total, activeStep: total });
-  s.notify(changed.length > 0 ? `In ${total} Schritte eingeteilt` : 'Die Schritte passen schon');
+  s.notify(changed.length > 0 ? t('In {n} Schritte eingeteilt', { n: total }) : t('Die Schritte passen schon'));
 }
 
 /** Zieht Ebenen nach oben und Steine nach außen auseinander. */

@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import { ChevronDown, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
@@ -124,7 +125,7 @@ export function MenuItem({
     >
       {Glyph ? <Glyph size={16} strokeWidth={1.9} aria-hidden className="shrink-0" /> : <span aria-hidden className="size-4 shrink-0" />}
       <span className="flex-1">{label}</span>
-      {shortcut && <span className="text-[11px] font-medium text-muted">{shortcut}</span>}
+      {shortcut && <span className="text-[11px] font-medium text-muted">{t(shortcut)}</span>}
     </button>
   );
 }

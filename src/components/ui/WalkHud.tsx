@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { useKaplaStore } from '@/store/useKaplaStore';
 
@@ -25,7 +26,7 @@ export function WalkHud() {
       />
       {!locked && (
         <p className="absolute top-[58%] left-1/2 -translate-x-1/2 rounded-full bg-black/45 px-3 py-1 text-xs font-medium text-white">
-          Klicken zum Umsehen
+          {t('Klicken zum Umsehen')}
         </p>
       )}
     </div>

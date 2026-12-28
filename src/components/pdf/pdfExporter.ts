@@ -1,3 +1,4 @@
+import { formatNumber, locale, t } from '@/lib/i18n';
 import type { jsPDF } from 'jspdf';
 import { boundsOf, cachedBox, footprint, type Vec2 } from '@/lib/geometry';
 import { NATURAL_COLOR, ORIENTATIONS, PLANK_COLORS, boxesNeeded, formatCm, type KaplaPlank, type PlankOrientation } from '@/lib/kaplaConstants';
@@ -32,7 +33,7 @@ const PT = 25.4 / 72;
 /** Nutzbare Fläche und Überlappung eines Legebogen-Blatts in mm */
 const SHEET = { x: 12, y: 30, w: 186, h: 240, overlap: 12 };
 
-const colorName = (color: string) => PLANK_COLORS.find((c) => c.value === color)?.label ?? 'Eigene Farbe';
+const colorName = (color: string) => t(PLANK_COLORS.find((c) => c.value === color)?.label ?? 'Eigene Farbe');
 
 /** Die eingebauten PDF-Schriften kennen nur westeuropäische Zeichen. */
 const printable = (text: string) => text.replace(/[^\x20-\x7e\xa0-\xff–—„“”‚‘’…€•]/g, '').trim();
@@ -142,7 +143,7 @@ class Sheetwriter {
       const angle = Math.round((p.rotationY % 90) * 10) / 10;
       if (angle === 0 || fresh.length > 6 || scale < 0.9) continue;
       const [tx, ty] = map([p.position[0], p.position[2]]);
-      this.text(`${String(Math.round((p.rotationY % 180) * 10) / 10).replace('.', ',')}°`, tx, ty + 1, 6.5, { align: 'center', bold: true });
+      this.text(`${formatNumber(p.rotationY % 180)}°`, tx, ty + 1, 6.5, { align: 'center', bold: true });
     }
     doc.restoreGraphicsState();
     doc.setDrawColor(LINE).setLineWidth(0.2).rect(x, y, w, h);
@@ -160,7 +161,7 @@ class Sheetwriter {
     const caption = 6;
     this.image(this.renderer.picture(step.earlier, step.fresh, w, h - caption, { view, focus: this.nearby(step) }), x, y, w, h - caption);
     const angles = [...new Set(tilted.map(slopeOf))].sort((a, b) => a - b);
-    this.text(`${angles.map((a) => `${a}°`).join(', ')} zum Boden`, x + w / 2, y + h - 2, 8, { align: 'center', bold: true, color: ACCENT });
+    this.text(t('{winkel} zum Boden', { winkel: angles.map((a) => `${a}°`).join(', ') }), x + w / 2, y + h - 2, 8, { align: 'center', bold: true, color: ACCENT });
     this.doc.setDrawColor(LINE).setLineWidth(0.2).rect(x, y, w, h);
   }
 
@@ -172,19 +173,19 @@ class Sheetwriter {
     const height = boundsOf(step.fresh.map(cachedBox))!.max[1];
     this.text(label, x, y + big * PT * 0.8, big, { bold: true, color: ACCENT });
     const start = x + this.textWidth(label, big, true) + 4;
-    if (!kids && !step.repeat) this.text(`${formatCm(height)} cm hoch`, x + w, y + 5, 8, { align: 'right', color: MUTED });
+    if (!kids && !step.repeat) this.text(t('{n} cm hoch', { n: formatCm(height) }), x + w, y + 5, 8, { align: 'right', color: MUTED });
 
     let top = y + (kids ? 15 : 9);
     if (step.repeat) {
       const { times, turn } = step.repeat;
-      const degrees = String(Math.abs(turn)).replace('.', ',');
-      const how = turn === 0 ? 'genauso' : `jedes Mal ${degrees}° ${turn > 0 ? 'weiter' : 'zurück'}`;
-      this.text(`${times}× wiederholen, ${how}`, start, y + (kids ? 9 : 5), kids ? 18 : 10, { bold: true });
+      const degrees = formatNumber(Math.abs(turn), 2);
+      const how = turn === 0 ? t('genauso') : t(turn > 0 ? 'jedes Mal {n}° weiter' : 'jedes Mal {n}° zurück', { n: degrees });
+      this.text(t('{n}× wiederholen, {wie}', { n: times, wie: how }), start, y + (kids ? 9 : 5), kids ? 18 : 10, { bold: true });
     }
     const wobbly = [...this.options.hold].some((s) => s >= step.from && s <= step.to);
     if (wobbly) {
       const at = step.repeat ? y + (kids ? 16 : 10) : y + (kids ? 9 : 5);
-      this.text('Gut festhalten!', start, at, kids ? 18 : 10, { bold: true, color: WARN });
+      this.text(t('Gut festhalten!'), start, at, kids ? 18 : 10, { bold: true, color: WARN });
       if (step.repeat) top += kids ? 6 : 4;
     }
     top += this.parts(step.fresh, x, top, w, kids ? 13 : 8, kids ? 12 : 6) + 2;
@@ -196,7 +197,7 @@ class Sheetwriter {
     if (second) {
       extras.push((ex, ey, ew, eh) => {
         this.image(this.renderer.picture(step.earlier, step.fresh, ew, eh, { view: second, focus: this.nearby(step) }), ex, ey, ew, eh);
-        this.text(kids ? 'Von hinten' : 'Andere Seite', ex + 1.5, ey + 4, 7, { color: MUTED });
+        this.text(kids ? t('Von hinten') : t('Andere Seite'), ex + 1.5, ey + 4, 7, { color: MUTED });
         this.doc.setDrawColor(LINE).setLineWidth(0.2).rect(ex, ey, ew, eh);
       });
     }
@@ -241,11 +242,11 @@ class Sheetwriter {
 
   cover(planks: readonly KaplaPlank[], pictures: number) {
     const { doc, options } = this;
-    const title = printable(options.title) || 'Mein Bauwerk';
+    const title = printable(options.title) || t('Mein Bauwerk');
     let size = 34;
     while (size > 16 && this.textWidth(title, size, true) > INNER) size -= 1;
     this.text(title, MARGIN, 30, size, { bold: true });
-    const byline = [printable(options.author) && `Entworfen von ${printable(options.author)}`, new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })];
+    const byline = [printable(options.author) && t('Entworfen von {name}', { name: printable(options.author) }), new Date().toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })];
     this.text(byline.filter(Boolean).join(' · '), MARGIN, 38, 11, { color: MUTED });
     const about = printable(options.description);
     if (about) this.text((doc.setFontSize(11).splitTextToSize(about, INNER) as string[]).slice(0, 3).join('\n'), MARGIN, 46, 11);
@@ -255,12 +256,12 @@ class Sheetwriter {
     const { min, max } = boundsOf(planks.map(cachedBox))!;
     const { minutes, level } = estimate(planks);
     const facts: [string, string][] = [
-      ['Steine', planks.length.toLocaleString('de-DE')],
-      ['Passt in', boxesNeeded(planks.length).map((b) => `${b.count}× ${b.size}er Box`).join(' + ')],
-      ['Breite × Tiefe × Höhe', `${formatCm(max[0] - min[0])} × ${formatCm(max[2] - min[2])} × ${formatCm(max[1])} cm`],
-      ['Bauzeit', `etwa ${minutes < 60 ? `${minutes} Minuten` : `${String(Math.round(minutes / 30) / 2).replace('.', ',')} Stunden`}`],
-      ['Schwierigkeit', level],
-      ['Bilder', `${pictures}`],
+      [t('Steine'), formatNumber(planks.length)],
+      [t('Passt in'), boxesNeeded(planks.length).map((b) => t('{n} × {groesse}er Box', { n: b.count, groesse: b.size })).join(' + ')],
+      [t('Breite × Tiefe × Höhe'), `${formatCm(max[0] - min[0])} × ${formatCm(max[2] - min[2])} × ${formatCm(max[1])} cm`],
+      [t('Bauzeit'), minutes < 60 ? t('etwa {n} Minuten', { n: minutes }) : t('etwa {n} Stunden', { n: formatNumber(Math.round(minutes / 30) / 2) })],
+      [t('Schwierigkeit'), t(level)],
+      [t('Bilder'), `${pictures}`],
     ];
     doc.setDrawColor(LINE).setLineWidth(0.3).line(MARGIN, 212, PAGE.w - MARGIN, 212);
     facts.forEach(([name, value], i) => {
@@ -274,7 +275,7 @@ class Sheetwriter {
     let x = MARGIN;
     let y = 256;
     for (const [color, count] of [...colors].sort((a, b) => b[1] - a[1])) {
-      const label = `${count}× ${color === NATURAL_COLOR ? 'Natur' : colorName(color)}`;
+      const label = `${count}× ${color === NATURAL_COLOR ? t('Natur') : colorName(color)}`;
       const width = this.textWidth(label, 10) + 14;
       if (x + width > PAGE.w - MARGIN) {
         x = MARGIN;
@@ -287,7 +288,7 @@ class Sheetwriter {
   }
 
   overview(planks: readonly KaplaPlank[]) {
-    this.text('Alle Ebenen', MARGIN, 24, 20, { bold: true });
+    this.text(t('Alle Ebenen'), MARGIN, 24, 20, { bold: true });
     const exploded = explode(planks, 0.5, 0);
     const area = { x: MARGIN + 14, y: 30, w: INNER - 14, h: 160 };
     const picture = this.renderer.picture([], exploded, area.w, area.h);
@@ -311,19 +312,20 @@ class Sheetwriter {
       this.text(`${layer}`, MARGIN + 6, y + 1.2, 9, { bold: true, align: 'right', color: ACCENT });
     }
 
-    this.text('So liegen die Steine', MARGIN, 204, 14, { bold: true });
-    const sizes: Record<PlankOrientation, string> = { flat: '0,78 cm hoch', edge: '2,34 cm hoch', upright: '11,7 cm hoch' };
+    this.text(t('So liegen die Steine'), MARGIN, 204, 14, { bold: true });
+    const sizes: Record<PlankOrientation, string> = { flat: formatNumber(0.78, 2), edge: formatNumber(2.34, 2), upright: formatNumber(11.7) };
     ORIENTATIONS.forEach((o, i) => {
       const x = MARGIN + (i * INNER) / 3;
       const count = planks.filter((p) => p.orientation === o.id).length;
       this.icon(o.id, NATURAL_COLOR, x, 208, 34);
-      this.text(o.label, x + 36, 220, 12, { bold: true });
-      this.text(sizes[o.id], x + 36, 226, 9, { color: MUTED });
+      this.text(t(o.label), x + 36, 220, 12, { bold: true });
+      this.text(t('{n} cm hoch', { n: sizes[o.id] }), x + 36, 226, 9, { color: MUTED });
       this.text(`${count}×`, x + 36, 234, 14, { bold: true, color: ACCENT });
     });
     const tilted = planks.filter(isTilted).length;
-    this.text(`Jeder Stein misst 11,7 × 2,34 × 0,78 cm.${tilted > 0 ? ` ${tilted === 1 ? 'Ein Stein steht' : `${tilted} Steine stehen`} schräg, der Winkel steht beim Schritt.` : ''}`, MARGIN, 252, 10, { color: MUTED });
-    this.text('In den Bildern sind neue Steine kräftig gezeichnet, schon gebaute blass.', MARGIN, 258, 10, { color: MUTED });
+    const leaning = tilted === 0 ? '' : ` ${tilted === 1 ? t('Ein Stein steht schräg, der Winkel steht beim Schritt.') : t('{n} Steine stehen schräg, der Winkel steht beim Schritt.', { n: tilted })}`;
+    this.text(t('Jeder Stein misst 11,7 × 2,34 × 0,78 cm.') + leaning, MARGIN, 252, 10, { color: MUTED });
+    this.text(t('In den Bildern sind neue Steine kräftig gezeichnet, schon gebaute blass.'), MARGIN, 258, 10, { color: MUTED });
   }
 
   /** Erste Lage in Originalgröße. Blätter überlappen sich, Passkreuze liegen aufeinander. */
@@ -334,9 +336,9 @@ class Sheetwriter {
     const name = (column: number, row: number) => `${String.fromCharCode(65 + row)}${column + 1}`;
     for (const sheet of plan.sheets) {
       doc.addPage();
-      this.text(`Legebogen ${name(sheet.column, sheet.row)}`, MARGIN, 14, 15, { bold: true });
-      this.text('Mit 100 % drucken, nicht „an Seite anpassen“. Die Linie rechts muss genau 10 cm lang sein.', MARGIN, 19.5, 8, { color: MUTED });
-      this.text(plan.sheets.length > 1 ? 'Blätter so übereinanderlegen, dass die Kreuze aufeinandertreffen. Dann die Steine daraufstellen.' : 'Die Steine der ersten Lage direkt auf die Umrisse stellen.', MARGIN, 24, 8, { color: MUTED });
+      this.text(t('Legebogen {name}', { name: name(sheet.column, sheet.row) }), MARGIN, 14, 15, { bold: true });
+      this.text(t('Mit 100 % drucken, nicht „an Seite anpassen“. Die Linie rechts muss genau 10 cm lang sein.'), MARGIN, 19.5, 8, { color: MUTED });
+      this.text(plan.sheets.length > 1 ? t('Blätter so übereinanderlegen, dass die Kreuze aufeinandertreffen. Dann die Steine daraufstellen.') : t('Die Steine der ersten Lage direkt auf die Umrisse stellen.'), MARGIN, 24, 8, { color: MUTED });
       doc.setDrawColor('#000000').setLineWidth(0.3).line(98, 11, 198, 11).line(98, 9, 98, 13).line(198, 9, 198, 13);
       this.text('10 cm', 148, 9.5, 8, { align: 'center' });
 
@@ -379,11 +381,11 @@ class Sheetwriter {
 
   footers() {
     const pages = this.doc.getNumberOfPages();
-    const title = printable(this.options.title) || 'Mein Bauwerk';
+    const title = printable(this.options.title) || t('Mein Bauwerk');
     for (let i = 1; i <= pages; i++) {
       this.doc.setPage(i);
       this.text(title, MARGIN, PAGE.h - 8, 8, { color: MUTED });
-      this.text(`Seite ${i} von ${pages}`, PAGE.w - MARGIN, PAGE.h - 8, 8, { color: MUTED, align: 'right' });
+      this.text(t('Seite {n} von {alle}', { n: i, alle: pages }), PAGE.w - MARGIN, PAGE.h - 8, 8, { color: MUTED, align: 'right' });
     }
   }
 }

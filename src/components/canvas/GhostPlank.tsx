@@ -1,5 +1,6 @@
 'use client';
 
+import { stones, t } from '@/lib/i18n';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Raycaster, Vector2, type EventDispatcher } from 'three';
@@ -193,11 +194,11 @@ export function GhostPlank() {
       const s = get();
       if (h.target.length === 0) return;
       if (h.outside) {
-        s.notify('Hier endet der Bauplatz', true);
+        s.notify(t('Hier endet der Bauplatz'), true);
         return;
       }
       if (h.blocked && s.collisionMode === 'block') {
-        s.notify('Hier ist kein Platz', true);
+        s.notify(t('Hier ist kein Platz'), true);
         return;
       }
       const notice = stockNotice(s.planks, [...s.planks, ...h.target], s.stock);
@@ -218,7 +219,7 @@ export function GhostPlank() {
       const carry = s.carry;
       if (!carry) return;
       if (h.outside || (h.blocked && s.collisionMode === 'block')) {
-        s.notify(h.outside ? 'Hier endet der Bauplatz' : 'Hier ist kein Platz', true);
+        s.notify(h.outside ? t('Hier endet der Bauplatz') : t('Hier ist kein Platz'), true);
         // Mit den Tasten bleibt der Stein in der Hand, es gibt ja kein Loslassen.
         if (carry.kind === 'copy' || h.keys) return;
         s.set({ carry: null });
@@ -232,7 +233,7 @@ export function GhostPlank() {
         return;
       }
       s.putPlanks(target);
-      if (h.keys) speak(`Abgesetzt. ${describePlace(target[0]!.position)}, ${describeHeight(target[0]!)}`);
+      if (h.keys) speak(`${t('Abgesetzt.')} ${describePlace(target[0]!.position)}, ${describeHeight(target[0]!)}`);
       s.set({ carry: null, selection: target.map((p) => p.id) });
     };
 
@@ -251,16 +252,16 @@ export function GhostPlank() {
       h.x = x;
       h.y = y;
       const level = Math.min(...group.map((p) => cachedBox(p).min[1]));
-      const t = ray.dir[1] < -0.05 ? (level - ray.origin[1]) / ray.dir[1] : 0;
+      const along = ray.dir[1] < -0.05 ? (level - ray.origin[1]) / ray.dir[1] : 0;
       const grab: [number, number] =
-        t > 0
-          ? [lead.position[0] - (ray.origin[0] + t * ray.dir[0]), lead.position[2] - (ray.origin[2] + t * ray.dir[2])]
+        along > 0
+          ? [lead.position[0] - (ray.origin[0] + along * ray.dir[0]), lead.position[2] - (ray.origin[2] + along * ray.dir[2])]
           : [0, 0];
       const reach = Math.hypot(...grab);
       const k = reach > 9 ? 9 / reach : 1;
       const holder = group.map((p) => lockedBy(p.id)).find((name) => name !== undefined);
       if (holder) {
-        s.notify(`${holder} hat den Stein gerade in der Hand`, true);
+        s.notify(t('{name} hat den Stein gerade in der Hand', { name: holder }), true);
         return;
       }
       h.placement = null;
@@ -272,11 +273,11 @@ export function GhostPlank() {
       const lead = h.target[0];
       if (!lead) return;
       const s = get();
-      const count = h.target.length > 1 ? `${h.target.length} Steine, ` : '';
-      const state = h.outside ? 'außerhalb des Bauplatzes' : h.blocked ? 'kein Platz' : 'frei';
+      const count = h.target.length > 1 ? `${stones(h.target.length)}, ` : '';
+      const state = h.outside ? t('außerhalb des Bauplatzes') : h.blocked ? t('kein Platz') : 'frei';
       const rig = makeRig([lead]);
       const loose =
-        !h.blocked && h.target.length === 1 && rig.straight && h.placement && !isBalanced(rig, [lead.position[0], h.placement.offset[1], lead.position[2]], world) ? ', würde kippen' : '';
+        !h.blocked && h.target.length === 1 && rig.straight && h.placement && !isBalanced(rig, [lead.position[0], h.placement.offset[1], lead.position[2]], world) ? t(', würde kippen') : '';
       speak(`${count}${describePose(lead)}, ${colorLabel(s.carry ? lead.color : s.color)}. ${describePlace(lead.position)}, ${describeHeight(lead)}, ${state}${loose}.`);
     };
 
@@ -310,7 +311,7 @@ export function GhostPlank() {
           const snapped = (v: number, by: number) => (by === 0 ? v : cleanCoord(Math.round((v + by) / s.grid) * s.grid));
           const [x, z] = [snapped(keys.x, axis[0] * reach), snapped(keys.z, axis[1] * reach)];
           if (Math.abs(x) > limit || Math.abs(z) > limit) {
-            s.notify('Hier endet der Bauplatz', true);
+            s.notify(t('Hier endet der Bauplatz'), true);
             return;
           }
           keys.x = x;
@@ -345,7 +346,7 @@ export function GhostPlank() {
           tell();
           return;
         }
-        speak(direction > 0 ? 'Darüber ist kein weiterer Platz' : 'Darunter ist kein weiterer Platz');
+        speak(direction > 0 ? t('Darüber ist kein weiterer Platz') : t('Darunter ist kein weiterer Platz'));
       },
       place: () => {
         if (!canHold()) return;
@@ -375,7 +376,7 @@ export function GhostPlank() {
         if (group.length === 0 || s.carry || tooManyToCarry(group.length)) return;
         const holder = group.map((p) => lockedBy(p.id)).find((name) => name !== undefined);
         if (holder) {
-          s.notify(`${holder} hat den Stein gerade in der Hand`, true);
+          s.notify(t('{name} hat den Stein gerade in der Hand', { name: holder }), true);
           return;
         }
         const [x, , z] = group[0]!.position;

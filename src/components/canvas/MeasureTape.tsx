@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import { Html, Line } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
@@ -131,8 +132,8 @@ export function MeasureTape() {
       {span && mid && (
         <Html position={mid} center style={{ pointerEvents: 'none' }}>
           <div className="rounded-lg bg-(--panel) px-2 py-1 text-xs font-semibold whitespace-nowrap text-ink shadow">
-            {formatCm(span.flat)} cm waagerecht
-            {Math.abs(span.rise) > 0.05 ? ` · ${formatCm(span.straight)} cm direkt` : ''}
+            {formatCm(span.flat)}{' '}{t('cm waagerecht')}
+            {Math.abs(span.rise) > 0.05 ? ` · ${t('{n} cm direkt', { n: formatCm(span.straight) })}` : ''}
           </div>
         </Html>
       )}

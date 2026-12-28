@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import type { ComponentType, ReactNode } from 'react';
 
 type Icon = ComponentType<{ size?: number | string; strokeWidth?: number | string; className?: string }>;
@@ -7,7 +8,7 @@ type Icon = ComponentType<{ size?: number | string; strokeWidth?: number | strin
 const cx = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(' ');
 
 export function Kbd({ children }: { children: ReactNode }) {
-  return <kbd className="kbd font-sans">{children}</kbd>;
+  return <kbd className="kbd font-sans">{typeof children === 'string' ? t(children) : children}</kbd>;
 }
 
 interface IconButtonProps {
@@ -28,7 +29,7 @@ export function IconButton({ icon: Glyph, label, onClick, active, disabled, shor
       disabled={disabled}
       aria-label={label}
       aria-pressed={active}
-      title={shortcut ? `${label} (${shortcut})` : label}
+      title={shortcut ? `${label} (${t(shortcut)})` : label}
       className={cx(
         'relative flex shrink-0 items-center justify-center rounded-lg transition-colors disabled:opacity-35',
         size === 'lg' ? 'size-11' : 'size-8',
@@ -38,7 +39,7 @@ export function IconButton({ icon: Glyph, label, onClick, active, disabled, shor
       <Glyph size={size === 'lg' ? 20 : 17} strokeWidth={1.9} />
       {size === 'lg' && shortcut && (
         <span aria-hidden className={cx('absolute right-1 bottom-0.5 text-[9px] font-bold', active ? 'opacity-80' : 'text-muted')}>
-          {shortcut}
+          {t(shortcut)}
         </span>
       )}
     </button>
@@ -63,13 +64,13 @@ export function Segmented<T extends string | number>({ label, value, options, on
           disabled={disabled}
           onClick={() => onChange(o.value)}
           aria-pressed={o.value === value}
-          title={o.title}
+          title={o.title && t(o.title)}
           className={cx(
             'flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold whitespace-nowrap transition-colors disabled:opacity-35',
             o.value === value ? 'bg-accent text-accent-ink shadow-sm' : 'text-muted enabled:hover:text-ink',
           )}
         >
-          {o.label}
+          {typeof o.label === 'string' ? t(o.label) : o.label}
         </button>
       ))}
     </div>
@@ -119,11 +120,11 @@ export function Stepper({
   const button = 'flex size-6 items-center justify-center rounded-md text-base leading-none hover:bg-raised disabled:opacity-30';
   return (
     <div role="group" aria-label={label} className="flex items-center gap-0.5">
-      <button type="button" className={button} aria-label={`${label} verringern`} disabled={value !== null && value <= min} onClick={() => onChange((value ?? min + 1) - 1)}>
+      <button type="button" className={button} aria-label={t('{was} verringern', { was: label })} disabled={value !== null && value <= min} onClick={() => onChange((value ?? min + 1) - 1)}>
         −
       </button>
       <span className="min-w-6 text-center text-xs font-bold">{value ?? '–'}</span>
-      <button type="button" className={button} aria-label={`${label} erhöhen`} onClick={() => onChange((value ?? 0) + 1)}>
+      <button type="button" className={button} aria-label={t('{was} erhöhen', { was: label })} onClick={() => onChange((value ?? 0) + 1)}>
         +
       </button>
     </div>
@@ -142,15 +143,15 @@ export function ColorSwatches({
   exhausted?: (color: string) => boolean;
 }) {
   return (
-    <div role="group" aria-label="Farbe" className="grid grid-cols-6 gap-1.5">
+    <div role="group" aria-label={t('Farbe')} className="grid grid-cols-6 gap-1.5">
       {colors.map((c) => {
         const empty = exhausted?.(c.value) ?? false;
         return (
           <button
             key={c.value}
             type="button"
-            title={empty ? `${c.label}, aufgebraucht` : c.label}
-            aria-label={empty ? `${c.label}, aufgebraucht` : c.label}
+            title={empty ? t('{farbe}, aufgebraucht', { farbe: t(c.label) }) : t(c.label)}
+            aria-label={empty ? t('{farbe}, aufgebraucht', { farbe: t(c.label) }) : t(c.label)}
             aria-pressed={c.value === value}
             onClick={() => onChange(c.value)}
             style={{ backgroundColor: c.value }}

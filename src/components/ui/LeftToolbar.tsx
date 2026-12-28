@@ -1,5 +1,6 @@
 'use client';
 
+import { formatNumber, t } from '@/lib/i18n';
 import { Eraser, Hammer, MousePointer2, Pipette, RotateCcw, RotateCw, Ruler, type LucideIcon } from 'lucide-react';
 import { signedDeg } from '@/lib/geometry';
 import { formatCm, ORIENTATIONS, PLANK_COLORS } from '@/lib/kaplaConstants';
@@ -26,7 +27,6 @@ const ANGLE_STEPS: { value: AngleStep; label: string }[] = [
   { value: 15, label: '15°' },
 ];
 
-const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
 const small = 'h-8 flex-1 rounded-lg bg-raised text-xs font-semibold transition-colors hover:bg-accent-soft';
 
 /** Gemeinsamer Wert einer Eigenschaft oder null, wenn die Auswahl gemischt ist. */
@@ -62,95 +62,95 @@ export function LeftToolbar() {
   const shownColor = editing ? common(subject, (p) => p.color) : color;
   const left = shownColor ? remainingOf(planks, stock, shownColor) : null;
   const tilted = pitch !== 0 || roll !== 0;
-  const degrees = (v: number | null) => (v === null ? 'gemischt' : `${number.format(v)}°`);
+  const degrees = (v: number | null) => (v === null ? t('gemischt') : `${formatNumber(v, 2)}°`);
 
   return (
     <div className="absolute top-16 bottom-3 left-3 z-10 flex items-start gap-2">
-      <nav aria-label="Werkzeuge" className="glass flex flex-col gap-1 rounded-2xl p-1.5">
-        {TOOLS.map((t) => (
-          <IconButton key={t.id} icon={t.icon} label={t.label} shortcut={t.key} size="lg" active={tool === t.id} onClick={() => setTool(t.id)} />
+      <nav aria-label={t('Werkzeuge')} className="glass flex flex-col gap-1 rounded-2xl p-1.5">
+        {TOOLS.map((item) => (
+          <IconButton key={item.id} icon={item.icon} label={t(item.label)} shortcut={item.key} size="lg" active={tool === item.id} onClick={() => setTool(item.id)} />
         ))}
       </nav>
 
       <div className="glass flex max-h-full w-53 flex-col gap-3.5 overflow-y-auto rounded-2xl p-3">
         <h2 className="text-[13px] font-bold">
           {tool === 'measure'
-            ? 'Maßband'
+            ? t('Maßband')
             : editing
               ? carry
-                ? 'Getragene Steine'
+                ? t('Getragene Steine')
                 : selectionSize === 1
-                  ? 'Gewählter Stein'
-                  : `${selectionSize} gewählte Steine`
-              : 'Stein in der Hand'}
+                  ? t('Gewählter Stein')
+                  : t('{n} gewählte Steine', { n: selectionSize })
+              : t('Stein in der Hand')}
         </h2>
         {tool === 'measure' && (
           <p className="text-xs leading-relaxed text-muted">
             {measure.a && measure.b
-              ? `${formatCm(measureSpan(measure.a, measure.b).flat)} cm waagerecht`
-              : 'Zwei Punkte anklicken. Das Maßband rastet an Kanten und Mitten ein. Alt misst frei.'}
+              ? `${formatCm(measureSpan(measure.a, measure.b).flat)} ${t('cm waagerecht')}`
+              : t('Zwei Punkte anklicken. Das Maßband rastet an Kanten und Mitten ein. Alt misst frei.')}
           </p>
         )}
 
-        <div role="group" aria-label="Ausrichtung" className="grid grid-cols-3 gap-1.5">
+        <div role="group" aria-label={t('Ausrichtung')} className="grid grid-cols-3 gap-1.5">
           {ORIENTATIONS.map((o) => (
             <button
               key={o.id}
               type="button"
               aria-pressed={orientation === o.id}
-              title={`${o.label} (${o.key})`}
+              title={`${t(o.label)} (${o.key})`}
               onClick={() => setOrientation(o.id)}
               className={`flex flex-col items-center gap-0.5 rounded-lg border py-1.5 text-[11px] font-semibold transition-colors ${
                 orientation === o.id ? 'border-accent bg-accent-soft' : 'border-transparent bg-raised hover:border-line'
               }`}
             >
               <OrientationIcon orientation={o.id} />
-              {o.label}
+              {t(o.label)}
             </button>
           ))}
         </div>
 
-        <Section title="Drehen" aside={<span className="text-xs font-bold">{degrees(angle)}</span>}>
+        <Section title={t('Drehen')} aside={<span className="text-xs font-bold">{degrees(angle)}</span>}>
           <div className="flex gap-1">
-            <button type="button" className={small} title="90° zurück (Strg+Q)" onClick={() => rotate(-90)}>
+            <button type="button" className={small} title={t('90° zurück (Strg+Q)')} onClick={() => rotate(-90)}>
               −90°
             </button>
-            <button type="button" className={`${small} flex items-center justify-center`} aria-label={`Um ${angleStep}° zurückdrehen`} title="Zurückdrehen (Q)" onClick={() => rotate(-angleStep)}>
+            <button type="button" className={`${small} flex items-center justify-center`} aria-label={t('Um {n}° zurückdrehen', { n: angleStep })} title={t('Zurückdrehen (Q)')} onClick={() => rotate(-angleStep)}>
               <RotateCw size={15} />
             </button>
-            <button type="button" className={`${small} flex items-center justify-center`} aria-label={`Um ${angleStep}° weiterdrehen`} title="Weiterdrehen (E oder R)" onClick={() => rotate(angleStep)}>
+            <button type="button" className={`${small} flex items-center justify-center`} aria-label={t('Um {n}° weiterdrehen', { n: angleStep })} title={t('Weiterdrehen (E oder R)')} onClick={() => rotate(angleStep)}>
               <RotateCcw size={15} />
             </button>
-            <button type="button" className={small} title="90° weiter (Strg+E)" onClick={() => rotate(90)}>
+            <button type="button" className={small} title={t('90° weiter (Strg+E)')} onClick={() => rotate(90)}>
               +90°
             </button>
           </div>
-          <Segmented label="Drehschritt" value={angleStep} options={ANGLE_STEPS} onChange={(angleStep) => set({ angleStep })} />
+          <Segmented label={t('Drehschritt')} value={angleStep} options={ANGLE_STEPS} onChange={(angleStep) => set({ angleStep })} />
         </Section>
 
         <Section
-          title="Kippen"
+          title={t('Kippen')}
           aside={
             tilted ? (
               <button type="button" onClick={resetTilt} className="rounded px-1 text-[11px] font-semibold text-accent hover:underline">
-                Gerade stellen
+                {t('Gerade stellen')}
               </button>
             ) : undefined
           }
         >
           <div className="flex gap-1">
-            <button type="button" className={small} title="Zurückkippen (Umschalt+T)" onClick={() => tilt(-1)}>
+            <button type="button" className={small} title={t('Zurückkippen (Umschalt+T)')} onClick={() => tilt(-1)}>
               −{angleStep}°
             </button>
             <span className="flex flex-1 items-center justify-center text-xs font-bold" data-testid="neigung">
               {tiltAxis === 'pitch' ? degrees(pitch === null ? null : signedDeg(pitch)) : degrees(roll === null ? null : signedDeg(roll))}
             </span>
-            <button type="button" className={small} title="Kippen (T)" onClick={() => tilt(1)}>
+            <button type="button" className={small} title={t('Kippen (T)')} onClick={() => tilt(1)}>
               +{angleStep}°
             </button>
           </div>
           <Segmented
-            label="Kipprichtung"
+            label={t('Kipprichtung')}
             value={tiltAxis}
             options={[
               { value: 'pitch', label: 'Ende hoch', title: 'Ein Ende hebt sich (K wechselt)' },
@@ -161,11 +161,11 @@ export function LeftToolbar() {
         </Section>
 
         <Section
-          title="Farbe"
+          title={t('Farbe')}
           aside={
             left === null || !shownColor ? undefined : (
               <span className={`text-[11px] font-bold ${left <= 0 ? 'text-[#c2271c] dark:text-[#ff9b8f]' : 'text-muted'}`} data-testid="vorrat-rest">
-                {left <= 0 ? 'aufgebraucht' : `noch ${left}`}
+                {left <= 0 ? t('aufgebraucht') : t('noch {n}', { n: left })}
               </span>
             )
           }
@@ -186,35 +186,35 @@ export function LeftToolbar() {
           )}
         </Section>
 
-        <Section title="Symmetrie">
-          <div role="group" aria-label="Symmetrie" className="grid grid-cols-6 gap-0.5 rounded-lg bg-raised p-0.5">
+        <Section title={t('Symmetrie')}>
+          <div role="group" aria-label={t('Symmetrie')} className="grid grid-cols-6 gap-0.5 rounded-lg bg-raised p-0.5">
             {SYMMETRY_MODES.map((m) => (
               <button
                 key={m.id}
                 type="button"
-                title={`${m.hint} (M wechselt)`}
+                title={`${t(m.hint)} (${t('M wechselt')})`}
                 aria-pressed={symmetry === m.id}
                 onClick={() => set({ symmetry: m.id })}
                 className={`h-7 rounded-md text-[11px] font-semibold transition-colors ${
                   symmetry === m.id ? 'bg-accent text-accent-ink' : 'text-muted hover:text-ink'
                 }`}
               >
-                {m.label}
+                {t(m.label)}
               </button>
             ))}
           </div>
         </Section>
 
-        <Section title="Einrasten" aside={<span className="text-[11px] text-muted">1 = 7,8 mm</span>}>
+        <Section title={t('Einrasten')} aside={<span className="text-[11px] text-muted">{t('1 = 7,8 mm')}</span>}>
           <Segmented
-            label="Raster"
+            label={t('Raster')}
             value={grid}
-            options={GRID_SIZES.map((g) => ({ value: g as number, label: number.format(g) }))}
+            options={GRID_SIZES.map((g) => ({ value: g as number, label: formatNumber(g, 2) }))}
             onChange={(grid) => set({ grid })}
           />
-          <Switch label="An Steinen ausrichten" checked={magnet} onChange={(magnet) => set({ magnet })} />
+          <Switch label={t('An Steinen ausrichten')} checked={magnet} onChange={(magnet) => set({ magnet })} />
           <Switch
-            label="Kollision verhindern"
+            label={t('Kollision verhindern')}
             checked={collisionMode === 'block'}
             onChange={(on) => set({ collisionMode: on ? 'block' : 'warn' })}
           />

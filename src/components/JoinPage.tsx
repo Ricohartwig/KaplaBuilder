@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -48,7 +49,7 @@ export function JoinPage() {
   const builders = peers.filter((p) => !p.lobby);
   const full = builders.length >= MAX_PEOPLE;
   const names = builders.map((p) => p.name);
-  const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names.at(-1)!} bauen gerade` : names.length === 1 ? `${names[0]!} baut gerade` : null;
+  const who = names.length > 1 ? t('{namen} und {letzter} bauen gerade.', { namen: names.slice(0, -1).join(', '), letzter: names.at(-1)! }) : names.length === 1 ? t('{name} baut gerade.', { name: names[0]! }) : null;
 
   return (
     <main data-theme="dark" className="start-page flex min-h-dvh items-center justify-center p-5 text-[#f6efe6]">
@@ -60,10 +61,10 @@ export function JoinPage() {
         </Link>
         {code === null ? (
           <>
-            <h1 className="mt-5">Der Link ist unvollständig</h1>
-            <p className="mt-3 text-sm leading-relaxed text-[#d5c4b2]">Lass dir die Einladung noch einmal schicken und öffne den ganzen Link.</p>
+            <h1 className="mt-5">{t('Der Link ist unvollständig')}</h1>
+            <p className="mt-3 text-sm leading-relaxed text-[#d5c4b2]">{t('Lass dir die Einladung noch einmal schicken und öffne den ganzen Link.')}</p>
             <Link href="/" className="start-primary">
-              Zur Startseite
+              {t('Zur Startseite')}
             </Link>
           </>
         ) : (
@@ -76,7 +77,7 @@ export function JoinPage() {
               router.push(`/bauen#zusammen=${code}`);
             }}
           >
-            <h1 className="mt-5">Bau mit!</h1>
+            <h1 className="mt-5">{t('Bau mit!')}</h1>
             <div role="status" className="mt-3 flex min-h-8 items-center gap-2 text-sm text-[#d5c4b2]">
               {builders.length > 0 && (
                 <span className="flex -space-x-1.5">
@@ -87,32 +88,32 @@ export function JoinPage() {
               )}
               <span>
                 {full
-                  ? 'Hier bauen schon vier zusammen. Versuche es später noch einmal.'
+                  ? t('Hier bauen schon vier zusammen. Versuche es später noch einmal.')
                   : who
-                    ? `${who}.`
+                    ? who
                     : state === 'connecting'
-                      ? 'Verbindet …'
+                      ? t('Verbindet …')
                       : state === 'lost'
-                        ? 'Keine Verbindung. Prüfe dein Internet.'
-                        : 'Gerade ist niemand da. Du kannst trotzdem schon anfangen.'}
+                        ? t('Keine Verbindung. Prüfe dein Internet.')
+                        : t('Gerade ist niemand da. Du kannst trotzdem schon anfangen.')}
               </span>
             </div>
             <label className="mt-4 block text-sm font-semibold">
-              Wie heißt du?
+              {t('Wie heißt du?')}
               <input
                 type="text"
                 value={name}
                 maxLength={20}
                 autoComplete="given-name"
-                placeholder="So sehen dich die anderen"
+                placeholder={t('So sehen dich die anderen')}
                 onChange={(e) => setName(e.target.value)}
                 className="mt-1.5 h-12 w-full rounded-xl border border-[#4a3d32] bg-black/30 px-3.5 text-base focus:border-[#e08a3c] focus:outline-none"
               />
             </label>
             <button type="submit" disabled={full} className="start-primary w-full disabled:opacity-50">
-              Mitbauen
+              {t('Mitbauen')}
             </button>
-            <p className="mt-3 text-xs leading-relaxed text-[#cbbba8]">Du brauchst kein Konto. Das Bauwerk bleibt danach auch in deinem Browser gespeichert.</p>
+            <p className="mt-3 text-xs leading-relaxed text-[#cbbba8]">{t('Du brauchst kein Konto. Das Bauwerk bleibt danach auch in deinem Browser gespeichert.')}</p>
           </form>
         )}
       </section>

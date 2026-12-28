@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import { Html, Line } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
@@ -47,7 +48,7 @@ export function CenterOfMass() {
       {labelReady && (
         <Html position={[center[0], center[1] + 1.3, center[2]]} center style={{ pointerEvents: 'none' }} zIndexRange={[20, 0]}>
           <div className="rounded-lg bg-(--panel) px-2 py-1 text-xs font-semibold whitespace-nowrap text-ink shadow">
-            Schwerpunkt · {formatCm(center[1])} cm hoch
+            {t('Schwerpunkt ·')}{' '}{formatCm(center[1])}{' '}{t('cm hoch')}
           </div>
         </Html>
       )}

@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import type { KaplaPlank } from './kaplaConstants';
 import { sanitizePlanks } from './persistence';
 import { lastStep } from './stepPlanner';
@@ -225,7 +226,7 @@ export function renameProject(id: string, name: string): void {
 export function duplicateProject(id: string): Project | null {
   const project = readProject(id);
   if (!project) return null;
-  return createProject(`${project.name.slice(0, 52)} (Kopie)`, project.planks, project.activeStep);
+  return createProject(t('{name} (Kopie)', { name: project.name.slice(0, 52) }), project.planks, project.activeStep);
 }
 
 /** Neue Bauwerke gehören gleich zum angemeldeten Konto. */

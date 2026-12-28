@@ -1,5 +1,6 @@
 'use client';
 
+import { formatNumber, t } from '@/lib/i18n';
 import { Download, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { imageSize, takePicture, toPng, type ImageBackground } from '@/lib/snapshot';
@@ -58,13 +59,13 @@ export function ImageDialog() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${projectName.replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim() || 'Bauwerk'}.png`;
+      link.download = `${projectName.replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim() || t('Bauwerk')}.png`;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
       close();
     } catch (error) {
       console.error(error);
-      notify('So groß schafft es dieses Gerät nicht. Wähle eine kleinere Größe', true);
+      notify(t('So groß schafft es dieses Gerät nicht. Wähle eine kleinere Größe'), true);
       setBusy(false);
     }
   };
@@ -80,23 +81,23 @@ export function ImageDialog() {
       <div className="space-y-4 p-5">
         <div className="flex items-center justify-between">
           <h2 id="bild-titel" className="text-lg font-bold">
-            Bild speichern
+            {t('Bild speichern')}
           </h2>
-          <IconButton icon={X} label="Schließen" shortcut="Esc" onClick={close} />
+          <IconButton icon={X} label={t('Schließen')} shortcut="Esc" onClick={close} />
         </div>
         <div className={`flex min-h-40 items-center justify-center overflow-hidden rounded-xl border border-line ${background === 'transparent' ? 'checkerboard' : ''}`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- frisch gezeichnetes Bild aus der Szene */}
-          {preview && <img src={preview} alt="Vorschau des Bildes" className="max-h-[42vh] w-full object-contain" />}
+          {preview && <img src={preview} alt={t('Vorschau des Bildes')} className="max-h-[42vh] w-full object-contain" />}
         </div>
-        <Section title="Hintergrund">
-          <Segmented label="Hintergrund" value={background} options={BACKGROUNDS} onChange={setBackground} />
+        <Section title={t('Hintergrund')}>
+          <Segmented label={t('Hintergrund')} value={background} options={BACKGROUNDS} onChange={setBackground} />
         </Section>
-        <Section title="Größe" aside={pixels && <span className="text-[11px] font-semibold text-muted">{pixels.map((n) => n.toLocaleString('de-DE')).join(' × ')} Pixel</span>}>
-          <Segmented label="Größe" value={size} options={SIZES} onChange={setSize} />
+        <Section title={t('Größe')} aside={pixels && <span className="text-[11px] font-semibold text-muted">{pixels.map((n) => formatNumber(n)).join(' × ')}{' '}{t('Pixel')}</span>}>
+          <Segmented label={t('Größe')} value={size} options={SIZES} onChange={setSize} />
         </Section>
-        <p className="text-xs text-muted">{background === 'scene' ? 'Das Bild zeigt genau deine Ansicht.' : 'Das Bauwerk füllt das Bild, gesehen aus deiner Blickrichtung.'} Drehe es vorher so, wie du es haben willst.</p>
+        <p className="text-xs text-muted">{background === 'scene' ? t('Das Bild zeigt genau deine Ansicht.') : t('Das Bauwerk füllt das Bild, gesehen aus deiner Blickrichtung.')}{' '}{t('Drehe es vorher so, wie du es haben willst.')}</p>
         <button type="button" disabled={busy || !preview} onClick={() => void save()} className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent text-sm font-semibold text-accent-ink disabled:opacity-60">
-          <Download size={16} aria-hidden /> {busy ? 'Zeichnet …' : 'Als PNG speichern'}
+          <Download size={16} aria-hidden /> {busy ? t('Zeichnet …') : t('Als PNG speichern')}
         </button>
       </div>
     </dialog>

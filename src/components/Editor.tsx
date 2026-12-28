@@ -1,5 +1,6 @@
 'use client';
 
+import { formatNumber, t } from '@/lib/i18n';
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { createTestScene } from '@/lib/testScene';
@@ -61,9 +62,9 @@ function openFromAddress(params: URLSearchParams) {
   const template = getTemplate(params.get('vorlage') ?? '');
   const project = id ? readProject(id) : params.has('neu') || template ? null : listProjects()[0];
   if (project) openProject(project);
-  else if (template) openDraft(template.name, template.planks, lastStep(template.planks));
+  else if (template) openDraft(t(template.name), template.planks, lastStep(template.planks));
   else openDraft();
-  if (id && !project) useKaplaStore.getState().notify('Dieses Bauwerk gibt es in diesem Browser nicht');
+  if (id && !project) useKaplaStore.getState().notify(t('Dieses Bauwerk gibt es in diesem Browser nicht'));
 }
 
 async function start(isActive: () => boolean): Promise<Stage> {
@@ -109,8 +110,6 @@ async function start(isActive: () => boolean): Promise<Stage> {
   return { state: 'ready', debug: params.has('debug') };
 }
 
-const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
-
 function DebugPanel({ report }: { report: PerformanceReport | null }) {
   const [busy, setBusy] = useState(false);
   return (
@@ -124,15 +123,15 @@ function DebugPanel({ report }: { report: PerformanceReport | null }) {
           void window.kaplaMessung?.(5).finally(() => setBusy(false));
         }}
       >
-        {busy ? 'Misst …' : '5 Sekunden messen'}
+        {busy ? t('Misst …') : t('5 Sekunden messen')}
       </button>
       {report && (
         <p className="leading-relaxed" data-testid="messung">
-          {number.format(report.averageFps)} Bilder/s, Median {number.format(report.medianMs)} ms, p95{' '}
-          {number.format(report.p95Ms)} ms
+          {formatNumber(report.averageFps)}{' '}{t('Bilder/s, Median')}{' '}{formatNumber(report.medianMs)}{' '}{t('ms, p95')}{' '}
+          {formatNumber(report.p95Ms)}{' '}{t('ms')}
           <br />
-          CPU je Bild {number.format(report.submitMs)} ms, {report.drawCalls} Draw Calls,{' '}
-          {report.triangles.toLocaleString('de-DE')} Dreiecke
+          {t('CPU je Bild')}{' '}{formatNumber(report.submitMs)}{' '}{t('ms,')}{' '}{report.drawCalls}{' '}{t('Draw Calls,')}{' '}
+          {formatNumber(report.triangles)}{' '}{t('Dreiecke')}
           <br />
           <span className="text-muted">{report.renderer}</span>
         </p>
@@ -183,8 +182,8 @@ export function Editor() {
         <img src="/icon.svg" alt="" width={52} height={52} />
         <p className="max-w-sm text-sm font-medium">
           {stage.state === 'loading'
-            ? 'Der Bauplatz wird vorbereitet …'
-            : 'Dein Browser zeigt keine 3D-Grafik an. Bitte schalte die Hardwarebeschleunigung ein oder nutze einen aktuellen Chrome, Edge, Firefox oder Safari.'}
+            ? t('Der Bauplatz wird vorbereitet …')
+            : t('Dein Browser zeigt keine 3D-Grafik an. Bitte schalte die Hardwarebeschleunigung ein oder nutze einen aktuellen Chrome, Edge, Firefox oder Safari.')}
         </p>
       </main>
     );
@@ -198,13 +197,13 @@ export function Editor() {
           <div className="grid size-full grid-cols-2">
             <div className="relative min-w-0 border-r border-line">
               <p className="pointer-events-none absolute top-16 left-1/2 z-10 -translate-x-1/2 rounded-full bg-(--panel) px-3 py-1 text-xs font-semibold text-ink">
-                Von vorn
+                {t('Von vorn')}
               </p>
               <KaplaScene lock="front" />
             </div>
             <div className="relative min-w-0">
               <p className="pointer-events-none absolute top-16 left-1/2 z-10 -translate-x-1/2 rounded-full bg-(--panel) px-3 py-1 text-xs font-semibold text-ink">
-                Von oben
+                {t('Von oben')}
               </p>
               <KaplaScene lock="top" simulate={false} onReport={stage.debug ? setReport : undefined} />
             </div>

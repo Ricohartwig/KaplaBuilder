@@ -79,6 +79,14 @@ Die Physik rechnet mit verringerter Schwerkraft und Dämpfung, damit hohe Türme
 - Die Nachrichten laufen über Supabase Realtime (`wire.ts`), gespeichert wird dort nichts. Nötig sind `NEXT_PUBLIC_SUPABASE_URL` und `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 - Der Code im Link ist der einzige Schlüssel. Er steht hinter dem `#` und landet in keinem Serverprotokoll.
 
+## Sprachen
+
+Deutsch und Englisch. Der deutsche Text steht im Code und ist zugleich der Schlüssel: `t('Bauwerk laden')`, mit Werten `t('{n} Steine gewählt', { n })`. Tabellen behalten ihren deutschen Text, übersetzt wird beim Zeichnen.
+
+- `src/lang/en.ts` ist das Wörterbuch. `tests/language.test.ts` durchsucht den Quelltext und schlägt fehl, wenn ein Text fehlt oder übrig ist.
+- `src/proxy.ts` wählt die Sprache nach dem Cookie `sprache`, sonst nach dem Browser. Die Adressen sind für beide gleich, `/en` und `/de` schalten um.
+- Nur wer Englisch liest, lädt das Wörterbuch.
+
 ## Konto und Cloud
 
 Das Konto erscheint erst mit `NEXT_PUBLIC_KONTO=1`.

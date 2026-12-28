@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import type { KaplaPlank } from '../kaplaConstants';
 import {
   cleanName,
@@ -131,7 +132,7 @@ export async function syncProjects(remote: Remote, owner: string, hooks: SyncHoo
     } else if (!dirty) {
       await download(id, updatedAt);
     } else {
-      const copy: Project = { ...local, id: createProjectId(), name: cleanName(`${local.name.slice(0, 44)} (dieses Gerät)`), owner };
+      const copy: Project = { ...local, id: createProjectId(), name: cleanName(t('{name} (dieses Gerät)', { name: local.name.slice(0, 44) })), owner };
       delete copy.synced;
       await download(id, updatedAt, copy);
     }

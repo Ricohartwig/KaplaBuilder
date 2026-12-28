@@ -1,3 +1,5 @@
+import { formatNumber } from './i18n';
+
 /** Reales Verhältnis 1 : 3 : 15. Eine Unit entspricht der Steindicke von 7,8 mm. */
 export const UNIT_MM = 7.8;
 export const UNIT_CM = UNIT_MM / 10;
@@ -71,8 +73,6 @@ export function boxesNeeded(count: number): { size: number; count: number }[] {
   return result;
 }
 
-const cmFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
 export function formatCm(units: number): string {
-  return cmFormat.format(units * UNIT_CM);
+  return formatNumber(units * UNIT_CM, 1, true);
 }
