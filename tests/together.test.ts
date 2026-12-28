@@ -268,6 +268,16 @@ describe('Raum', () => {
     expect(ids(b.state.planks)).toEqual(['a', 'neu']);
   });
 
+  it('lässt Zuschauer keine Steine sperren', async () => {
+    const net = new Net();
+    const a = person(net, 'a', { planks: [stone('a')], host: true });
+    const visitor = net.join();
+    visitor.wire.send({ t: 'here', from: 'x', name: 'X', lobby: true, digest: '', stones: 0, holding: ['a'], since: Date.now() });
+    visitor.wire.send({ t: 'hand', from: 'x', hand: null, holding: ['a'], walk: null });
+    await wait(500);
+    expect(a.state.peers[0]).toMatchObject({ lobby: true, holding: [] });
+  });
+
   it('schickt auf unverlangte Stände nicht das ganze Bauwerk hinaus', async () => {
     const net = new Net();
     person(net, 'a', { planks: Array.from({ length: 300 }, (_, i) => stone(`s${i}`, i)), host: true });

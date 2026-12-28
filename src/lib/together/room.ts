@@ -71,6 +71,7 @@ const MAX_PARTS = 200;
 const MAX_VISITORS = 8;
 /** So viele Nachrichten je Sekunde liest ein Fenster. Der Rest fällt weg und gleicht sich später ab. */
 const MAX_PER_SECOND = 400;
+const MAX_ENTRIES_PER_SECOND = 25_000;
 
 const cleanPerson = (value: unknown) => (typeof value === 'string' && value.replace(/\s+/g, ' ').trim().slice(0, 20)) || 'Gast';
 const cleanIds = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && v.length <= 64).slice(0, 500) : []);
@@ -89,7 +90,8 @@ export class Room {
   private readonly answered = new Map<string, number>();
   private lastAnswer = 0;
   private lastGreeting = 0;
-  private second = { at: 0, count: 0 };
+  private second = { at: 0, count: 0, entries: 0 };
+  private telling: ReturnType<typeof setTimeout> | undefined;
   private asked: { to: string; at: number } | null = null;
   private ready = false;
   private closed = false;
@@ -158,7 +160,15 @@ export class Room {
     if (gone) this.tellPeers();
   }
 
+  /** Kurz sammeln: Drei Mitbauer melden zusammen fast dreißigmal in der Sekunde, wo ihr Stein ist. */
   private tellPeers() {
+    this.telling ??= setTimeout(() => {
+      this.telling = undefined;
+      this.tellNow();
+    }, 40);
+  }
+
+  private tellNow() {
     // Farben nach Ankunft, damit jeder jeden in derselben Farbe sieht.
     const order = [...this.people.values()].filter((p) => !p.lobby).sort((a, b) => a.since - b.since);
     const mine = this.since;
@@ -180,10 +190,11 @@ export class Room {
 
   private receive(raw: unknown) {
     if (this.closed || typeof raw !== 'object' || raw === null) return;
-    const now = Date.now();
-    if (now - this.second.at > 1000) this.second = { at: now, count: 0 };
-    if (++this.second.count > MAX_PER_SECOND) return;
     const message = raw as Record<string, unknown> & { t?: string };
+    const now = Date.now();
+    if (now - this.second.at > 1000) this.second = { at: now, count: 0, entries: 0 };
+    if (Array.isArray(message.list)) this.second.entries += message.list.length;
+    if (++this.second.count > MAX_PER_SECOND || this.second.entries > MAX_ENTRIES_PER_SECOND) return;
     const { t, from } = message;
     if (typeof from !== 'string' || from.length > 24 || from === this.me) return;
     if ('to' in message && message.to !== this.me) return;
@@ -213,7 +224,8 @@ export class Room {
       case 'title':
         return builder ? this.takeTitle(message.title) : undefined;
       case 'hand':
-        if (!person) return;
+        // Wer nur zuschaut, hat nichts in der Hand und sperrt nichts.
+        if (!person || !builder) return;
         person.hand = readHand(message.hand);
         person.holding = cleanIds(message.holding);
         person.walk = readWalk(message.walk);
@@ -239,7 +251,7 @@ export class Room {
       id,
       name: cleanPerson(message.name),
       color: known?.color ?? 0,
-      holding: cleanIds(message.holding),
+      holding: lobby ? [] : cleanIds(message.holding),
       hand: known?.hand ?? null,
       walk: known?.walk ?? null,
       lobby,
@@ -377,6 +389,7 @@ export class Room {
     this.closed = true;
     this.timers.forEach(clearInterval);
     clearTimeout(this.pendingHand);
+    clearTimeout(this.telling);
     this.wire.close();
   }
 }
