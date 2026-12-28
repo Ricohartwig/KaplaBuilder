@@ -22,7 +22,7 @@ import {
   Vector2,
   type BufferGeometry,
 } from 'three';
-import { noise2, placing, Sculpture, terrain } from '@/lib/three/sculpt';
+import { noise2, placing, Sculpture, spike, terrain } from '@/lib/three/sculpt';
 import { ISLAND_WALK, layoutOf, plotRadius, random, type Layout, type PlotSize, type Spot } from '@/lib/worlds';
 import { clock, Form, GroundShade, Motes, Sky, Swarm, useForm, WorldTone, type SkyLook } from './parts';
 
@@ -134,7 +134,7 @@ function plaza(inner: number): BufferGeometry {
   for (let i = 0; i < 16; i++) {
     const long = i % 2 === 0;
     const a = (i / 16) * Math.PI * 2;
-    s.add(new ConeGeometry(long ? 3.4 : 2.4, long ? 17 : 11, 2).rotateX(-Math.PI / 2).scale(1, 0.001, 1).translate(0, 0.02 + i * 0.001, long ? -8.5 : -5.5), { turn: [0, a, 0] }, { color: long ? '#c0785a' : '#6f8fa8', vary: 0 });
+    s.add(spike(long ? 6.4 : 4.4, long ? 17 : 11).translate(0, 0.02 + i * 0.001, 0), { turn: [0, a, 0] }, { color: long ? '#c0785a' : '#6f8fa8', vary: 0 });
   }
   const rand = random(17);
   for (let k = 0; k < rings; k++) {

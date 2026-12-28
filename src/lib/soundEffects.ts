@@ -97,12 +97,16 @@ export function playKnock(strength: number, pan: number, slow: boolean): void {
   });
 }
 
-export type Ground = 'holz' | 'stein' | 'wiese' | 'sand';
+export type Ground = 'holz' | 'stein' | 'wiese' | 'sand' | 'schnee' | 'metall' | 'teppich';
 
 const GROUNDS: Record<WorldId, { plot: Ground; around: Ground }> = {
   wald: { plot: 'holz', around: 'wiese' },
   inseln: { plot: 'stein', around: 'wiese' },
   riff: { plot: 'stein', around: 'sand' },
+  burg: { plot: 'stein', around: 'wiese' },
+  winter: { plot: 'stein', around: 'schnee' },
+  weltraum: { plot: 'metall', around: 'sand' },
+  zimmer: { plot: 'teppich', around: 'holz' },
 };
 
 /** Worauf die Figur steht. Über dem Boden sind es immer Holzsteine. */

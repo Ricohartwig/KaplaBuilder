@@ -8,6 +8,7 @@ import {
   FIGURE_RADIUS,
   lookBy,
   spawnBody,
+  MOON_GRAVITY,
   stepWalk,
   worldSolids,
   type WalkBody,
@@ -114,6 +115,7 @@ export function WalkMode() {
       },
       dt,
       solids,
+      world === 'weltraum' ? MOON_GRAVITY : undefined,
     );
     const pose = body.current;
     if (jump && !pose.grounded) {

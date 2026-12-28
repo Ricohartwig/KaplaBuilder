@@ -6,6 +6,7 @@ import {
   FIGURE_HEIGHT,
   groundHeight,
   spawnBody,
+  MOON_GRAVITY,
   stepWalk,
   WALK_RADIUS,
   WALK_STONES,
@@ -135,5 +136,22 @@ describe('Laufen', () => {
       expect(Math.hypot(body.x, body.z)).toBeLessThanOrEqual(walkRadius(id));
       for (const t of solids.trunks) if (body.y < t.h) expect(Math.hypot(body.x - t.x, body.z - t.z)).toBeGreaterThan(t.r);
     }
+  });
+});
+
+describe('Springen auf dem Mond', () => {
+  it('trägt mehr als doppelt so hoch und landet trotzdem wieder', () => {
+    const leap = (gravity?: number) => {
+      let body = spawnBody('klein');
+      let top = 0;
+      body = stepWalk(body, { ...idle, jump: true }, 1 / 60, empty, gravity);
+      for (let i = 0; i < 400 && !body.grounded; i++) {
+        body = stepWalk(body, idle, 1 / 60, empty, gravity);
+        top = Math.max(top, body.y);
+      }
+      expect(body.grounded).toBe(true);
+      return top;
+    };
+    expect(leap(MOON_GRAVITY)).toBeGreaterThan(leap() * 2);
   });
 });
