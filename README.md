@@ -63,6 +63,15 @@ Die Physik rechnet mit verringerter Schwerkraft und Dämpfung, damit hohe Türme
 - **Festhalten:** Vor dem Erstellen wird jeder Zwischenstand geprüft. Wackelige Schritte tragen den Hinweis „Gut festhalten!“.
 - **Steinvorrat:** Wer seine Steine einträgt, sieht vor dem Druck, was fehlt.
 
+## Konto und Cloud
+
+Ein Konto ist freiwillig. Angemeldet liegen die Bauwerke zusätzlich in Supabase und erscheinen auf allen Geräten. Gebaut wird immer auf der Fassung im Browser, der Abgleich läuft im Hintergrund und funktioniert auch nach einer Pause ohne Internet. Ändern zwei Geräte dasselbe Bauwerk, bleiben beide Fassungen erhalten.
+
+- `.env.example` nennt die beiden nötigen Werte. Ohne sie ist die Anmeldung ausgeblendet.
+- `supabase/migrations` enthält Tabelle und Zugriffsrechte: Jedes Konto sieht nur seine eigenen Bauwerke.
+- `src/lib/cloud/sync.ts` ist der Abgleich, `src/store/account.ts` Anmeldung und Zeitplan.
+- In Supabase müssen unter „URL Configuration“ die Adressen der App eingetragen sein, dazu Google als Anbieter und ein eigener E-Mail-Versand (SMTP).
+
 ## Aufbau
 
 - `src/lib`: Maße, Geometrie, Einrasten, Symmetrie, Ebenen und Speichern, ohne React. `src/lib/three` enthält Materialien und das Instancing.

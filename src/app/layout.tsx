@@ -2,6 +2,7 @@ import '@fontsource-variable/figtree';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { AccountStarter } from '@/components/AccountStarter';
 
 export const metadata: Metadata = {
   title: 'KaplaStudio 3D',
@@ -14,7 +15,10 @@ export const viewport: Viewport = { themeColor: '#1c1815' };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="de" data-theme="dark" suppressHydrationWarning>
-      <body>{children}</body>
+      <body>
+        <AccountStarter />
+        {children}
+      </body>
     </html>
   );
 }
