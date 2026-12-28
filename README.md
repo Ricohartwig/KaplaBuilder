@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit „Bauwerk starten“ auf den eigenen Bauplatz. „Bauwerk laden“ öffnet eine gesicherte Datei. Im Editor liegen „Sichern“ und „Laden“ rechts beim Bauwerk. Auf schmalen Fenstern liegen Ansichten und Extras der oberen Leiste in den Menüs „Ansicht“ und „Mehr“. Im Baumodus schaltet ein Knopf rechts oben zwischen dem normalen Hintergrund und einer 3D-Welt im Comic-Stil um: eine weite Wiese in einem Tal, ringsherum ferne Berge, dazu ein großer Bauplatz, Bäume, Blumen und Schmetterlinge. Daneben startet der Laufmodus: Die Figur ist so groß wie ein Stein, man geht mit WASD, sieht sich mit der Maus um und springt mit der Leertaste. Die Grenze liegt 40 flache Steine vom Zentrum entfernt. Escape führt zurück zum Bauen. Dazu läuft eine ruhige Hintergrundmusik. Die Lautstärke stellen die Tasten `+` und `−` oder die Knöpfe rechts oben. Darunter liegen neun Beispiel-Vorlagen, darunter der Helix-Turm und das Haus mit Turm. Ein Klick öffnet das Bauwerk im Editor. Liegt schon ein eigener Entwurf vor, fragt die Startseite vorher nach. Der Entwurf wird automatisch im Browser gespeichert.
+Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit „Bauwerk starten“ auf den eigenen Bauplatz. „Bauwerk laden“ öffnet eine gesicherte Datei. Im Editor liegen „Sichern“ und „Laden“ rechts beim Bauwerk. Auf schmalen Fenstern liegen Ansichten und Extras der oberen Leiste in den Menüs „Ansicht“ und „Mehr“. Im Baumodus schaltet ein Knopf rechts oben zwischen dem normalen Hintergrund und einer 3D-Welt im Comic-Stil um: eine weite Wiese in einem Tal, ringsherum ferne Berge, dazu ein großer Bauplatz, Bäume, Blumen und Schmetterlinge. Daneben startet der Laufmodus: Die Figur ist so groß wie ein Stein, man geht mit WASD, sieht sich mit der Maus um und springt mit der Leertaste. Die Grenze liegt 40 flache Steine vom Zentrum entfernt. Escape führt zurück zum Bauen. Dazu läuft eine ruhige Hintergrundmusik. Die Lautstärke stellen die Tasten `+` und `−` oder die Knöpfe rechts oben. Darunter liegen neun Beispiel-Vorlagen, darunter der Helix-Turm und das Haus mit Turm. Ein Klick öffnet das Bauwerk im Editor. Ein eigenes Projekt wird daraus erst mit der ersten Änderung. „Meine Projekte“ zeigt alle Bauwerke dieses Browsers, dort lassen sie sich umbenennen, kopieren und löschen. Jedes wird für sich automatisch gespeichert. Neben dem Namen steht, ob das geklappt hat.
 
 | Befehl | Zweck |
 | --- | --- |
@@ -67,7 +67,8 @@ Die Physik rechnet mit verringerter Schwerkraft und Dämpfung, damit hohe Türme
 
 - `src/lib`: Maße, Geometrie, Einrasten, Symmetrie, Ebenen und Speichern, ohne React. `src/lib/three` enthält Materialien und das Instancing.
 - `src/lib/stepPlanner.ts` und `src/lib/physics.ts`: Reihenfolge der Schritte und Simulation mit Rapier.
-- `src/store`: Zustand der App (Zustand, Undo mit zundo) und die Aktionen des Editors.
+- `src/lib/projects.ts`: Liste und Ablage der Projekte im Browser, ein Eintrag je Bauwerk.
+- `src/store`: Zustand der App (Zustand, Undo mit zundo) und die Aktionen des Editors. `projectSession.ts` öffnet und speichert das offene Projekt.
 - `src/components/canvas`: 3D-Szene, Stein in der Hand, Kamera, Licht.
 - `src/components/ui`: Leisten, Bedienfelder, Tastenkürzel.
 

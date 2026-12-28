@@ -3,7 +3,11 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { createTestScene } from '@/lib/testScene';
-import { loadProject, STORAGE_KEY, useKaplaStore } from '@/store/useKaplaStore';
+import { adoptLegacyProject, listProjects, readProject, STORAGE_KEY } from '@/lib/projects';
+import { lastStep } from '@/lib/stepPlanner';
+import { getTemplate } from '@/lib/templates';
+import { closeProject, openDraft, openProject } from '@/store/projectSession';
+import { loadSettings, useKaplaStore } from '@/store/useKaplaStore';
 import type { PerformanceReport } from './canvas/PerformanceProbe';
 import { BuildMusic } from './ui/BuildMusic';
 import { ClearConfirm } from './ui/ClearConfirm';
@@ -13,6 +17,7 @@ import { LeftToolbar } from './ui/LeftToolbar';
 import { SimulationBar } from './ui/SimulationBar';
 import { TimelineBar } from './ui/TimelineBar';
 import { RightPanel } from './ui/RightPanel';
+import { SaveWarning } from './ui/SaveStatus';
 import { ShortcutsModal } from './ui/ShortcutsModal';
 import { Toast } from './ui/Toast';
 import { TopBar } from './ui/TopBar';
@@ -33,19 +38,38 @@ function supportsWebGL(): boolean {
   }
 }
 
-async function start(): Promise<Stage> {
+/** Öffnet, was die Adresse nennt, sonst das zuletzt geänderte Bauwerk. */
+function openFromAddress(params: URLSearchParams) {
+  const id = params.get('projekt');
+  const template = getTemplate(params.get('vorlage') ?? '');
+  const project = id ? readProject(id) : params.has('neu') || template ? null : listProjects()[0];
+  if (project) openProject(project);
+  else if (template) openDraft(template.name, template.planks, lastStep(template.planks));
+  else openDraft();
+  if (id && !project) useKaplaStore.getState().notify('Dieses Bauwerk gibt es in diesem Browser nicht');
+}
+
+async function start(isActive: () => boolean): Promise<Stage> {
   const params = new URLSearchParams(window.location.search);
   const testCount = Number(params.get('testszene'));
   if (testCount > 0) {
     // Eigener Speicherplatz, damit die Testszene nie das echte Projekt überschreibt.
     useKaplaStore.persist.setOptions({ name: 'kaplastudio-testszene' });
-    await loadProject();
-    useKaplaStore.setState({ planks: createTestScene(Math.min(5000, Math.round(testCount))), projectName: 'Testszene' });
+    closeProject();
+    await loadSettings();
+    useKaplaStore.setState({
+      planks: createTestScene(Math.min(5000, Math.round(testCount))),
+      projectName: 'Testszene',
+      projectId: null,
+      saveStatus: null,
+    });
     useKaplaStore.temporal.getState().clear();
   } else {
-    // Nach einer Testszene wieder das echte Projekt laden, nicht deren eigenen Speicher.
+    // Nach einer Testszene wieder die echten Einstellungen laden, nicht deren eigenen Speicher.
     useKaplaStore.persist.setOptions({ name: STORAGE_KEY });
-    await loadProject();
+    adoptLegacyProject();
+    await loadSettings();
+    if (isActive()) openFromAddress(params);
   }
   if (!supportsWebGL()) return { state: 'unsupported' };
   // Die Seite kann ohne Neuladen zurückkommen. Dann darf keine alte Schritt- oder Explosionsansicht bleiben.
@@ -57,7 +81,6 @@ async function start(): Promise<Stage> {
     selection: [],
     carry: null,
     planOpen: false,
-    fileDialogOpen: false,
     clearDialogOpen: false,
     walkMode: false,
   });
@@ -110,9 +133,10 @@ export function Editor() {
 
   useEffect(() => {
     let active = true;
-    void start().then((next) => active && setStage(next));
+    void start(() => active).then((next) => active && setStage(next));
     return () => {
       active = false;
+      closeProject();
     };
   }, []);
 
@@ -159,6 +183,7 @@ export function Editor() {
       </div>
       <BuildMusic />
       <TopBar />
+      <SaveWarning />
       {mode === 'edit' && (
         <>
           {!walkMode && <LeftToolbar />}

@@ -6,7 +6,8 @@ import { NATURAL_COLOR, type KaplaPlank, type PlankOrientation, type PlankPose, 
 import { clampMusicVolume, DEFAULT_MUSIC_VOLUME } from '@/lib/buildMusic';
 import { sanitizeStock } from '@/lib/stock';
 import { withLayers } from '@/lib/layers';
-import { createDebouncedStorage, sanitizePlanks } from '@/lib/persistence';
+import { createDebouncedStorage } from '@/lib/persistence';
+import { STORAGE_KEY } from '@/lib/projects';
 import type { SymmetryMode } from '@/lib/symmetry';
 
 export type Tool = 'build' | 'select' | 'delete' | 'pick' | 'measure';
@@ -20,6 +21,8 @@ export type TiltAxis = 'pitch' | 'roll';
 export type AngleStep = 1 | 5 | 15;
 /** edit: bauen, steps: Bauschritte ansehen, sim: Schwerkraft */
 export type Stage = 'edit' | 'steps' | 'sim';
+/** new: noch kein Projekt, null: wird gar nicht gespeichert (Testszene) */
+export type SaveStatus = 'new' | 'saving' | 'saved' | 'error';
 export type SimTool = 'push' | 'drag' | 'remove' | 'drop';
 export type ViewPreset = 'iso' | 'front' | 'side' | 'top' | 'focus' | 'toggleTop';
 
@@ -36,9 +39,11 @@ export interface Carry {
   grab: Vec2;
 }
 
+/** Das Bauwerk selbst. `projectSession` speichert es, jedes Projekt für sich. */
 interface DocumentState {
   planks: KaplaPlank[];
   projectName: string;
+  activeStep: number;
 }
 
 export interface PlanSettings {
@@ -59,7 +64,6 @@ interface SettingsState {
   magnet: boolean;
   collisionMode: CollisionMode;
   symmetry: SymmetryMode;
-  activeStep: number;
   viewMode: ViewMode;
   theme: Theme;
   backdrop: Backdrop;
@@ -88,6 +92,9 @@ export interface SimControls {
 }
 
 interface TransientState {
+  /** Offenes Projekt. Null, solange es noch keines gibt. */
+  projectId: string | null;
+  saveStatus: SaveStatus | null;
   stage: Stage;
   shownStep: number;
   /** 0 bis 1 */
@@ -105,8 +112,6 @@ interface TransientState {
   carry: Carry | null;
   helpOpen: boolean;
   planOpen: boolean;
-  /** Ersetzen-Dialog einer geladenen Datei. Solange er offen ist, ändern Editor-Kürzel das Bauwerk nicht. */
-  fileDialogOpen: boolean;
   /** Nachfrage, bevor alles abgeräumt wird. */
   clearDialogOpen: boolean;
   /** Ego-Lauf durch die 3D-Welt. */
@@ -127,15 +132,14 @@ interface Actions {
   view: (preset: ViewPreset) => void;
 }
 
-type DocumentName = Pick<DocumentState, 'projectName'>;
+type DocumentName = Pick<DocumentState, 'projectName' | 'activeStep'>;
 export type KaplaState = DocumentState & SettingsState & TransientState & Actions;
-type Persisted = DocumentState & SettingsState;
+type Persisted = SettingsState;
 
 export function createId(): string {
   return Math.random().toString(36).slice(2, 8) + Date.now().toString(36);
 }
 
-export const STORAGE_KEY = 'kaplastudio-projekt';
 const HISTORY_LIMIT = 200;
 
 export const useKaplaStore = create<KaplaState>()(
@@ -169,6 +173,8 @@ export const useKaplaStore = create<KaplaState>()(
         plan: { author: '', description: '', style: 'color', layout: 'kids', template: true, check: true },
         stock: {},
 
+        projectId: null,
+        saveStatus: null,
         stage: 'edit',
         shownStep: 1,
         explosion: 0,
@@ -184,7 +190,6 @@ export const useKaplaStore = create<KaplaState>()(
         carry: null,
         helpOpen: false,
         planOpen: false,
-        fileDialogOpen: false,
         clearDialogOpen: false,
         walkMode: false,
         toast: null,
@@ -243,8 +248,6 @@ export const useKaplaStore = create<KaplaState>()(
       skipHydration: true,
       storage: createDebouncedStorage<Persisted>(),
       partialize: (s): Persisted => ({
-        planks: s.planks,
-        projectName: s.projectName,
         held: s.held,
         color: s.color,
         tiltAxis: s.tiltAxis,
@@ -253,7 +256,6 @@ export const useKaplaStore = create<KaplaState>()(
         magnet: s.magnet,
         collisionMode: s.collisionMode,
         symmetry: s.symmetry,
-        activeStep: s.activeStep,
         viewMode: s.viewMode,
         theme: s.theme,
         backdrop: s.backdrop,
@@ -275,6 +277,7 @@ export const useKaplaStore = create<KaplaState>()(
         return data;
       },
       merge: (stored, current) => {
+        // Ein Bauwerk aus alten Daten übernimmt `adoptLegacyProject`, hier zählen nur Einstellungen.
         const data = (stored ?? {}) as Partial<Persisted>;
         return {
           ...current,
@@ -285,15 +288,16 @@ export const useKaplaStore = create<KaplaState>()(
           backdrop: data.backdrop === 'world' ? 'world' : 'studio',
           musicVolume: clampMusicVolume(data.musicVolume),
           stock: sanitizeStock(data.stock),
-          planks: withLayers(sanitizePlanks(data.planks)),
+          planks: current.planks,
+          projectName: current.projectName,
+          activeStep: current.activeStep,
         };
       },
     },
   ),
 );
 
-/** Lädt das gespeicherte Projekt. Das Laden selbst ist kein Schritt, den man rückgängig machen kann. */
-export async function loadProject(): Promise<void> {
+/** Lädt die Einstellungen des Editors. Das Bauwerk öffnet `projectSession`. */
+export async function loadSettings(): Promise<void> {
   await useKaplaStore.persist.rehydrate();
-  useKaplaStore.temporal.getState().clear();
 }

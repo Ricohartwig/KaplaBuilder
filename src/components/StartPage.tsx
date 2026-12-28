@@ -4,13 +4,13 @@ import { FolderOpen, Search, Settings, User } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { parseBuildFile, type BuildFile } from '@/lib/buildFile';
-import { hasSavedBuild, savedPlanks, savedProjectName, writeBuildProject, writeTemplateProject } from '@/lib/savedProject';
+import { parseBuildFile } from '@/lib/buildFile';
+import { adoptLegacyProject, createProject, listProjects, noProjects, subscribeProjects } from '@/lib/projects';
 import { getTemplate, listTemplates, type Template } from '@/lib/templates';
+import { changedAt, countText, ProjectList, ProjectPreview } from './ProjectList';
 import { StartParticles } from './StartParticles';
 import { TemplatePreview } from './TemplatePreview';
 
-type Pending = { kind: 'template'; template: Template } | { kind: 'file'; build: BuildFile };
 type Filter = 'alle' | '50' | 'mittel' | 'gross' | 'statik';
 
 const NAV = [
@@ -31,11 +31,6 @@ const FILTERS: { id: Filter; label: string }[] = [
 
 const SHOWCASE = ['kleiner-turm', 'drehsaeule', 'bruecke', 'helix-turm', 'turmbruecke'];
 
-function recentSnapshot(): string {
-  if (!hasSavedBuild()) return '';
-  return `${savedProjectName()}\n${savedPlanks().length}`;
-}
-
 function matches(template: Template, filter: Filter, query: string): boolean {
   const text = query.trim().toLowerCase();
   if (text && !template.name.toLowerCase().includes(text)) return false;
@@ -49,12 +44,12 @@ function matches(template: Template, filter: Filter, query: string): boolean {
 export function StartPage() {
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
-  const [pending, setPending] = useState<Pending | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('alle');
-  const recentRaw = useSyncExternalStore(() => () => {}, recentSnapshot, () => '');
-  const recent = recentRaw ? { name: recentRaw.split('\n')[0]!, count: Number(recentRaw.split('\n')[1]) } : null;
+  const projects = useSyncExternalStore(subscribeProjects, listProjects, noProjects);
+  const search = query.trim().toLowerCase();
+  const shownProjects = search ? projects.filter((p) => p.name.toLowerCase().includes(search)) : projects;
 
   const templates = useMemo(() => {
     const all = listTemplates();
@@ -67,24 +62,11 @@ export function StartPage() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = 'dark';
+    adoptLegacyProject();
   }, []);
 
-  const openTemplate = (template: Template) => {
-    writeTemplateProject(template);
-    router.push('/bauen');
-  };
-
-  const openBuild = (build: BuildFile) => {
-    writeBuildProject(build.name, build.planks);
-    router.push('/bauen');
-  };
-
-  const choose = (id: string) => {
-    const template = getTemplate(id);
-    if (!template) return;
-    if (hasSavedBuild()) setPending({ kind: 'template', template });
-    else openTemplate(template);
-  };
+  const openProject = (id: string) => router.push(`/bauen?projekt=${encodeURIComponent(id)}`);
+  const choose = (id: string) => router.push(`/bauen?vorlage=${id}`);
 
   const loadFile = async (file: File | undefined) => {
     if (!file) return;
@@ -94,25 +76,22 @@ export function StartPage() {
       setFileError(read.error);
       return;
     }
-    if (hasSavedBuild()) setPending({ kind: 'file', build: read.build });
-    else openBuild(read.build);
+    try {
+      openProject(createProject(read.build.name, read.build.planks).id);
+    } catch {
+      setFileError('Der Speicher dieses Browsers ist voll oder gesperrt. Lösche ein altes Projekt und versuche es noch einmal.');
+    }
   };
 
-  const confirmPending = () => {
-    if (!pending) return;
-    if (pending.kind === 'template') openTemplate(pending.template);
-    else openBuild(pending.build);
-  };
-
-  const openProjects = () => {
-    if (!hasSavedBuild()) {
+  const showProjects = () => {
+    if (projects.length === 0) {
       setFileError('Noch kein eigenes Bauwerk gespeichert.');
       return;
     }
-    router.push('/bauen');
+    setQuery('');
+    document.getElementById('projekte')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const pendingName = pending?.kind === 'template' ? pending.template.name : pending?.build.name;
   const house = getTemplate('haus-mit-turm');
   const bridge = getTemplate('bruecke');
 
@@ -134,7 +113,7 @@ export function StartPage() {
                 className={item.id === 'start' ? 'start-nav-active' : undefined}
                 onClick={() => {
                   if (item.id === 'vorlagen') document.getElementById('vorlagen')?.scrollIntoView({ behavior: 'smooth' });
-                  if (item.id === 'projekte') openProjects();
+                  if (item.id === 'projekte') showProjects();
                 }}
               >
                 {item.label}
@@ -173,14 +152,14 @@ export function StartPage() {
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#d5c4b2]">
             Stein für Stein, genau wie in der Hand. Konstruieren, Statik prüfen und Baupläne drucken.
           </p>
-          <Link href="/bauen" className="start-primary">
+          <Link href="/bauen?neu" className="start-primary">
             + Bauwerk starten
           </Link>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <button type="button" className="start-secondary" onClick={() => fileInput.current?.click()}>
               <FolderOpen size={15} aria-hidden /> Bauwerk laden
             </button>
-            <button type="button" className="start-secondary" onClick={openProjects}>
+            <button type="button" className="start-secondary" onClick={showProjects}>
               Meine Projekte
             </button>
           </div>
@@ -202,31 +181,30 @@ export function StartPage() {
             </p>
           )}
 
-          <h2 className="mt-5 text-sm font-bold">Zuletzt geöffnet</h2>
+          <h2 className="mt-5 text-sm font-bold">{projects.length > 0 ? 'Zuletzt geändert' : 'Zum Ausprobieren'}</h2>
           <div className="mt-2 grid grid-cols-2 gap-2">
-            {recent && (
-              <button type="button" className="start-recent" onClick={openProjects}>
-                <span className="font-semibold">{recent.name}</span>
-                <span className="text-[11px] text-[#cbbba8]">vor Kurzem · {recent.count} Steine</span>
-              </button>
-            )}
-            {house && (
-              <button type="button" className="start-recent" onClick={() => choose(house.id)}>
-                <TemplatePreview planks={house.planks} title={house.name} className="h-10 w-14" />
-                <span>
-                  <span className="block font-semibold">{house.name}</span>
-                  <span className="text-[11px] text-[#cbbba8]">Vorlage</span>
+            {projects.slice(0, 2).map((project) => (
+              <button key={project.id} type="button" className="start-recent min-w-0" onClick={() => openProject(project.id)}>
+                <ProjectPreview project={project} className="h-10 w-14 shrink-0" />
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold">{project.name}</span>
+                  <span className="block text-[11px] text-[#cbbba8]">
+                    {countText(project.planks.length)} · {changedAt(project.updatedAt)}
+                  </span>
                 </span>
               </button>
-            )}
-            {bridge && !recent && (
-              <button type="button" className="start-recent" onClick={() => choose(bridge.id)}>
-                <TemplatePreview planks={bridge.planks} title={bridge.name} className="h-10 w-14" />
-                <span>
-                  <span className="block font-semibold">{bridge.name}</span>
-                  <span className="text-[11px] text-[#cbbba8]">Vorlage</span>
-                </span>
-              </button>
+            ))}
+            {[house, bridge].slice(0, Math.max(0, 2 - projects.length)).map(
+              (template) =>
+                template && (
+                  <button key={template.id} type="button" className="start-recent" onClick={() => choose(template.id)}>
+                    <TemplatePreview planks={template.planks} title={template.name} className="h-10 w-14" />
+                    <span>
+                      <span className="block font-semibold">{template.name}</span>
+                      <span className="text-[11px] text-[#cbbba8]">Vorlage</span>
+                    </span>
+                  </button>
+                ),
             )}
           </div>
         </section>
@@ -237,11 +215,21 @@ export function StartPage() {
         </div>
       </div>
 
+      {shownProjects.length > 0 && (
+        <section id="projekte" className="mx-auto w-full max-w-[1280px] px-6 pt-4 pb-6" aria-labelledby="projekte-titel">
+          <h2 id="projekte-titel" className="text-lg font-bold">
+            Meine Projekte
+          </h2>
+          <p className="mt-1 text-sm text-[#cbbba8]">Jedes Bauwerk wird für sich gespeichert, in diesem Browser.</p>
+          <ProjectList projects={shownProjects} onOpen={openProject} onError={setFileError} />
+        </section>
+      )}
+
       <section id="vorlagen" className="mx-auto w-full max-w-[1280px] px-6 pt-4 pb-10" aria-labelledby="vorlagen-titel">
         <h2 id="vorlagen-titel" className="text-lg font-bold">
           Beispiel-Vorlagen
         </h2>
-        <p className="mt-1 text-sm text-[#cbbba8]">Wähle ein fertiges Bauwerk, um im Editor weiterzubauen und deinen Bauplan zu drucken.</p>
+        <p className="mt-1 text-sm text-[#cbbba8]">Wähle ein fertiges Bauwerk, um im Editor weiterzubauen und deinen Bauplan zu drucken. Deine eigenen Projekte bleiben dabei erhalten.</p>
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Vorlagen filtern">
           {FILTERS.map((item) => (
             <button
@@ -277,26 +265,6 @@ export function StartPage() {
         )}
       </section>
 
-      {pending && pendingName && (
-        <div className="start-confirm fixed inset-0 z-30 flex items-end justify-center bg-black/55 p-4 sm:items-center" role="presentation">
-          <div role="dialog" aria-modal="true" aria-labelledby="ersetzen-titel" className="start-hero-card w-full max-w-md">
-            <h2 id="ersetzen-titel" className="text-lg font-bold">
-              Eigenes Bauwerk ersetzen?
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#d5c4b2]">
-              Du hast schon ein gespeichertes Bauwerk. Wenn du „{pendingName}“ öffnest, wird es ersetzt.
-            </p>
-            <div className="mt-5 flex flex-col gap-2 sm:flex-row-reverse">
-              <button type="button" className="start-primary flex-1" onClick={confirmPending}>
-                {pending.kind === 'template' ? 'Vorlage öffnen' : 'Datei öffnen'}
-              </button>
-              <button type="button" className="start-secondary flex-1" onClick={() => setPending(null)}>
-                Abbrechen
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   );
 }
