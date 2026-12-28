@@ -52,6 +52,9 @@ export function createDebouncedStorage<S>(): PersistStorage<S> {
 /** Weit außerhalb jedes Bauplatzes. Größere Werte aus fremden Dateien würden Schleifen über das Raster sprengen. */
 const MAX_COORD = 10_000;
 
+/** Mehr Schritte hat kein Bauwerk. Die Datenbank zieht dieselbe Grenze. */
+const MAX_STEP = 100_000;
+
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 function numbers(v: unknown, length: number): number[] | null {
@@ -77,8 +80,8 @@ export function sanitizePlanks(input: unknown): KaplaPlank[] {
       tilt: (numbers(entry.tilt, 2) ?? [0, 0]) as Tilt,
       orientation: orientation as PlankOrientation,
       color: typeof entry.color === 'string' && /^#[0-9a-f]{6}$/i.test(entry.color) ? entry.color : NATURAL_COLOR,
-      step: isNumber(entry.step) ? Math.max(1, Math.round(entry.step)) : 1,
-      layer: isNumber(entry.layer) ? Math.max(1, Math.round(entry.layer)) : 1,
+      step: isNumber(entry.step) ? Math.min(MAX_STEP, Math.max(1, Math.round(entry.step))) : 1,
+      layer: isNumber(entry.layer) ? Math.min(MAX_STEP, Math.max(1, Math.round(entry.layer))) : 1,
     });
   }
   return result;

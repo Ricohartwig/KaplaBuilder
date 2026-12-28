@@ -3,6 +3,7 @@ import {
   cleanName,
   clearDeletion,
   createProjectId,
+  currentAccount,
   forgetProject,
   listDeletions,
   listProjects,
@@ -58,7 +59,10 @@ const outgoing = (p: Project): RemoteProject => ({
  */
 export async function syncProjects(remote: Remote, owner: string, hooks: SyncHooks): Promise<void> {
   hooks.flush();
+  // Meldet sich jemand in einem anderen Fenster ab, darf dieser Abgleich nichts mehr in den Browser schreiben.
+  const left = () => currentAccount() !== owner;
   const infos = new Map((await remote.list()).map((info) => [info.id, info]));
+  if (left()) return;
 
   for (const { id, synced } of listDeletions(owner)) {
     const info = infos.get(id);
@@ -80,6 +84,7 @@ export async function syncProjects(remote: Remote, owner: string, hooks: SyncHoo
   const download = async (id: string, expected: number | undefined, keep?: Project) => {
     const found = await remote.load(id);
     if (!found || found.deleted) return;
+    if (left()) return;
     hooks.flush();
     if (readProject(id)?.updatedAt !== expected || deletedHere(id)) return;
     if (keep) {
@@ -98,26 +103,31 @@ export async function syncProjects(remote: Remote, owner: string, hooks: SyncHoo
     };
     writeProject(project);
     hooks.replaced(project);
-    if (keep && (await remote.insert(outgoing(keep)))) markSynced(keep.id, keep.updatedAt, owner);
+    if (keep && (await remote.insert(outgoing(keep))) && !left()) markSynced(keep.id, keep.updatedAt, owner);
+  };
+
+  const uploaded = (id: string, at: number) => {
+    if (!left()) markSynced(id, at, owner);
   };
 
   for (const local of [...listProjects()]) {
+    if (left()) return;
     const { id, updatedAt, synced } = local;
     const info = infos.get(id);
     const dirty = updatedAt !== synced;
     if (!info) {
-      if (await remote.insert(outgoing(local))) markSynced(id, updatedAt, owner);
+      if (await remote.insert(outgoing(local))) uploaded(id, updatedAt);
     } else if (info.changedAt === updatedAt) {
-      if (dirty) markSynced(id, updatedAt, owner);
+      if (dirty) uploaded(id, updatedAt);
     } else if (info.deleted) {
       if (dirty) {
-        if (await remote.update(outgoing(local), info.changedAt)) markSynced(id, updatedAt, owner);
+        if (await remote.update(outgoing(local), info.changedAt)) uploaded(id, updatedAt);
       } else {
         forgetProject(id);
         hooks.removed(id);
       }
     } else if (info.changedAt === synced) {
-      if (await remote.update(outgoing(local), info.changedAt)) markSynced(id, updatedAt, owner);
+      if (await remote.update(outgoing(local), info.changedAt)) uploaded(id, updatedAt);
     } else if (!dirty) {
       await download(id, updatedAt);
     } else {
@@ -128,6 +138,7 @@ export async function syncProjects(remote: Remote, owner: string, hooks: SyncHoo
   }
 
   for (const info of infos.values()) {
+    if (left()) return;
     if (!info.deleted && !readProject(info.id)) await download(info.id, undefined);
   }
 }

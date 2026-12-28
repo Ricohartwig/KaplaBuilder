@@ -295,7 +295,11 @@ class Sheetwriter {
 
     // Nummern am linken Rand, mit Linie zur Ebene. Zu dichte Nummern entfallen.
     const layers = new Map<number, KaplaPlank[]>();
-    for (const p of exploded) layers.set(p.layer, [...(layers.get(p.layer) ?? []), p]);
+    for (const p of exploded) {
+      const list = layers.get(p.layer);
+      if (list) list.push(p);
+      else layers.set(p.layer, [p]);
+    }
     let last = Infinity;
     for (const [layer, list] of [...layers].sort((a, b) => a[0] - b[0])) {
       const spots = list.map((p) => picture.locate(p.position));
@@ -383,6 +387,10 @@ class Sheetwriter {
     }
   }
 }
+
+/** Passt die erste Lage in Originalgröße auf eine druckbare Zahl von Blättern? */
+export const templateFits = (planks: readonly KaplaPlank[]): boolean =>
+  planks.every((p) => cachedBox(p).min[1] >= 0.02) || groundPlan(planks, SHEET.w, SHEET.h, SHEET.overlap) !== null;
 
 function blend(color: string, white: number): string {
   const n = parseInt(color.slice(1), 16);

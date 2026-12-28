@@ -6,6 +6,7 @@ Aufruf: python3 tools/klang.py   (braucht numpy, scipy und ffmpeg, schreibt nach
 import os
 import subprocess
 import sys
+import tempfile
 import wave
 
 import numpy as np
@@ -591,7 +592,11 @@ def write(name, x, loudness=None, bitrate='4', mono=False):
     x = np.atleast_2d(x)
     peak = np.abs(x).max()
     x = x / peak * 0.7
-    path = os.path.join('/tmp', f'klang-{name}.wav')
+    with tempfile.TemporaryDirectory(prefix='klang-') as folder:
+        return encode(os.path.join(folder, 'ton.wav'), name, x, loudness, bitrate, mono)
+
+
+def encode(path, name, x, loudness, bitrate, mono):
     with wave.open(path, 'wb') as f:
         f.setnchannels(x.shape[0])
         f.setsampwidth(2)
@@ -604,7 +609,6 @@ def write(name, x, loudness=None, bitrate='4', mono=False):
         gain = ['-af', f'volume={loudness - measured:.2f}dB,alimiter=limit=0.89:level=false']
     target = os.path.join(OUT, f'{name}.mp3')
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', path, *gain, *(['-ac', '1'] if mono else []), '-codec:a', 'libmp3lame', '-q:a', bitrate, '-map_metadata', '-1', target], check=True)
-    os.remove(path)
     return os.path.getsize(target)
 
 

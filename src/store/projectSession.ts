@@ -1,6 +1,19 @@
 import type { KaplaPlank } from '@/lib/kaplaConstants';
 import { withLayers } from '@/lib/layers';
-import { cleanName, createProjectId, DEFAULT_NAME, nextVersion, ownership, PROJECT_PREFIX, readProject, readStoredProject, writeProject, type Project } from '@/lib/projects';
+import {
+  cleanName,
+  createProjectId,
+  currentAccount,
+  DEFAULT_NAME,
+  nextVersion,
+  ownership,
+  PROJECT_PREFIX,
+  readProject,
+  readStoredProject,
+  subscribeProjects,
+  writeProject,
+  type Project,
+} from '@/lib/projects';
 import { useKaplaStore } from './useKaplaStore';
 
 const WRITE_DELAY = 300;
@@ -15,6 +28,8 @@ interface Content {
 let saved: Content | null = null;
 /** Version, die dieses Fenster zuletzt gelesen oder geschrieben hat */
 let version = 0;
+/** Konto des offenen Bauwerks. Bleibt gemerkt, auch wenn der Eintrag beim Abmelden schon weg ist. */
+let owner: string | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 const content = (): Content => {
@@ -25,6 +40,7 @@ const content = (): Content => {
 function open(name: string, planks: KaplaPlank[], activeStep: number, id: string | null) {
   flushProject();
   saved = null;
+  owner = undefined;
   useKaplaStore.setState({
     planks: withLayers(planks),
     projectName: name,
@@ -51,6 +67,7 @@ function showAddress(id: string | null) {
 
 export function openProject(p: Project) {
   open(p.name, p.planks, p.activeStep, p.id);
+  owner = p.owner;
   version = p.updatedAt;
 }
 
@@ -64,10 +81,13 @@ function save() {
   const now = content();
   const id = useKaplaStore.getState().projectId ?? createProjectId();
   const before = readStoredProject(id);
-  const updatedAt = nextVersion(before?.updatedAt);
+  const updatedAt = nextVersion(before?.updatedAt ?? version);
+  // Ein Bauwerk des Kontos wird nie zu einem ohne Konto, sonst sähe es jeder an diesem Gerät.
+  const belongsTo = before ? before.owner : (owner ?? ownership().owner);
   try {
     writeProject({
-      ...(before ?? ownership()),
+      ...before,
+      ...(belongsTo !== undefined && { owner: belongsTo }),
       id,
       name: cleanName(now.projectName),
       planks: now.planks,
@@ -81,6 +101,7 @@ function save() {
   }
   saved = now;
   version = updatedAt;
+  owner = belongsTo;
   useKaplaStore.setState({ projectId: id, saveStatus: 'saved' });
   showAddress(id);
 }
@@ -115,10 +136,33 @@ export function detachProject(id: string): void {
   useKaplaStore.getState().notify('Auf einem anderen Gerät gelöscht');
 }
 
+/**
+ * Nach dem Abmelden darf kein Fenster das Bauwerk des Kontos weiter zeigen. Eine offene Änderung wird noch
+ * gesichert, sie bleibt verborgen und wird nach der nächsten Anmeldung übertragen.
+ */
+export function hidePrivateProject(): void {
+  const { projectId } = useKaplaStore.getState();
+  if (!saved || projectId === null) return;
+  owner = readStoredProject(projectId)?.owner ?? owner;
+  if (owner === undefined || owner === currentAccount()) return;
+  flushProject();
+  clearTimeout(timer);
+  timer = undefined;
+  useKaplaStore.setState({ stage: 'edit', walkMode: false, planOpen: false, tool: 'build', explosion: 0, spread: 0 });
+  openDraft();
+  if (typeof window !== 'undefined') window.history.replaceState(null, '', '/bauen?neu');
+  useKaplaStore.getState().notify('Abgemeldet. Das Bauwerk liegt in deinem Konto');
+}
+
 /** Beendet das offene Projekt, etwa beim Verlassen des Editors. */
 export function closeProject(): void {
   flushProject();
   saved = null;
+  if (owner === undefined) return;
+  // Was zu einem Konto gehört, bleibt nicht im Speicher der Seite liegen.
+  owner = undefined;
+  useKaplaStore.setState({ planks: [], projectId: null, saveStatus: null, stepCheck: null, selection: [], carry: null });
+  useKaplaStore.temporal.getState().clear();
 }
 
 useKaplaStore.subscribe((s, before) => {
@@ -139,9 +183,14 @@ useKaplaStore.subscribe((s, before) => {
 });
 
 if (typeof window !== 'undefined') {
+  // Erst nach dem laufenden Speichern, das diese Meldung selbst auslösen kann.
+  subscribeProjects(() => queueMicrotask(hidePrivateProject));
+  // Eine aus dem Verlauf zurückgeholte Seite hat die Abmeldung nicht mitbekommen.
+  window.addEventListener('pageshow', hidePrivateProject);
   window.addEventListener('pagehide', flushProject);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flushProject();
+    else hidePrivateProject();
   });
   window.addEventListener('beforeunload', (e) => {
     if (saved && useKaplaStore.getState().saveStatus === 'error') e.preventDefault();
