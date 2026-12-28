@@ -45,6 +45,8 @@ export interface RoomEvents {
   /** Der erste vollständige Stand ist da, oder es ist noch niemand sonst hier. */
   ready(alone: boolean): void;
   full(): void;
+  /** Jemand flutet den Raum mit Daten. */
+  flooded(): void;
 }
 
 export const MAX_PEOPLE = 4;
@@ -239,6 +241,7 @@ export class Room {
     const lobby = message.lobby === true;
     const since = typeof message.since === 'number' && Number.isFinite(message.since) ? message.since : Date.now();
     if (!known && lobby && [...this.people.values()].filter((p) => p.lobby).length >= MAX_VISITORS) return;
+    if (!known && !lobby && this.lobby && [...this.people.values()].filter((p) => !p.lobby).length >= MAX_PEOPLE) return;
     if (!known && !lobby && !this.lobby) {
       const builders = [...this.people.values()].filter((p) => !p.lobby);
       // Voll ist es nur für die, die zuletzt kamen.
@@ -320,6 +323,7 @@ export class Room {
 
   private take(entries: readonly Entry[]) {
     const fresh = this.build.merge(entries);
+    if (this.build.flooded) return this.events.flooded();
     if (fresh.length > 0) {
       this.lastChange = Date.now();
       this.events.changed(fresh);

@@ -36,7 +36,7 @@ export function JoinPage() {
         if (!active) return wire.close();
         const nothing = () => {};
         // Der eigene Name geht erst mit „Mitbauen“ hinaus.
-        room = new Room(wire, createCode().slice(0, 10), 'Gast', { changed: nothing, titled: nothing, ready: nothing, full: nothing, peers: setPeers }, { lobby: true });
+        room = new Room(wire, createCode().slice(0, 10), 'Gast', { changed: nothing, titled: nothing, ready: nothing, full: nothing, flooded: nothing, peers: setPeers }, { lobby: true });
       })
       .catch(() => active && setState('lost'));
     return () => {

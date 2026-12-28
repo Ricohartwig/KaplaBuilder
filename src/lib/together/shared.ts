@@ -136,6 +136,11 @@ export class SharedBuild {
     return this.all().flatMap(({ plank }) => (plank ? [plank] : []));
   }
 
+  /** So viele Einträge entstehen nicht beim Bauen, sondern nur durch jemanden, der stören will. */
+  get flooded(): boolean {
+    return this.entries.size >= MAX_ENTRIES;
+  }
+
   get size(): number {
     return this.entries.size;
   }

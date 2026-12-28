@@ -84,13 +84,14 @@ class Net {
 /** Ein Editor mit eigenem Bauwerk */
 function person(net: Net, id: string, options: ConstructorParameters<typeof Room>[4] = {}) {
   const line = net.join();
-  const state = { planks: [...(options.planks ?? [])], title: options.title ?? '', peers: [] as Peer[], ready: null as boolean | null, full: false };
+  const state = { planks: [...(options.planks ?? [])], title: options.title ?? '', peers: [] as Peer[], ready: null as boolean | null, full: false, flooded: false };
   const events: RoomEvents = {
     changed: (entries) => (state.planks = applyEntries(state.planks, entries)),
     titled: (name) => (state.title = name),
     peers: (peers) => (state.peers = peers),
     ready: (alone) => (state.ready = alone),
     full: () => (state.full = true),
+    flooded: () => (state.flooded = true),
   };
   const room = new Room(line.wire, id, id.toUpperCase(), events, options);
   const build = (planks: KaplaPlank[]) => {
@@ -276,6 +277,25 @@ describe('Raum', () => {
     visitor.wire.send({ t: 'hand', from: 'x', hand: null, holding: ['a'], walk: null });
     await wait(500);
     expect(a.state.peers[0]).toMatchObject({ lobby: true, holding: [] });
+  });
+
+  it('meldet eine Flut gelöschter Steine und begrenzt die Liste beim Zuschauen', async () => {
+    const net = new Net();
+    const a = person(net, 'a', { host: true });
+    const visitor = person(net, 'v', { lobby: true });
+    const stranger = net.join();
+    const say = (from: string, more: object) => stranger.wire.send({ from, ...more });
+    say('x0', { t: 'here', name: 'X', lobby: false, digest: '', stones: 0, holding: [], since: Date.now() });
+    await wait(200);
+    for (let i = 1; i < 30; i++) say(`x${i}`, { t: 'here', name: 'X', lobby: false, digest: '', stones: 0, holding: [], since: Date.now() });
+    await wait(500);
+    expect(visitor.state.peers.length).toBeLessThanOrEqual(4);
+    for (let i = 0; i < 200; i++) {
+      say('x0', { t: 'ops', list: Array.from({ length: 250 }, (_, k) => [`weg-${i}-${k}`, 1, 'x0']) });
+      await wait(20);
+    }
+    await wait(300);
+    expect(a.state.flooded).toBe(true);
   });
 
   it('schickt auf unverlangte Stände nicht das ganze Bauwerk hinaus', async () => {

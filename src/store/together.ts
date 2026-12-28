@@ -150,6 +150,12 @@ function settleRaces(entries: readonly Entry[]) {
   useKaplaStore.getState().notify('Da war jemand schneller', true);
 }
 
+function cutOff() {
+  pending = [];
+  leaveRoom();
+  useKaplaStore.getState().notify('Verbindung getrennt: Die Daten waren nicht in Ordnung', true);
+}
+
 let unchecked = 0;
 /** Angekommene Änderungen, die noch nicht im Editor stehen */
 let pending: Entry[] = [];
@@ -177,8 +183,7 @@ function flush() {
   if (unchecked > 40) {
     unchecked = 0;
     if (buildError(applyEntries(useKaplaStore.getState().planks, entries))) {
-      leaveRoom();
-      useKaplaStore.getState().notify('Verbindung getrennt: Die Daten waren nicht in Ordnung', true);
+      cutOff();
       return;
     }
   }
@@ -186,6 +191,8 @@ function flush() {
   settleRaces(entries);
   flushed = { at: performance.now(), cost: performance.now() - start };
 }
+
+let lastNotice = 0;
 
 function showPeers(peers: Peer[]) {
   const before = useTogether.getState().peers;
@@ -197,6 +204,9 @@ function showPeers(peers: Peer[]) {
   const now = new Set(builders(peers).map((p) => p.id));
   const arrived = builders(peers).find((p) => !known.has(p.id));
   const left = builders(before).find((p) => !now.has(p.id));
+  // Wer ständig kommt und geht, soll nicht mit Meldungen nerven.
+  if ((!arrived && !left) || Date.now() - lastNotice < 1500) return;
+  lastNotice = Date.now();
   if (arrived) notify(`${arrived.name} baut mit`);
   else if (left) notify(`${left.name} ist gegangen`);
 }
@@ -234,6 +244,7 @@ async function enter(code: string, host: boolean) {
         if (!host && alone) useKaplaStore.getState().notify('Noch niemand da. Du kannst schon anfangen');
         if (!host && !alone) useKaplaStore.getState().view('focus');
       },
+      flooded: cutOff,
       full: () => {
         leaveRoom();
         useKaplaStore.getState().notify('Hier bauen schon vier zusammen, mehr passen nicht', true);
