@@ -32,6 +32,14 @@ let version = 0;
 let owner: string | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
+/** Beim gemeinsamen Bauen zählt der Stand der Gruppe, nicht der eines anderen Fensters oder Geräts. */
+let shared = false;
+let leaveShared: () => void = () => {};
+export function shareProject(onOpen: (() => void) | null): void {
+  shared = onOpen !== null;
+  leaveShared = onOpen ?? (() => {});
+}
+
 const content = (): Content => {
   const { planks, projectName, activeStep } = useKaplaStore.getState();
   return { planks, projectName, activeStep };
@@ -39,6 +47,8 @@ const content = (): Content => {
 
 function open(name: string, planks: KaplaPlank[], activeStep: number, id: string | null) {
   flushProject();
+  // Wer etwas anderes öffnet, verlässt den gemeinsamen Bauplatz. Sonst verschwände das Bauwerk bei allen.
+  leaveShared();
   saved = null;
   owner = undefined;
   useKaplaStore.setState({
@@ -62,7 +72,7 @@ function open(name: string, planks: KaplaPlank[], activeStep: number, id: string
 function showAddress(id: string | null) {
   if (typeof window === 'undefined' || !id || window.location.pathname !== '/bauen') return;
   const debug = new URLSearchParams(window.location.search).has('debug') ? '&debug' : '';
-  window.history.replaceState(null, '', `/bauen?projekt=${encodeURIComponent(id)}${debug}`);
+  window.history.replaceState(null, '', `/bauen?projekt=${encodeURIComponent(id)}${debug}${shared ? window.location.hash : ''}`);
 }
 
 export function openProject(p: Project) {
@@ -118,6 +128,11 @@ const isOpen = (id: string) => saved !== null && useKaplaStore.getState().projec
 /** Ein anderes Gerät war schneller: den neuen Stand zeigen. */
 export function showNewerVersion(project: Project): void {
   if (!isOpen(project.id)) return;
+  if (shared) {
+    clearTimeout(timer);
+    timer = setTimeout(save, WRITE_DELAY);
+    return;
+  }
   openProject(project);
   useKaplaStore.getState().notify('Auf einem anderen Gerät geändert');
 }
@@ -125,6 +140,13 @@ export function showNewerVersion(project: Project): void {
 /** Beide Geräte haben geändert: Hier geht es in der eigenen Kopie weiter. */
 export function continueInCopy(id: string, copy: Project): void {
   if (!isOpen(id)) return;
+  if (shared) {
+    version = copy.updatedAt;
+    owner = copy.owner;
+    useKaplaStore.setState({ projectId: copy.id });
+    showAddress(copy.id);
+    return;
+  }
   openProject(copy);
   useKaplaStore.getState().notify('Auch woanders geändert. Du baust in einer Kopie weiter');
 }
@@ -158,6 +180,7 @@ export function hidePrivateProject(): void {
 /** Beendet das offene Projekt, etwa beim Verlassen des Editors. */
 export function closeProject(): void {
   flushProject();
+  leaveShared();
   saved = null;
   if (owner === undefined) return;
   // Was zu einem Konto gehört, bleibt nicht im Speicher der Seite liegen.
@@ -199,7 +222,7 @@ if (typeof window !== 'undefined') {
   // Dasselbe Bauwerk in einem zweiten Fenster: den neueren Stand übernehmen, statt ihn zu überschreiben.
   window.addEventListener('storage', (e) => {
     const { projectId, notify } = useKaplaStore.getState();
-    if (!saved || !projectId || timer !== undefined || e.key !== PROJECT_PREFIX + projectId || e.newValue === null) return;
+    if (!saved || shared || !projectId || timer !== undefined || e.key !== PROJECT_PREFIX + projectId || e.newValue === null) return;
     const project = readProject(projectId);
     // Der Abgleich mit der Cloud schreibt auch, ohne dass sich am Bauwerk etwas ändert.
     if (!project || project.updatedAt === version) return;

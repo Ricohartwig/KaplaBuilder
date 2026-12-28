@@ -71,7 +71,17 @@ Die Physik rechnet mit verringerter Schwerkraft und Dämpfung, damit hohe Türme
 - **Festhalten:** Vor dem Erstellen wird jeder Zwischenstand geprüft. Wackelige Schritte tragen den Hinweis „Gut festhalten!“.
 - **Steinvorrat:** Wer seine Steine einträgt, sieht vor dem Druck, was fehlt.
 
+## Zusammen bauen
+
+Über **Zusammen bauen** in der oberen Leiste entsteht ein Einladungslink. Wer ihn öffnet, baut sofort am selben Bauwerk mit, ohne Konto, bis zu vier Leute gleichzeitig. Jeder sieht den Stein in der Hand der anderen, getragene Steine sind gesperrt, und Rückgängig nimmt nur Eigenes zurück.
+
+- Kein Server kennt den Stand. Jedes Fenster hält das ganze Bauwerk (`src/lib/together/shared.ts`) und gleicht es alle vier Sekunden über Fingerabdrücke ab (`room.ts`). Verlorene Nachrichten und Unterbrechungen heilen so von selbst.
+- Die Nachrichten laufen über Supabase Realtime (`wire.ts`), gespeichert wird dort nichts. Nötig sind `NEXT_PUBLIC_SUPABASE_URL` und `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- Der Code im Link ist der einzige Schlüssel. Er steht hinter dem `#` und landet in keinem Serverprotokoll.
+
 ## Konto und Cloud
+
+Das Konto erscheint erst mit `NEXT_PUBLIC_KONTO=1`.
 
 Ein Konto ist freiwillig. Angemeldet liegen die Bauwerke zusätzlich in Supabase und erscheinen auf allen Geräten. Gebaut wird immer auf der Fassung im Browser, der Abgleich läuft im Hintergrund und funktioniert auch nach einer Pause ohne Internet. Ändern zwei Geräte dasselbe Bauwerk, bleiben beide Fassungen erhalten.
 

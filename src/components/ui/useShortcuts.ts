@@ -7,6 +7,7 @@ import { keyboardHand } from '@/lib/keyboardHand';
 import { speak } from '@/store/speech';
 import * as actions from '@/store/editorActions';
 import { leaveStage, showStep } from '@/store/stageActions';
+import { useTogether } from '@/store/together';
 import { useKaplaStore, type ViewPreset } from '@/store/useKaplaStore';
 
 const NUMPAD_VIEWS: Record<string, ViewPreset> = {
@@ -69,7 +70,7 @@ function handle(e: KeyboardEvent): boolean {
   const s = useKaplaStore.getState();
   const mod = e.ctrlKey || e.metaKey;
 
-  if (s.planOpen || s.imageOpen) return false;
+  if (s.planOpen || s.imageOpen || useTogether.getState().dialogOpen) return false;
   // Der Abräumen-Dialog entscheidet selbst. Escape schließt ihn, Tab bleibt für die Knöpfe, alles andere bleibt draußen.
   if (s.clearDialogOpen) return e.key === 'Escape';
   if (s.helpOpen) {
