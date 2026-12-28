@@ -87,15 +87,27 @@ export function roomAccepted(code: string): boolean {
   }
 }
 
+/** Auch nach dem Neuladen steht die versprochene Kopie noch aus. */
+function copyPending(code: string): boolean {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(ROOM_KEY) ?? 'null') as { code?: string; copy?: boolean } | null;
+    return stored?.code === code && stored.copy === true;
+  } catch {
+    return false;
+  }
+}
+
 function rememberRoom(code: string | null, projectId: string | null) {
   try {
-    if (code) sessionStorage.setItem(ROOM_KEY, JSON.stringify({ code, projectId }));
+    if (code) sessionStorage.setItem(ROOM_KEY, JSON.stringify({ code, projectId, copy: copyWanted }));
     else sessionStorage.removeItem(ROOM_KEY);
   } catch {
     // Ohne Speicher beginnt das Fenster nach dem Neuladen mit dem Stand der anderen.
   }
 }
 
+/** Der eigene Stand ist noch zu sichern, bevor ein Gast etwas ändert. */
+let copyWanted = false;
 let room: Room | null = null;
 let stopWatching = () => {};
 /** Gerade kommt eine Änderung von außen. Sie darf nicht als eigene zurückgehen. */
@@ -196,13 +208,12 @@ function flush() {
   flushed = { at: performance.now(), cost: performance.now() - start };
 }
 
-let copyWanted = false;
-
 /** Bevor der erste Gast etwas ändern kann, bleibt der eigene Stand als Kopie liegen. */
 function keepCopy() {
   if (!copyWanted) return;
   copyWanted = false;
-  const { planks, projectName, activeStep } = useKaplaStore.getState();
+  const { planks, projectName, activeStep, projectId } = useKaplaStore.getState();
+  rememberRoom(useTogether.getState().code, projectId);
   if (planks.length === 0) return;
   try {
     createProject(`${projectName.slice(0, 40)} (vor dem Mitbauen)`, planks, activeStep);
@@ -232,6 +243,7 @@ function showPeers(peers: Peer[]) {
 }
 
 async function enter(code: string, host: boolean) {
+  const copy = host || copyPending(code);
   leaveRoom();
   const name = savedName();
   useTogether.setState({ state: 'connecting', code, name, peers: [], ready: host });
@@ -245,7 +257,7 @@ async function enter(code: string, host: boolean) {
   }
   const { planks, projectName, projectId } = useKaplaStore.getState();
   const me = createCode().slice(0, 10);
-  copyWanted = host;
+  copyWanted = copy;
   const returning = roomProject(code) !== null;
   room = new Room(
     wire,
