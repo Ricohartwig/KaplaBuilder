@@ -142,8 +142,9 @@ export function detachProject(id: string): void {
  */
 export function hidePrivateProject(): void {
   const { projectId } = useKaplaStore.getState();
-  if (!saved || projectId === null) return;
-  owner = readStoredProject(projectId)?.owner ?? owner;
+  if (!saved) return;
+  // Ein anderswo gelöschtes Bauwerk hat hier keine Nummer mehr, gehört aber weiter zum Konto.
+  if (projectId !== null) owner = readStoredProject(projectId)?.owner ?? owner;
   if (owner === undefined || owner === currentAccount()) return;
   flushProject();
   clearTimeout(timer);

@@ -175,6 +175,15 @@ describe('Abmelden', () => {
     expect(projects.readProject(id)!.planks).toHaveLength(2);
   });
 
+  it('räumt auch ein Bauwerk weg, das auf einem anderen Gerät gelöscht wurde', () => {
+    const id = openPrivate();
+    projects.forgetProject(id);
+    session.detachProject(id);
+    projects.setCurrentAccount(null);
+    session.hidePrivateProject();
+    expect(useKaplaStore.getState().planks).toEqual([]);
+  });
+
   it('lässt Bauwerke ohne Konto offen', () => {
     projects.setCurrentAccount(null);
     const own = projects.createProject('Turm', [stone('a')]);
