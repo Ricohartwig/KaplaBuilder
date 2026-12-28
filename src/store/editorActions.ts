@@ -1,8 +1,8 @@
 import { boundsOf, cachedBox, normalizeDeg, signedDeg } from '@/lib/geometry';
 import { formatCm, type KaplaPlank, type PlankOrientation, type PlankPose, type Tilt } from '@/lib/kaplaConstants';
-import { describeHeight, describePlace, describePlank, readingOrder, stones } from '@/lib/describe';
+import { describeHeight, describePlace, describePlank, describePose, readingOrder, stones } from '@/lib/describe';
 import { speak } from './speech';
-import { stockNotice } from '@/lib/stock';
+import { colorLabel, stockNotice } from '@/lib/stock';
 import { WORLD_LIMIT, cleanCoord, posesCollide } from '@/lib/snapping';
 import { plotFor, plotHalf } from '@/lib/worlds';
 import { groundAxes } from '@/lib/viewAxes';
@@ -71,6 +71,7 @@ function transform(held: (h: HeldPose) => HeldPose, group: (planks: KaplaPlank[]
     }
   }
   s.putPlanks(next);
+  speak(describePose(next[0]!));
 }
 
 export function rotate(delta: number) {
@@ -137,6 +138,7 @@ export function setColor(color: string) {
       return;
     }
     s.putPlanks(changed);
+    speak(colorLabel(color));
   }
 }
 

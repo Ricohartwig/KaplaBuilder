@@ -42,7 +42,7 @@ export function Menu({
       if (inside && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key) && !(e.target instanceof HTMLInputElement)) {
         // Im Menü wandern die Pfeile durch die Einträge, der Stein bleibt liegen.
         e.preventDefault();
-        const items = [...root.current!.querySelectorAll<HTMLElement>('[role=group] :is(button, a, input):not(:disabled)')];
+        const items = [...root.current!.querySelectorAll<HTMLElement>('[role=group] :is(button, a, input):not(:disabled)')].filter((item) => item.offsetParent !== null);
         const at = items.indexOf(document.activeElement as HTMLElement);
         const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : (at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
         items[at < 0 && e.key === 'ArrowUp' ? items.length - 1 : next]?.focus();
