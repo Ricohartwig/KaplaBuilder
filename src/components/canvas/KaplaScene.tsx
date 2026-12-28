@@ -16,6 +16,7 @@ import { ExplosionGuides } from './ExplosionGuides';
 import { GhostPlank } from './GhostPlank';
 import { MeasureTape } from './MeasureTape';
 import { SelectionWheel } from './SelectionWheel';
+import { keyboardHand } from '@/lib/keyboardHand';
 import { PerformanceProbe, type PerformanceReport } from './PerformanceProbe';
 import { PhysicsSimulation } from './PhysicsSimulation';
 import { PlankInstances } from './PlankMesh';
@@ -262,7 +263,14 @@ export default function KaplaScene({
 
   return (
     <div
-      className="size-full"
+      className="bauplatz size-full"
+      role="application"
+      tabIndex={lock === 'top' ? -1 : 0}
+      aria-label="Bauplatz"
+      aria-describedby="bauplatz-hilfe"
+      onFocus={(e) => {
+        if (e.target === e.currentTarget && e.currentTarget.matches(':focus-visible') && !walkMode) keyboardHand()?.show();
+      }}
       style={{ cursor: walkMode ? 'none' : stage !== 'edit' ? 'default' : carrying ? 'grabbing' : CURSORS[tool] }}
     >
       <Canvas
@@ -274,7 +282,6 @@ export default function KaplaScene({
         onContextMenu={(e) => e.preventDefault()}
         // Mittelklick startet unter Windows sonst das automatische Scrollen.
         onMouseDown={(e) => e.button === 1 && e.preventDefault()}
-        aria-label="3D-Bauplatz"
       >
         <color attach="background" args={[look.background]} />
         <LineScale />

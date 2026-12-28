@@ -7,6 +7,17 @@ import { IconButton, Kbd } from './controls';
 
 const GROUPS: { title: string; rows: [keys: string[], text: string][] }[] = [
   {
+    title: 'Bauen ohne Maus',
+    rows: [
+      [['←', '↑', '↓', '→'], 'Stein bewegen, mit Umschalt weiter'],
+      [['Eingabe'], 'Setzen. Mit Auswahl: in die Hand nehmen'],
+      [['Bild ↑', 'Bild ↓'], 'Höher oder tiefer ansetzen'],
+      [['N'], 'Nächster Stein, mit Umschalt der vorige'],
+      [['H'], 'Bauwerk beschreiben (Vorleseprogramm)'],
+      [[',', '.'], 'Kamera drehen, mit Umschalt Abstand'],
+    ],
+  },
+  {
     title: 'Stein in der Hand',
     rows: [
       [['1', '2', '3'], 'Flach, hochkant, stehend'],
@@ -24,7 +35,7 @@ const GROUPS: { title: string; rows: [keys: string[], text: string][] }[] = [
       [['B'], 'Bauen'],
       [['V'], 'Auswählen und verschieben'],
       [['X'], 'Löschen'],
-      [['I'], 'Pipette'],
+      [['I'], 'Pipette, übernimmt auch den gewählten Stein'],
       [['L'], 'Maßband'],
       [['M'], 'Symmetrie wechseln'],
     ],
@@ -41,7 +52,8 @@ const GROUPS: { title: string; rows: [keys: string[], text: string][] }[] = [
     title: 'Auswahl',
     rows: [
       [['Umschalt', 'Klick'], 'Mehrere auswählen'],
-      [['←', '↑', '↓', '→'], 'Um ein Rastermaß schieben'],
+      [['←', '↑', '↓', '→'], 'Um ein Rastermaß schieben, mit Umschalt weiter'],
+      [['Strg', 'A'], 'Alle auswählen'],
       [['Strg', 'D'], 'Duplizieren'],
       [['Auswahlrad'], 'Spiegeln, drehen, kopieren, löschen'],
       [['Entf'], 'Löschen'],
@@ -77,6 +89,7 @@ const GROUPS: { title: string; rows: [keys: string[], text: string][] }[] = [
       [['Schwerpunkt'], 'Schwerpunkt des Bauwerks und das Lot auf den Boden'],
       [['Laufen'], 'In der 3D-Welt in Ego-Perspektive gehen'],
       [['W', 'A', 'S', 'D'], 'Laufen, mit der Maus umsehen'],
+      [['Q', 'E'], 'Beim Laufen umsehen ohne Maus'],
       [['Leertaste'], 'Springen'],
       [['Umschalt'], 'Rennen'],
       [['Strg', 'C'], 'Ducken, auch unter niedrigen Steinen'],
@@ -113,10 +126,10 @@ export function ShortcutsModal() {
           </h2>
           <IconButton icon={X} label="Schließen" shortcut="Esc" onClick={close} />
         </div>
-        <div className="grid grid-cols-2 gap-x-8 gap-y-5">
+        <div className="grid grid-cols-1 gap-x-8 min-[620px]:grid-cols-2 gap-y-5">
           {GROUPS.map((g) => (
             <section key={g.title}>
-              <h3 className="mb-1.5 text-xs font-bold text-accent">{g.title}</h3>
+              <h3 className="mb-1.5 text-xs font-bold">{g.title}</h3>
               <dl className="space-y-1">
                 {g.rows.map(([keys, text]) => (
                   <div key={text} className="flex items-center gap-3 text-xs">

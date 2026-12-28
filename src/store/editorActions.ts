@@ -1,6 +1,8 @@
 import { boundsOf, cachedBox, normalizeDeg, signedDeg } from '@/lib/geometry';
-import type { KaplaPlank, PlankOrientation, PlankPose, Tilt } from '@/lib/kaplaConstants';
-import { stockNotice } from '@/lib/stock';
+import { formatCm, type KaplaPlank, type PlankOrientation, type PlankPose, type Tilt } from '@/lib/kaplaConstants';
+import { describeHeight, describePlace, describePlank, describePose, readingOrder, stones } from '@/lib/describe';
+import { speak } from './speech';
+import { colorLabel, stockNotice } from '@/lib/stock';
 import { WORLD_LIMIT, cleanCoord, posesCollide } from '@/lib/snapping';
 import { plotFor, plotHalf } from '@/lib/worlds';
 import { groundAxes } from '@/lib/viewAxes';
@@ -69,6 +71,7 @@ function transform(held: (h: HeldPose) => HeldPose, group: (planks: KaplaPlank[]
     }
   }
   s.putPlanks(next);
+  speak(describePose(next[0]!));
 }
 
 export function rotate(delta: number) {
@@ -135,6 +138,7 @@ export function setColor(color: string) {
       return;
     }
     s.putPlanks(changed);
+    speak(colorLabel(color));
   }
 }
 
@@ -146,7 +150,7 @@ const ARROWS = {
 } as const;
 
 /** Schiebt die Auswahl um ein Rastermaß. Die Richtung folgt der Kamera und bleibt auf dem Raster. */
-export function nudgeSelection(key: string): boolean {
+export function nudgeSelection(key: string, far = false): boolean {
   const dir = ARROWS[key as keyof typeof ARROWS];
   if (!dir) return false;
   const s = state();
@@ -157,8 +161,9 @@ export function nudgeSelection(key: string): boolean {
   const { forward, right } = groundAxes();
   const axis = dir === 'forward' || dir === 'back' ? forward : right;
   const sign = dir === 'back' || dir === 'left' ? -1 : 1;
-  const dx = axis[0] * sign * s.grid;
-  const dz = axis[1] * sign * s.grid;
+  const reach = far ? 5 : s.grid;
+  const dx = axis[0] * sign * reach;
+  const dz = axis[1] * sign * reach;
   const next = selected.map((p) => ({
     ...p,
     position: [cleanCoord(p.position[0] + dx), p.position[1], cleanCoord(p.position[2] + dz)] as KaplaPlank['position'],
@@ -177,7 +182,44 @@ export function nudgeSelection(key: string): boolean {
     }
   }
   s.putPlanks(next);
+  speak(`${describePlace(next[0]!.position)}, ${describeHeight(next[0]!)}`);
   return true;
+}
+
+let lastVisited: KaplaPlank | null = null;
+
+/** Geht Stein für Stein durch das Bauwerk, von unten nach oben. */
+export function selectNext(direction: 1 | -1) {
+  const s = state();
+  if (s.carry) return;
+  if (s.planks.length === 0) {
+    speak('Noch kein Stein im Bauwerk');
+    return;
+  }
+  // Wurde der letzte Stein gelöscht, geht es an seiner Stelle weiter.
+  const from = selectedPlanks()[0] ?? lastVisited;
+  const gone = from !== null && !s.planks.some((p) => p.id === from.id);
+  const order = readingOrder(gone ? [...s.planks, from] : s.planks);
+  const at = from ? order.findIndex((p) => p.id === from.id) : direction > 0 ? -1 : 0;
+  const rest = order.filter((p) => !gone || p.id !== from.id);
+  const target = gone && direction > 0 ? at : at + direction;
+  const next = rest[(target + rest.length) % rest.length]!;
+  lastVisited = next;
+  if (s.tool !== 'select') setTool('select');
+  s.set({ selection: [next.id] });
+  speak(`Stein ${rest.indexOf(next) + 1} von ${rest.length}. ${describePlank(next)}`);
+}
+
+export function describeBuild() {
+  const { planks, projectName, stability } = state();
+  if (planks.length === 0) {
+    speak(`${projectName}: noch kein Stein`);
+    return;
+  }
+  const bounds = boundsOf(planks.map(cachedBox))!;
+  const size = (axis: 0 | 1 | 2) => formatCm(bounds.max[axis] - bounds.min[axis]);
+  const loose = stability?.planks === planks ? (stability.moved.length > 0 ? `${stones(stability.moved.length)} wackeln` : 'Steht fest') : '';
+  speak(`${projectName}: ${stones(planks.length)}, ${Math.max(...planks.map((p) => p.layer))} Ebenen. ${size(0)} Zentimeter breit, ${size(2)} tief, ${size(1)} hoch. ${loose}`);
 }
 
 export function setStep(step: number) {
@@ -198,6 +240,15 @@ export function cycleSymmetry() {
   s.notify(next.id === 'none' ? 'Symmetrie aus' : `Symmetrie: ${next.hint}`);
 }
 
+/** Mehr Steine in der Hand würden bei jeder Bewegung ruckeln. */
+const MAX_CARRIED = 1000;
+
+export function tooManyToCarry(count: number): boolean {
+  if (count <= MAX_CARRIED) return false;
+  state().notify('Höchstens 1.000 Steine passen auf einmal in die Hand', true);
+  return true;
+}
+
 /** Nimmt Kopien der Auswahl in die Hand. Gesetzt wird mit dem nächsten Klick. */
 export function duplicateSelection() {
   const s = state();
@@ -207,6 +258,7 @@ export function duplicateSelection() {
     s.notify('Erst Steine auswählen, dann duplizieren', true);
     return;
   }
+  if (tooManyToCarry(selected.length)) return;
   const lowest = Math.min(...selected.map((p) => p.layer));
   const bounds = boundsOf(selected.map(cachedBox))!;
   const cx = (bounds.min[0] + bounds.max[0]) / 2;

@@ -47,7 +47,7 @@ export function SelectionWheel() {
               key={action.id}
               type="button"
               title={action.hint}
-              aria-label={action.hint}
+              aria-label={`${action.label}: ${action.hint}`}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.stopPropagation();

@@ -26,7 +26,7 @@ export type Stage = 'edit' | 'steps' | 'sim';
 /** new: noch kein Projekt, null: wird gar nicht gespeichert (Testszene) */
 export type SaveStatus = 'new' | 'saving' | 'saved' | 'error';
 export type SimTool = 'push' | 'drag' | 'remove' | 'drop' | 'ball';
-export type ViewPreset = 'iso' | 'front' | 'side' | 'top' | 'focus' | 'toggleTop';
+export type ViewPreset = 'iso' | 'front' | 'side' | 'top' | 'focus' | 'toggleTop' | 'turnLeft' | 'turnRight' | 'closer' | 'farther';
 
 export interface HeldPose {
   orientation: PlankOrientation;

@@ -2,6 +2,9 @@
 
 import { useEffect } from 'react';
 import { clampVolume, volumeDirection } from '@/lib/volume';
+import { stones } from '@/lib/describe';
+import { keyboardHand } from '@/lib/keyboardHand';
+import { speak } from '@/store/speech';
 import * as actions from '@/store/editorActions';
 import { leaveStage, showStep } from '@/store/stageActions';
 import { useKaplaStore, type ViewPreset } from '@/store/useKaplaStore';
@@ -27,6 +30,16 @@ function changeVolume(direction: 1 | -1) {
   s.set({ musicVolume: clampVolume(s.musicVolume + direction * 0.1, s.musicVolume), muted: false });
 }
 
+/** Komma und Punkt drehen die Kamera, mit Umschalt holen sie heran. Für Tastaturen ohne Ziffernblock. */
+function turnCamera(e: KeyboardEvent): boolean {
+  if (e.altKey || (e.code !== 'Comma' && e.code !== 'Period')) return false;
+  const next = e.code === 'Period';
+  useKaplaStore.getState().view(e.shiftKey ? (next ? 'closer' : 'farther') : next ? 'turnRight' : 'turnLeft');
+  return true;
+}
+
+const isControl = (target: EventTarget | null) => target instanceof Element && target.closest('button, a, input, select, summary, [role=switch]') !== null;
+
 /** Beim Ansehen der Schritte und in der Simulation wird nicht gebaut. Es gelten nur Ansicht und Blättern. */
 function handleStage(e: KeyboardEvent): boolean {
   const s = useKaplaStore.getState();
@@ -39,6 +52,7 @@ function handleStage(e: KeyboardEvent): boolean {
   const view = NUMPAD_VIEWS[e.code];
   if (view) s.view(view);
   else if (e.code === 'Numpad5') s.set({ orthographic: !s.orthographic });
+  else if (turnCamera(e)) return true;
   else if (e.key === 'Escape') leaveStage();
   else if (e.key === '?') s.set({ helpOpen: true });
   else if (e.key.toLowerCase() === 'f') s.view('focus');
@@ -111,6 +125,13 @@ function handle(e: KeyboardEvent): boolean {
     return true;
   }
 
+  if (mod && key === 'a') {
+    if (s.planks.length === 0) return true;
+    actions.setTool('select');
+    s.set({ selection: s.planks.map((p) => p.id) });
+    speak(`Alle ausgewählt, ${stones(s.planks.length)}`);
+    return true;
+  }
   if (mod) {
     // Beim Gedrückthalten sollen Einmal-Aktionen nicht wiederholen, die Browser-Funktion bleibt trotzdem aus.
     if (key === 'z') {
@@ -139,6 +160,8 @@ function handle(e: KeyboardEvent): boolean {
     return true;
   }
 
+  if (turnCamera(e)) return true;
+
   switch (key) {
     case '1':
       actions.setOrientation('flat');
@@ -164,7 +187,29 @@ function handle(e: KeyboardEvent): boolean {
     case 'x':
       actions.setTool('delete');
       return true;
+    case 'n':
+      actions.selectNext(e.shiftKey ? -1 : 1);
+      return true;
+    case 'h':
+      actions.describeBuild();
+      return true;
+    case 'enter':
+      if (isControl(e.target)) return false;
+      if (e.repeat) return true;
+      if (s.tool === 'select' && !s.carry) keyboardHand()?.pickUp();
+      else keyboardHand()?.place();
+      return true;
+    case 'pageup':
+    case 'pagedown':
+      if (s.tool !== 'build' && !s.carry) return false;
+      keyboardHand()?.level(key === 'pageup' ? 1 : -1);
+      return true;
     case 'i':
+      // Mit einem gewählten Stein braucht es kein Zielen.
+      if (s.tool === 'select' && s.selection.length === 1) {
+        actions.pickFrom(s.planks.find((p) => p.id === s.selection[0])!);
+        return true;
+      }
       actions.setTool('pick');
       return true;
     case 'l':
@@ -188,11 +233,18 @@ function handle(e: KeyboardEvent): boolean {
     case 'arrowdown':
     case 'arrowleft':
     case 'arrowright':
-      return actions.nudgeSelection(e.key);
+      if (s.tool === 'build' || s.carry) {
+        keyboardHand()?.move(e.key, e.shiftKey);
+        return true;
+      }
+      return actions.nudgeSelection(e.key, e.shiftKey);
     case 'escape':
       if (s.carry) actions.cancelCarry();
       else if (s.measure.a) s.set({ measure: { a: null, b: null } });
-      else s.set({ selection: [] });
+      else if (s.selection.length > 0) {
+        s.set({ selection: [] });
+        speak('Auswahl aufgehoben');
+      }
       return true;
     case '?':
       s.set({ helpOpen: true });
@@ -206,6 +258,8 @@ export function useShortcuts() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || isTyping(e.target)) return;
+      // Regler behalten ihre Pfeiltasten.
+      if (e.target instanceof HTMLInputElement && e.target.type === 'range' && /^(Arrow|Page|Home|End)/.test(e.key)) return;
       // Per Tab angesteuerte Knöpfe behalten ihre Leertaste.
       if (e.key === ' ' && e.target instanceof HTMLElement && e.target.matches('button:focus-visible')) return;
       if (handle(e)) e.preventDefault();

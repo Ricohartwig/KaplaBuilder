@@ -238,6 +238,17 @@ describe('Gleichgewicht', () => {
 });
 
 describe('posesCollide', () => {
+  it('urteilt bei vielen Steinen genauso wie beim paarweisen Vergleich und bleibt schnell', () => {
+    const at = (i: number, shift = 0): Box => box([(i % 40) * 3 + shift, Math.floor(i / 1600) + 0.5, (Math.floor(i / 40) % 40) * 15]);
+    const many = Array.from({ length: 12_000 }, (_, i) => at(i));
+    const start = performance.now();
+    expect(posesCollide(many, [])).toBe(false);
+    expect(posesCollide(many.slice(0, 6000), many.slice(6000))).toBe(false);
+    expect(posesCollide(many.slice(0, 6000), [...many.slice(6000), at(3000, 1)])).toBe(true);
+    expect(posesCollide([...many, at(7777, 0.5)], [])).toBe(true);
+    expect(performance.now() - start).toBeLessThan(3000);
+  });
+
   it('prüft neue Steine auch untereinander', () => {
     expect(posesCollide([box([1, 0.5, 0]), box([-1, 0.5, 0])], [])).toBe(true);
     expect(posesCollide([box([1.5, 0.5, 0]), box([-1.5, 0.5, 0])], [])).toBe(false);

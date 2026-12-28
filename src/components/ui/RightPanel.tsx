@@ -224,14 +224,25 @@ export function RightPanel() {
   if (!open) return null;
   return (
     <aside className="glass rise absolute top-16 right-3 z-10 flex max-h-[calc(100%-7.5rem)] w-64 flex-col rounded-2xl">
-      <div role="tablist" className="flex gap-4 border-b border-line px-3">
+      <div role="tablist" aria-label="Bereich" className="flex gap-4 border-b border-line px-3">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             role="tab"
+            id={`reiter-${t.id}`}
             aria-selected={tab === t.id}
+            aria-controls="reiter-inhalt"
+            tabIndex={tab === t.id ? 0 : -1}
             onClick={() => setTab(t.id)}
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+              // Die Pfeile gehören hier den Reitern, nicht dem Stein.
+              e.preventDefault();
+              const other = TABS[(TABS.indexOf(t) + 1) % TABS.length]!;
+              setTab(other.id);
+              document.getElementById(`reiter-${other.id}`)?.focus();
+            }}
             className={`-mb-px border-b-2 py-2.5 text-xs font-bold ${
               tab === t.id ? 'border-accent' : 'border-transparent text-muted hover:text-ink'
             }`}
@@ -240,7 +251,9 @@ export function RightPanel() {
           </button>
         ))}
       </div>
-      <div className="overflow-y-auto p-3">{tab === 'inspector' ? <Inspector /> : <ViewSettings />}</div>
+      <div id="reiter-inhalt" role="tabpanel" aria-labelledby={`reiter-${tab}`} className="overflow-y-auto p-3">
+        {tab === 'inspector' ? <Inspector /> : <ViewSettings />}
+      </div>
     </aside>
   );
 }
