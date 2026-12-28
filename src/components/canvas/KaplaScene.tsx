@@ -4,6 +4,7 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { NeutralToneMapping } from 'three';
 import type { KaplaPlank } from '@/lib/kaplaConstants';
+import { liveScene } from '@/lib/snapshot';
 import { findProblems } from '@/lib/stepPlanner';
 import type { BatchStyle } from '@/lib/three/PlankBatch';
 import { linePixelRatio, lineResolution } from '@/lib/three/plankMaterials';
@@ -44,6 +45,11 @@ const XRAY_FADED: BatchStyle = {
 };
 const CURRENT: BatchStyle = { surface: 'none', edges: { color: '#2b1606', width: 2.6 } };
 const PROBLEM: BatchStyle = { surface: 'none', edges: { color: '#d3261b', width: 4, depthTest: false } };
+/** Wackelige Steine: rot, wo es anfängt, orange, was mitgeht. */
+const WOBBLE_CAUSE = '#e23a2b';
+const WOBBLE_FOLLOWS = '#f39a2d';
+const CAUSES = 3;
+const WOBBLE: BatchStyle = { surface: 'none', edges: { color: '#c2271c', width: 2.6 } };
 const SELECTED: BatchStyle = { surface: 'none', edges: { color: '#e8761f', width: 3.5 } };
 const SELECTED_THROUGH: BatchStyle = {
   surface: 'none',
@@ -109,16 +115,43 @@ function LineScale() {
   return null;
 }
 
+/** Stellt dem Dialog „Bild speichern“ die Szene bereit. */
+function SceneHandle() {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    liveScene.current = { gl, scene, camera, refresh: () => invalidate() };
+    return () => {
+      liveScene.current = null;
+    };
+  }, [gl, scene, camera, invalidate]);
+  return null;
+}
+
 function Planks() {
   const planks = useKaplaStore(standingPlanks);
   const viewMode = useKaplaStore((s) => s.viewMode);
   const activeStep = useKaplaStore((s) => s.activeStep);
   const selection = useKaplaStore((s) => s.selection);
 
+  const moved = useKaplaStore((s) => (s.imageOpen ? undefined : s.stability?.moved));
+
+  const [shown, wobbly] = useMemo<[KaplaPlank[], KaplaPlank[]]>(() => {
+    if (!moved || moved.length === 0) return [planks, []];
+    const order = new Map(moved.map((id, i) => [id, i]));
+    const colored = planks.map((p) => {
+      const at = order.get(p.id);
+      return at === undefined ? p : { ...p, color: at < CAUSES ? WOBBLE_CAUSE : WOBBLE_FOLLOWS };
+    });
+    return [colored, colored.filter((p) => order.has(p.id))];
+  }, [planks, moved]);
+
   const [active, faded] = useMemo<[KaplaPlank[], KaplaPlank[]]>(() => {
-    if (viewMode !== 'xray') return [planks, []];
-    return [planks.filter((p) => p.step === activeStep), planks.filter((p) => p.step !== activeStep)];
-  }, [planks, viewMode, activeStep]);
+    if (viewMode !== 'xray') return [shown, []];
+    return [shown.filter((p) => p.step === activeStep), shown.filter((p) => p.step !== activeStep)];
+  }, [shown, viewMode, activeStep]);
 
   const selected = useMemo(() => {
     const ids = new Set(selection);
@@ -132,6 +165,7 @@ function Planks() {
         style={viewMode === 'blueprint' ? BLUEPRINT : viewMode === 'xray' ? XRAY_ACTIVE : WOOD}
       />
       {faded.length > 0 && <PlankInstances planks={faded} style={XRAY_FADED} />}
+      {wobbly.length > 0 && <PlankInstances planks={wobbly} style={WOBBLE} helper />}
       {selected.length > 0 && (
         <>
           <PlankInstances planks={selected} style={SELECTED} helper />
@@ -224,6 +258,7 @@ export default function KaplaScene({
       >
         <color attach="background" args={[look.background]} />
         <LineScale />
+        {simulate && <SceneHandle />}
         <CameraRig lock={lock} />
         {world && <BuildWorld world={worldId} size={size} night={theme === 'dark'} />}
         {world && walkMode && !lock && <WalkMode />}

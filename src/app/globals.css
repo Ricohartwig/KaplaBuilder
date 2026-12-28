@@ -641,3 +641,7 @@ body:has(.start-page) {
     opacity: 0.45;
   }
 }
+
+.checkerboard {
+  background: repeating-conic-gradient(rgb(128 128 128 / 0.28) 0% 25%, transparent 0% 50%) 0 0 / 22px 22px;
+}

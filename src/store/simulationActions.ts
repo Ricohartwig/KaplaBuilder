@@ -13,7 +13,12 @@ export function setSim(patch: Partial<SimControls>) {
 }
 
 export function restartSimulation() {
-  setSim({ run: useKaplaStore.getState().sim.run + 1, running: true });
+  setSim({ run: useKaplaStore.getState().sim.run + 1, running: true, wind: false, quakes: 0 });
+}
+
+/** Löst ein Beben aus. Die Szene hört auf die Zahl und startet es. */
+export function startQuake() {
+  setSim({ quakes: useKaplaStore.getState().sim.quakes + 1, running: true });
 }
 
 /** Übernimmt den Zustand aus der Simulation als einen Schritt, den man rückgängig machen kann. */

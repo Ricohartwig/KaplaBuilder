@@ -27,7 +27,7 @@ export function Sound({ place }: { place: 'start' | 'editor' }) {
       };
       sync();
       stop = useKaplaStore.subscribe((now, before) => {
-        const audible = ['muted', 'musicVolume', 'soundVolume', 'backdrop', 'world', 'theme', 'walkMode'] as const;
+        const audible = ['muted', 'musicVolume', 'soundVolume', 'backdrop', 'world', 'theme', 'walkMode', 'stage', 'sim'] as const;
         if (audible.some((key) => now[key] !== before[key])) sync();
         if (place !== 'editor') return;
         const sound = buildSound(now, before);

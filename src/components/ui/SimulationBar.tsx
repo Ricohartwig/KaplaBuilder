@@ -1,7 +1,8 @@
 'use client';
 
-import { Check, Pause, Play, RotateCcw } from 'lucide-react';
-import { adoptSimulation, restartSimulation, setSim } from '@/store/simulationActions';
+import { Activity, Check, Pause, Play, RotateCcw, Wind } from 'lucide-react';
+import type { Strength } from '@/lib/forces';
+import { adoptSimulation, restartSimulation, setSim, startQuake } from '@/store/simulationActions';
 import { leaveStage } from '@/store/stageActions';
 import { useKaplaStore, type SimTool } from '@/store/useKaplaStore';
 import { IconButton, Segmented } from './controls';
@@ -11,6 +12,12 @@ const TOOLS: { value: SimTool; label: string; title: string }[] = [
   { value: 'drag', label: 'Ziehen', title: 'Stein mit gedrückter Maustaste bewegen' },
   { value: 'remove', label: 'Herausnehmen', title: 'Klick entfernt den Stein' },
   { value: 'drop', label: 'Fallen lassen', title: 'Klick lässt den Stein aus der Hand von oben fallen' },
+  { value: 'ball', label: 'Kugel', title: 'Klick rollt eine Holzkugel dorthin' },
+];
+const STRENGTHS: { value: Strength; label: string }[] = [
+  { value: 1, label: 'Leicht' },
+  { value: 2, label: 'Mittel' },
+  { value: 3, label: 'Stark' },
 ];
 const SPEEDS = [
   { value: 'normal', label: 'Normal' },
@@ -19,19 +26,41 @@ const SPEEDS = [
 
 export function SimulationBar() {
   const sim = useKaplaStore((s) => s.sim);
-  const { moved, resting } = useKaplaStore((s) => s.simStatus);
+  const { moved, resting, quaking } = useKaplaStore((s) => s.simStatus);
   const text =
     moved.length > 0
       ? `${moved.length} ${moved.length === 1 ? 'Stein hat' : 'Steine haben'} sich bewegt. Rot: die ersten.`
-      : resting
-        ? 'Hält! Alle Steine stehen still.'
-        : 'Schwerkraft wirkt …';
+      : quaking
+        ? 'Die Erde bebt …'
+        : sim.wind
+          ? 'Wind weht. Bis jetzt hält alles.'
+          : resting
+            ? sim.quakes > 0
+              ? 'Hält! Das Erdbeben hat nichts verschoben.'
+              : 'Hält! Alle Steine stehen still.'
+            : 'Schwerkraft wirkt …';
+  const force = 'flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold disabled:opacity-45';
   return (
-    <div className="glass rise absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2 rounded-2xl p-3">
+    <div className="glass rise absolute inset-x-0 bottom-3 z-10 mx-auto flex w-fit max-w-[96vw] flex-col items-center gap-2 rounded-2xl p-3">
       <p role="status" data-testid="sim-status" className={`text-sm font-bold ${moved.length > 0 ? 'text-[#c2271c] dark:text-[#ff8a7d]' : ''}`}>
         {text}
       </p>
-      <div className="flex items-center gap-2 whitespace-nowrap">
+      <div className="flex flex-wrap items-center justify-center gap-2 whitespace-nowrap">
+        <button type="button" disabled={quaking} onClick={startQuake} className={`${force} bg-raised enabled:hover:bg-accent-soft`} title="Lässt den Boden fünf Sekunden beben">
+          <Activity size={14} aria-hidden /> Erdbeben
+        </button>
+        <button
+          type="button"
+          aria-pressed={sim.wind}
+          onClick={() => setSim({ wind: !sim.wind, running: true })}
+          className={`${force} ${sim.wind ? 'bg-accent text-accent-ink' : 'bg-raised hover:bg-accent-soft'}`}
+          title="Wind von links nach rechts, aus deiner Blickrichtung"
+        >
+          <Wind size={14} aria-hidden /> Wind
+        </button>
+        <Segmented label="Stärke von Erdbeben und Wind" value={sim.strength} options={STRENGTHS} onChange={(strength) => setSim({ strength })} />
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-2 whitespace-nowrap">
         <IconButton icon={sim.running ? Pause : Play} label={sim.running ? 'Pause' : 'Weiter'} onClick={() => setSim({ running: !sim.running })} />
         <IconButton icon={RotateCcw} label="Zurücksetzen" onClick={restartSimulation} />
         <Segmented label="Tempo" value={sim.slow ? 'slow' : 'normal'} options={SPEEDS} onChange={(v) => setSim({ slow: v === 'slow' })} />

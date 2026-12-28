@@ -527,6 +527,14 @@ def ambience(kind):
             scatter(whales, chirp(line, dur, 0.008, 5), at, 0.017, pan)
         x += with_room(whales, 5, 1100, 1.6)
         x = np.stack([lowpass(c, 1900) for c in x])
+    elif kind == 'sturm':
+        x += noise(n, 160, 700) * swell(n, 8, 0.3) * 0.09 + noise(n, 700, 2600) * swell(n, 5.3, 0.05) * 0.03
+        t = np.arange(n) / SR
+        for centre, period, pan in ((520, 11, -0.4), (690, 8.3, 0.5)):
+            tone = centre * (1 + 0.16 * np.sin(2 * np.pi * t / period) + 0.05 * np.sin(2 * np.pi * t / 1.7))
+            whistle = np.sin(2 * np.pi * np.cumsum(tone) / SR) * swell(n, period * 0.8, 0) ** 2
+            whistle = whistle * lowpass(rng.standard_normal(n), 9) * 0.5
+            x += np.stack([whistle * np.cos((pan + 1) * np.pi / 4), whistle * np.sin((pan + 1) * np.pi / 4)])
     return looped(x, SECONDS)
 
 
@@ -581,6 +589,13 @@ def effects():
         sounds[f'schritt-stein-{i + 1}'] = layer((0, thud(120, 0.4, 0.12)), (0.004, rustle(1500, 4800, 0.07, 0.7, 4)))
         sounds[f'schritt-holz-{i + 1}'] = layer((0, thud(105, 0.45)), (0, wood(rng.uniform(290, 340), 0.34, 0.8, 0.2)))
         sounds[f'schritt-sand-{i + 1}'] = lowpass(layer((0, thud(70, 0.42)), (0, rustle(400, 2100, 0.24, 0.75, 14))), 1700)
+    t = np.arange(int(5.4 * SR)) / SR
+    envelope = np.clip(t / 0.6, 0, 1) * np.clip((5.4 - t) / 1.6, 0, 1)
+    tremble = 0.65 + 0.35 * lowpass(rng.standard_normal(len(t)), 5) / 0.02
+    sounds['beben'] = fade((lowpass(rng.standard_normal(len(t)), 75) * 3 + bandpass(rng.standard_normal(len(t)), 75, 320) * 0.7) * envelope * np.clip(tremble, 0.2, 1.4))
+    t = np.arange(int(1.9 * SR)) / SR
+    knocks = 0.6 + 0.4 * np.sin(2 * np.pi * np.cumsum(6.5 - 1.5 * t) / SR)
+    sounds['rollen'] = fade((bandpass(rng.standard_normal(len(t)), 90, 420) * 1.6 + bandpass(rng.standard_normal(len(t)), 420, 1500) * 0.3) * knocks * np.clip(t / 0.15, 0, 1) * np.clip((1.9 - t) / 1.1, 0, 1))
     sounds['sprung'] = rustle(500, 2600, 0.2, 0.4, 5)
     sounds['landung'] = layer((0, thud(62, 0.9, 0.3)), (0.01, rustle(700, 3400, 0.2, 0.5)))
     return sounds
@@ -622,8 +637,8 @@ if __name__ == '__main__':
             continue
         track, audio = compose()
         print(f'musik-{name}: Schleife {track.length:.3f} s, {write(f"musik-{name}", audio, -19) // 1024} KB', flush=True)
-    for kind in ('wald-tag', 'wald-nacht', 'inseln', 'riff'):
-        if not wanted or 'umgebung' in wanted:
+    for kind in ('wald-tag', 'wald-nacht', 'inseln', 'riff', 'sturm'):
+        if not wanted or kind in wanted:
             print(f'umgebung-{kind}: Schleife {SECONDS} s, {write(f"umgebung-{kind}", ambience(kind), -30, "6") // 1024} KB', flush=True)
     if not wanted or 'effekte' in wanted:
         total = sum(write(f'effekt-{name}', sound, None, '5', True) for name, sound in effects().items())

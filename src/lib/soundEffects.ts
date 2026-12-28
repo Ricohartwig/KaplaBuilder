@@ -117,12 +117,17 @@ export function playStep(ground: Ground, run: boolean): void {
   playEffect(`schritt-${ground}-${pick([1, 2, 3] as const)}` as EffectName, { gain: run ? 0.5 : 0.34, rate: vary(0.08), pan: foot * 0.12 });
 }
 
+/** Grollen über die ganze Dauer des Bebens */
+export const playQuake = (strength: 1 | 2 | 3) => playEffect('beben', { gain: 0.45 + strength * 0.18 });
+export const playRoll = () => playEffect('rollen', { gain: 0.6, rate: vary(0.05) });
+
 export const playJump = () => playEffect('sprung', { gain: 0.35, rate: vary(0.05) });
 export const playLanding = (impact: number) => playEffect('landung', { gain: Math.min(0.8, Math.max(0.2, impact / 40)), rate: vary(0.05) });
 
 /** Musik und Umgebung zum Ort in der App. */
-export function sceneFor(s: Pick<KaplaState, 'backdrop' | 'world' | 'theme' | 'walkMode'> | null): Scene {
+export function sceneFor(s: Pick<KaplaState, 'backdrop' | 'world' | 'theme' | 'walkMode' | 'stage' | 'sim'> | null): Scene {
   if (!s) return { ...SILENCE, music: 'musik-start' };
+  if (s.stage === 'sim' && s.sim.wind) return { music: 'musik-bauen', ambience: 'umgebung-sturm', ambienceLevel: 0.5 + s.sim.strength * 0.5 };
   if (s.backdrop !== 'world') return { ...SILENCE, music: 'musik-bauen' };
   return {
     music: s.walkMode ? `musik-${s.world}` : 'musik-bauen',
