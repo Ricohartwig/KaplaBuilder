@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFileName, parseBuildFile, serializeBuild } from '@/lib/buildFile';
+import { buildError, buildFileName, parseBuildFile, serializeBuild } from '@/lib/buildFile';
 import { NATURAL_COLOR, type KaplaPlank } from '@/lib/kaplaConstants';
 
 const stone = (id: string): KaplaPlank => ({
@@ -40,6 +40,17 @@ describe('Bauwerksdatei', () => {
     const planks = [{ ...stone('a'), step: 3 }, { ...stone('b'), step: 4_000_000_000 }, { ...stone('c'), step: 70 }];
     const read = parseBuildFile(JSON.stringify({ planks }));
     expect(read.ok && read.build.planks.map((p) => p.step)).toEqual([1, 3, 2]);
+  });
+
+  it('lässt große Türme auch beim gemeinsamen Bauen zu', () => {
+    const tower: KaplaPlank[] = [];
+    for (let level = 0; level < 200; level++) {
+      for (let k = 0; k < 25; k++) {
+        const position: [number, number, number] = level % 2 ? [Math.floor(k / 5) * 3.5, level + 0.5, (k % 5) * 16] : [Math.floor(k / 5) * 16, level + 0.5, (k % 5) * 3.5];
+        tower.push({ id: `${level}-${k}`, position, rotationY: 0, tilt: [0, 0], orientation: 'flat', color: '#E3C396', step: 1, layer: 1 });
+      }
+    }
+    expect(buildError(tower, 0.2)).toBeNull();
   });
 
   it('lehnt Dateien ab, die den Browser blockieren würden', () => {

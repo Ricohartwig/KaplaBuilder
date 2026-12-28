@@ -32,10 +32,10 @@ export function buildFileName(name: string): string {
 }
 
 /** Was an Steinen von außen nicht geht, weil die App daran hängen bliebe */
-export function buildError(planks: readonly KaplaPlank[]): string | null {
+export function buildError(planks: readonly KaplaPlank[], share = 1): string | null {
   if (planks.length > MAX_PLANKS) return 'Das Bauwerk hat zu viele Steine.';
   if (new Set(planks.map((p) => p.color)).size > MAX_COLORS) return 'Das Bauwerk hat zu viele verschiedene Farben.';
-  if (isOvercrowded(planks)) return 'In diesem Bauwerk stecken zu viele Steine ineinander.';
+  if (isOvercrowded(planks, share)) return 'In diesem Bauwerk stecken zu viele Steine ineinander.';
   return null;
 }
 

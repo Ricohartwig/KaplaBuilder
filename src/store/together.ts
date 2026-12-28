@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { boxesCollide, cachedBox, type Box } from '@/lib/geometry';
 import type { KaplaPlank } from '@/lib/kaplaConstants';
 import { buildError } from '@/lib/buildFile';
+import { createProject } from '@/lib/projects';
 import { withLayers } from '@/lib/layers';
 import { setLocks } from '@/lib/together/locks';
 import { Room, type Hand, type Peer, type Walk } from '@/lib/together/room';
@@ -156,6 +157,8 @@ function cutOff() {
   useKaplaStore.getState().notify('Verbindung getrennt: Die Daten waren nicht in Ordnung', true);
 }
 
+/** Beim gemeinsamen Bauen wird nach jeder Änderung neu gerechnet. Deshalb gilt eine engere Grenze als für Dateien. */
+const LIVE_SHARE = 0.2;
 let unchecked = 0;
 /** Angekommene Änderungen, die noch nicht im Editor stehen */
 let pending: Entry[] = [];
@@ -175,6 +178,7 @@ function flush() {
   clearTimeout(flushTimer);
   flushTimer = undefined;
   if (pending.length === 0) return;
+  keepCopy();
   const start = performance.now();
   const entries = pending;
   pending = [];
@@ -182,7 +186,7 @@ function flush() {
   unchecked += entries.length;
   if (unchecked > 40) {
     unchecked = 0;
-    if (buildError(applyEntries(useKaplaStore.getState().planks, entries))) {
+    if (buildError(applyEntries(useKaplaStore.getState().planks, entries), LIVE_SHARE)) {
       cutOff();
       return;
     }
@@ -190,6 +194,21 @@ function flush() {
   applyQuietly(entries);
   settleRaces(entries);
   flushed = { at: performance.now(), cost: performance.now() - start };
+}
+
+let copyWanted = false;
+
+/** Bevor der erste Gast etwas ändern kann, bleibt der eigene Stand als Kopie liegen. */
+function keepCopy() {
+  if (!copyWanted) return;
+  copyWanted = false;
+  const { planks, projectName, activeStep } = useKaplaStore.getState();
+  if (planks.length === 0) return;
+  try {
+    createProject(`${projectName.slice(0, 40)} (vor dem Mitbauen)`, planks, activeStep);
+  } catch (error) {
+    console.warn('KaplaStudio: Für die Kopie war kein Platz im Browser.', error);
+  }
 }
 
 let lastNotice = 0;
@@ -204,6 +223,7 @@ function showPeers(peers: Peer[]) {
   const now = new Set(builders(peers).map((p) => p.id));
   const arrived = builders(peers).find((p) => !known.has(p.id));
   const left = builders(before).find((p) => !now.has(p.id));
+  if (arrived) keepCopy();
   // Wer ständig kommt und geht, soll nicht mit Meldungen nerven.
   if ((!arrived && !left) || Date.now() - lastNotice < 1500) return;
   lastNotice = Date.now();
@@ -225,6 +245,7 @@ async function enter(code: string, host: boolean) {
   }
   const { planks, projectName, projectId } = useKaplaStore.getState();
   const me = createCode().slice(0, 10);
+  copyWanted = host;
   const returning = roomProject(code) !== null;
   room = new Room(
     wire,

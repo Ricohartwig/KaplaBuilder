@@ -139,7 +139,7 @@ export function TogetherDialog() {
                 </button>
                 {'share' in navigator && <IconButton icon={Share2} label="Link teilen" onClick={share} />}
               </div>
-              <p className="mt-1.5 text-xs text-muted">Wer den Link hat, kann mitbauen und auch löschen. Schicke ihn nur Leuten, die du kennst.</p>
+              <p className="mt-1.5 text-xs text-muted">Wer den Link hat, kann mitbauen und auch löschen. Dein Stand von vorher bleibt als Kopie bei deinen Bauwerken.</p>
             </div>
             <ul aria-label="Wer mitbaut" className="space-y-1.5">
               <li className="flex items-center gap-2 text-sm font-semibold">
