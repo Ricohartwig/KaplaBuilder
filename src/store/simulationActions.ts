@@ -1,4 +1,5 @@
 import type { KaplaPlank } from '@/lib/kaplaConstants';
+import { t } from '@/lib/i18n';
 import { withLayers } from '@/lib/layers';
 import type { Simulation } from '@/lib/physics';
 import { stockNotice } from '@/lib/stock';
@@ -52,5 +53,5 @@ export function adoptSimulation() {
   }
   useKaplaStore.setState({ planks: withLayers(next) });
   leaveStage();
-  s.notify('Übernommen. Mit Strg+Z kommt der alte Stand zurück');
+  s.notify(t('Übernommen. Mit Strg+Z kommt der alte Stand zurück'));
 }

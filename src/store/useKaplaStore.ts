@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { temporal } from 'zundo';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -165,7 +166,7 @@ const HISTORY_LIMIT = 200;
 
 function tellLocked(ids: readonly string[], notify: KaplaState['notify']) {
   const holder = ids.map(lockedBy).find((name) => name !== undefined);
-  if (holder) notify(`${holder} hat den Stein gerade in der Hand`, true);
+  if (holder) notify(t('{name} hat den Stein gerade in der Hand', { name: holder }), true);
 }
 
 export const useKaplaStore = create<KaplaState>()(

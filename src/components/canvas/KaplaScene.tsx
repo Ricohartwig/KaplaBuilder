@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import { Canvas, useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { NeutralToneMapping } from 'three';
@@ -272,7 +273,7 @@ export default function KaplaScene({
       className="bauplatz size-full"
       role="application"
       tabIndex={lock === 'top' ? -1 : 0}
-      aria-label="Bauplatz"
+      aria-label={t('Bauplatz')}
       aria-describedby="bauplatz-hilfe"
       onFocus={(e) => {
         if (e.target === e.currentTarget && e.currentTarget.matches(':focus-visible') && !walkMode) keyboardHand()?.show();

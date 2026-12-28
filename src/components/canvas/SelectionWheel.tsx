@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import { Html } from '@react-three/drei';
 import { Copy, RotateCw, Trash2 } from 'lucide-react';
 import { boundsOf, cachedBox } from '@/lib/geometry';
@@ -46,8 +47,8 @@ export function SelectionWheel() {
             <button
               key={action.id}
               type="button"
-              title={action.hint}
-              aria-label={`${action.label}: ${action.hint}`}
+              title={t(action.hint)}
+              aria-label={`${t(action.label)}: ${t(action.hint)}`}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.stopPropagation();
@@ -57,7 +58,7 @@ export function SelectionWheel() {
               style={{ left: x, top: y }}
             >
               {Icon ? <Icon size={14} aria-hidden /> : <span aria-hidden>{action.id === 'mirror-x' ? '↔' : '↕'}</span>}
-              <span>{action.id === 'mirror-x' ? 'Links' : action.id === 'mirror-z' ? 'Vorn' : action.label}</span>
+              <span>{action.id === 'mirror-x' ? t('Links') : action.id === 'mirror-z' ? t('Vorn') : t(action.label)}</span>
             </button>
           );
         })}

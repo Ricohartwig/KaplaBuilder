@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import { Fragment, type ReactNode } from 'react';
 import { useKaplaStore } from '@/store/useKaplaStore';
 import { Kbd } from './controls';
@@ -76,7 +77,7 @@ export function HintBar(): ReactNode {
                 <Kbd>{k}</Kbd>
               </Fragment>
             ))}
-            <span className="ml-0.5 text-muted">{text}</span>
+            <span className="ml-0.5 text-muted">{t(text)}</span>
           </span>
         ))}
       </div>

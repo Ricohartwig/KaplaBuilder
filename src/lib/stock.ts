@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { PLANK_COLORS, type KaplaPlank } from './kaplaConstants';
 
 export type Stock = Readonly<Record<string, number>>;
@@ -28,7 +29,7 @@ export function remainingOf(planks: readonly Pick<KaplaPlank, 'color'>[], stock:
 }
 
 export function colorLabel(color: string): string {
-  return labels.get(color) ?? color;
+  return t(labels.get(color) ?? color);
 }
 
 const ADJECTIVE: Record<string, string> = {
@@ -41,11 +42,12 @@ const ADJECTIVE: Record<string, string> = {
 };
 
 export function stonesOf(color: string): string {
-  return ADJECTIVE[colorLabel(color)] ?? `Steine in ${colorLabel(color)}`;
+  const known = ADJECTIVE[labels.get(color) ?? ''];
+  return known ? t(known) : t('Steine in {farbe}', { farbe: color });
 }
 
 export function exhaustedText(color: string): string {
-  return `Die ${stonesOf(color)} sind aufgebraucht.`;
+  return t('Die {steine} sind aufgebraucht.', { steine: stonesOf(color) });
 }
 
 /**
@@ -65,7 +67,7 @@ export function stockNotice(
     if (have === undefined || n <= have || n <= (was.get(color) ?? 0)) continue;
     const left = have - (was.get(color) ?? 0);
     if (left <= 0) lines.push(exhaustedText(color));
-    else lines.push(`Für diesen Zug reichen die ${stonesOf(color)} nicht. Es ${left === 1 ? 'bleibt' : 'bleiben'} noch ${left}.`);
+    else lines.push(t(left === 1 ? 'Für diesen Zug reichen die {steine} nicht. Es bleibt noch {n}.' : 'Für diesen Zug reichen die {steine} nicht. Es bleiben noch {n}.', { steine: stonesOf(color), n: left }));
   }
   return lines.length > 0 ? lines.join(' ') : null;
 }

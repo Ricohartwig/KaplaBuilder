@@ -1,5 +1,6 @@
 'use client';
 
+import { formatNumber, t } from '@/lib/i18n';
 import { Activity, Check, Pause, Play, RotateCcw, Wind } from 'lucide-react';
 import type { Strength } from '@/lib/forces';
 import { adoptSimulation, restartSimulation, setSim, startQuake } from '@/store/simulationActions';
@@ -29,16 +30,16 @@ export function SimulationBar() {
   const { moved, resting, quaking } = useKaplaStore((s) => s.simStatus);
   const text =
     moved.length > 0
-      ? `${moved.length} ${moved.length === 1 ? 'Stein hat' : 'Steine haben'} sich bewegt. Rot: die ersten.`
+      ? t(moved.length === 1 ? '{n} Stein hat sich bewegt. Rot: die ersten.' : '{n} Steine haben sich bewegt. Rot: die ersten.', { n: formatNumber(moved.length) })
       : quaking
-        ? 'Die Erde bebt …'
+        ? t('Die Erde bebt …')
         : sim.wind
-          ? 'Wind weht. Bis jetzt hält alles.'
+          ? t('Wind weht. Bis jetzt hält alles.')
           : resting
             ? sim.quakes > 0
-              ? 'Hält! Das Erdbeben hat nichts verschoben.'
-              : 'Hält! Alle Steine stehen still.'
-            : 'Schwerkraft wirkt …';
+              ? t('Hält! Das Erdbeben hat nichts verschoben.')
+              : t('Hält! Alle Steine stehen still.')
+            : t('Schwerkraft wirkt …');
   const force = 'flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold disabled:opacity-45';
   return (
     <div className="glass rise absolute inset-x-0 bottom-3 z-10 mx-auto flex w-fit max-w-[96vw] flex-col items-center gap-2 rounded-2xl p-3">
@@ -46,30 +47,30 @@ export function SimulationBar() {
         {text}
       </p>
       <div className="flex flex-wrap items-center justify-center gap-2 whitespace-nowrap">
-        <button type="button" disabled={quaking} onClick={startQuake} className={`${force} bg-raised enabled:hover:bg-accent-soft`} title="Lässt den Boden fünf Sekunden beben">
-          <Activity size={14} aria-hidden /> Erdbeben
+        <button type="button" disabled={quaking} onClick={startQuake} className={`${force} bg-raised enabled:hover:bg-accent-soft`} title={t('Lässt den Boden fünf Sekunden beben')}>
+          <Activity size={14} aria-hidden />{' '}{t('Erdbeben')}
         </button>
         <button
           type="button"
           aria-pressed={sim.wind}
           onClick={() => setSim({ wind: !sim.wind, running: true })}
           className={`${force} ${sim.wind ? 'bg-accent text-accent-ink' : 'bg-raised hover:bg-accent-soft'}`}
-          title="Wind von links nach rechts, aus deiner Blickrichtung"
+          title={t('Wind von links nach rechts, aus deiner Blickrichtung')}
         >
-          <Wind size={14} aria-hidden /> Wind
+          <Wind size={14} aria-hidden />{' '}{t('Wind')}
         </button>
-        <Segmented label="Stärke von Erdbeben und Wind" value={sim.strength} options={STRENGTHS} onChange={(strength) => setSim({ strength })} />
+        <Segmented label={t('Stärke von Erdbeben und Wind')} value={sim.strength} options={STRENGTHS} onChange={(strength) => setSim({ strength })} />
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2 whitespace-nowrap">
-        <IconButton icon={sim.running ? Pause : Play} label={sim.running ? 'Pause' : 'Weiter'} onClick={() => setSim({ running: !sim.running })} />
-        <IconButton icon={RotateCcw} label="Zurücksetzen" onClick={restartSimulation} />
-        <Segmented label="Tempo" value={sim.slow ? 'slow' : 'normal'} options={SPEEDS} onChange={(v) => setSim({ slow: v === 'slow' })} />
-        <Segmented label="Mit der Maus" value={sim.tool} options={TOOLS} onChange={(tool) => setSim({ tool })} />
+        <IconButton icon={sim.running ? Pause : Play} label={sim.running ? t('Pause') : t('Weiter')} onClick={() => setSim({ running: !sim.running })} />
+        <IconButton icon={RotateCcw} label={t('Zurücksetzen')} onClick={restartSimulation} />
+        <Segmented label={t('Tempo')} value={sim.slow ? 'slow' : 'normal'} options={SPEEDS} onChange={(v) => setSim({ slow: v === 'slow' })} />
+        <Segmented label={t('Mit der Maus')} value={sim.tool} options={TOOLS} onChange={(tool) => setSim({ tool })} />
         <button type="button" onClick={adoptSimulation} className="flex h-8 items-center gap-1.5 rounded-lg bg-raised px-3 text-xs font-semibold hover:bg-accent-soft">
-          <Check size={14} aria-hidden /> Übernehmen
+          <Check size={14} aria-hidden />{' '}{t('Übernehmen')}
         </button>
-        <button type="button" onClick={leaveStage} title="Zurück zum Editor, das Bauwerk bleibt wie vorher (Esc)" className="h-8 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-ink">
-          Zurück zum Editor
+        <button type="button" onClick={leaveStage} title={t('Zurück zum Editor, das Bauwerk bleibt wie vorher (Esc)')} className="h-8 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-ink">
+          {t('Zurück zum Editor')}
         </button>
       </div>
     </div>

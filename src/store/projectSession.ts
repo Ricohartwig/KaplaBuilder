@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import type { KaplaPlank } from '@/lib/kaplaConstants';
 import { withLayers } from '@/lib/layers';
 import {
@@ -82,7 +83,7 @@ export function openProject(p: Project) {
 }
 
 /** Leeres Bauwerk oder Vorlage. Ein Projekt wird daraus erst mit der ersten Änderung. */
-export const openDraft = (name = DEFAULT_NAME, planks: KaplaPlank[] = [], activeStep = 1) => open(name, planks, activeStep, null);
+export const openDraft = (name = t(DEFAULT_NAME), planks: KaplaPlank[] = [], activeStep = 1) => open(name, planks, activeStep, null);
 
 function save() {
   clearTimeout(timer);
@@ -134,7 +135,7 @@ export function showNewerVersion(project: Project): void {
     return;
   }
   openProject(project);
-  useKaplaStore.getState().notify('Auf einem anderen Gerät geändert');
+  useKaplaStore.getState().notify(t('Auf einem anderen Gerät geändert'));
 }
 
 /** Beide Geräte haben geändert: Hier geht es in der eigenen Kopie weiter. */
@@ -148,14 +149,14 @@ export function continueInCopy(id: string, copy: Project): void {
     return;
   }
   openProject(copy);
-  useKaplaStore.getState().notify('Auch woanders geändert. Du baust in einer Kopie weiter');
+  useKaplaStore.getState().notify(t('Auch woanders geändert. Du baust in einer Kopie weiter'));
 }
 
 /** Woanders gelöscht. Was auf dem Bildschirm steht, bleibt und wird mit der nächsten Änderung neu gespeichert. */
 export function detachProject(id: string): void {
   if (!isOpen(id)) return;
   useKaplaStore.setState({ projectId: null, saveStatus: 'new' });
-  useKaplaStore.getState().notify('Auf einem anderen Gerät gelöscht');
+  useKaplaStore.getState().notify(t('Auf einem anderen Gerät gelöscht'));
 }
 
 /**
@@ -174,7 +175,7 @@ export function hidePrivateProject(): void {
   useKaplaStore.setState({ stage: 'edit', walkMode: false, planOpen: false, imageOpen: false, tool: 'build', explosion: 0, spread: 0 });
   openDraft();
   if (typeof window !== 'undefined') window.history.replaceState(null, '', '/bauen?neu');
-  useKaplaStore.getState().notify('Abgemeldet. Das Bauwerk liegt in deinem Konto');
+  useKaplaStore.getState().notify(t('Abgemeldet. Das Bauwerk liegt in deinem Konto'));
 }
 
 /** Beendet das offene Projekt, etwa beim Verlassen des Editors. */
@@ -227,6 +228,6 @@ if (typeof window !== 'undefined') {
     // Der Abgleich mit der Cloud schreibt auch, ohne dass sich am Bauwerk etwas ändert.
     if (!project || project.updatedAt === version) return;
     openProject(project);
-    notify('In einem anderen Fenster geändert');
+    notify(t('In einem anderen Fenster geändert'));
   });
 }

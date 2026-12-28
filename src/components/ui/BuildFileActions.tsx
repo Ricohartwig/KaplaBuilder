@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import { useRef } from 'react';
 import { downloadBuild, parseBuildFile } from '@/lib/buildFile';
 import { createProject } from '@/lib/projects';
@@ -25,7 +26,7 @@ export function BuildFileActions() {
     const { name, planks } = read.build;
     try {
       openProject(createProject(name, planks));
-      notify(`„${name}“ als neues Projekt geöffnet`);
+      notify(t('„{name}“ als neues Projekt geöffnet', { name }));
     } catch {
       openDraft(name, planks, lastStep(planks));
       useKaplaStore.setState({ saveStatus: 'error' });
@@ -42,13 +43,13 @@ export function BuildFileActions() {
           disabled={planks.length === 0}
           onClick={() => {
             downloadBuild(projectName, planks);
-            useKaplaStore.getState().notify('Bauwerk als Datei gesichert');
+            useKaplaStore.getState().notify(t('Bauwerk als Datei gesichert'));
           }}
         >
-          Sichern
+          {t('Sichern')}
         </button>
         <button type="button" className={button} onClick={() => fileInput.current?.click()}>
-          Laden
+          {t('Laden')}
         </button>
       </div>
       <input
@@ -56,7 +57,7 @@ export function BuildFileActions() {
         type="file"
         accept="application/json,.json"
         className="sr-only"
-        aria-label="Bauwerksdatei wählen"
+        aria-label={t('Bauwerksdatei wählen')}
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = '';

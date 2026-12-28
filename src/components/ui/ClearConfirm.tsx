@@ -1,5 +1,6 @@
 'use client';
 
+import { formatNumber, t } from '@/lib/i18n';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useKaplaStore } from '@/store/useKaplaStore';
@@ -27,7 +28,7 @@ export function ClearConfirm() {
     const store = useKaplaStore.getState();
     store.clearPlanks();
     store.set({ clearDialogOpen: false });
-    store.notify('Abgeräumt. Mit Strg+Z kommt alles zurück');
+    store.notify(t('Abgeräumt. Mit Strg+Z kommt alles zurück'));
   };
 
   return createPortal(
@@ -41,11 +42,10 @@ export function ClearConfirm() {
         className="glass w-full max-w-md rounded-3xl px-6 py-6 text-left"
       >
         <h2 id="abraeumen-titel" className="text-lg font-bold">
-          Alles abräumen?
+          {t('Alles abräumen?')}
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          {count === 1 ? 'Der Stein wird vom Bauplatz genommen.' : `Alle ${count.toLocaleString('de-DE')} Steine werden vom Bauplatz genommen.`} Mit
-          Strg+Z kommt das Bauwerk zurück.
+          {count === 1 ? t('Der Stein wird vom Bauplatz genommen.') : t('Alle {n} Steine werden vom Bauplatz genommen.', { n: formatNumber(count) })}{' '}{t('Mit Strg+Z kommt das Bauwerk zurück.')}
         </p>
         <div className="mt-5 flex flex-col gap-2 sm:flex-row-reverse">
           <button
@@ -53,10 +53,10 @@ export function ClearConfirm() {
             className="flex h-11 flex-1 items-center justify-center rounded-2xl bg-accent text-sm font-bold text-accent-ink"
             onClick={clear}
           >
-            Alles abräumen
+            {t('Alles abräumen')}
           </button>
           <button type="button" className="flex h-11 flex-1 items-center justify-center rounded-2xl bg-raised text-sm font-bold" onClick={close}>
-            Abbrechen
+            {t('Abbrechen')}
           </button>
         </div>
       </div>

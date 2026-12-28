@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import { Check, CircleAlert, CircleDashed, Cloud, CloudOff, LoaderCircle } from 'lucide-react';
 import { downloadBuild } from '@/lib/buildFile';
 import { useAccount, type SyncState } from '@/store/account';
@@ -30,13 +31,13 @@ export function SaveStatus() {
   if (!status) return null;
   const look = status === 'saved' && sync ? CLOUD[sync] : LOOK[status];
   const { icon: Glyph, title } = look;
-  const text = status === 'new' && filled ? 'Unverändert' : look.text;
+  const text = status === 'new' && filled ? t('Unverändert') : t(look.text);
   return (
     <span
       role="status"
       data-testid="speicherstatus"
       data-status={status}
-      title={title}
+      title={t(title)}
       className={`flex shrink-0 items-center gap-1 px-1 text-[11px] max-[560px]:px-0 font-semibold ${status === 'error' ? 'text-[#c2271c] dark:text-[#ff9b8f]' : 'text-muted'}`}
     >
       <Glyph size={14} strokeWidth={2.2} aria-hidden className={status === 'saving' ? 'animate-spin motion-reduce:animate-none' : ''} />
@@ -55,9 +56,9 @@ export function SaveWarning() {
       role="alert"
       className="rise absolute top-16 left-1/2 z-20 w-[min(440px,94vw)] -translate-x-1/2 rounded-2xl border border-[#c2271c] bg-(--stage) p-4 shadow-2xl"
     >
-      <p className="text-sm font-bold">Dein Bauwerk ist nicht gespeichert</p>
+      <p className="text-sm font-bold">{t('Dein Bauwerk ist nicht gespeichert')}</p>
       <p className="mt-1 text-xs leading-relaxed text-muted">
-        Der Speicher dieses Browsers ist voll oder gesperrt. Sichere das Bauwerk als Datei oder lösche alte Projekte, bevor du das Fenster schließt.
+        {t('Der Speicher dieses Browsers ist voll oder gesperrt. Sichere das Bauwerk als Datei oder lösche alte Projekte, bevor du das Fenster schließt.')}
       </p>
       <div className="mt-3 flex gap-2">
         <button
@@ -68,10 +69,10 @@ export function SaveWarning() {
             downloadBuild(projectName, planks);
           }}
         >
-          Als Datei sichern
+          {t('Als Datei sichern')}
         </button>
         <button type="button" className={`${button} bg-raised`} onClick={retrySave}>
-          Erneut versuchen
+          {t('Erneut versuchen')}
         </button>
       </div>
     </div>

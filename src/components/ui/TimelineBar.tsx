@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import { ChevronLeft, ChevronRight, Pause, Play, ShieldCheck, Wand2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { boundsOf, cachedBox } from '@/lib/geometry';
@@ -75,10 +76,10 @@ export function TimelineBar() {
   };
 
   const check = async () => {
-    setProgress('Prüft …');
+    setProgress(t('Prüft …'));
     try {
       const result = await checkSteps(planks, (done, all) => {
-        if (mounted.current) setProgress(`Prüft ${done} von ${all}`);
+        if (mounted.current) setProgress(t('Prüft {n} von {alle}', { n: done, alle: all }));
         return mounted.current;
       });
       if (result) {
@@ -87,7 +88,7 @@ export function TimelineBar() {
         if (first !== undefined) showStep(first);
       }
     } catch {
-      notify('Die Prüfung ließ sich nicht starten');
+      notify(t('Die Prüfung ließ sich nicht starten'));
     }
     if (mounted.current) setProgress(null);
   };
@@ -101,10 +102,10 @@ export function TimelineBar() {
     <div className="glass rise absolute bottom-3 left-1/2 z-10 flex w-[min(1080px,96vw)] -translate-x-1/2 flex-col gap-2 rounded-2xl p-3">
       {(problems.floating.length > 0 || problems.colliding.length > 0) && (
         <p role="alert" className="text-xs font-semibold text-[#c2271c] dark:text-[#ff8a7d]">
-          Rot markiert:{' '}
+          {t('Rot markiert:')}{' '}
           {[
-            problems.floating.length > 0 && `${problems.floating.length} schweben in der Luft`,
-            problems.colliding.length > 0 && `${problems.colliding.length} stecken ineinander`,
+            problems.floating.length > 0 && t('{n} schweben in der Luft', { n: problems.floating.length }),
+            problems.colliding.length > 0 && t('{n} stecken ineinander', { n: problems.colliding.length }),
           ]
             .filter(Boolean)
             .join(', ')}
@@ -113,10 +114,10 @@ export function TimelineBar() {
       {wobbling && (
         <p role="status" data-testid="schritt-pruefung" className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
           {wobbling.size === 0
-            ? 'Jeder Zwischenstand hält.'
+            ? t('Jeder Zwischenstand hält.')
             : wobbling.has(total)
-              ? 'Das fertige Bauwerk hält nicht von allein. Es wackelt bei Schritt:'
-              : 'Hier beim Bauen festhalten, Schritt:'}
+              ? t('Das fertige Bauwerk hält nicht von allein. Es wackelt bei Schritt:')
+              : t('Hier beim Bauen festhalten, Schritt:')}
           {[...wobbling.keys()].map((step) => (
             <button key={step} type="button" onClick={() => showStep(step)} className="rounded-md bg-[#c2271c] px-1.5 text-white">
               {step}
@@ -125,11 +126,11 @@ export function TimelineBar() {
         </p>
       )}
       <div className="flex items-center gap-2">
-        <IconButton icon={active ? Pause : Play} label={active ? 'Pause' : 'Aufbau abspielen'} active={active} onClick={play} />
-        <IconButton icon={ChevronLeft} label="Schritt zurück" shortcut="←" disabled={shownStep <= 1} onClick={() => showStep(shownStep - 1)} />
+        <IconButton icon={active ? Pause : Play} label={active ? t('Pause') : t('Aufbau abspielen')} active={active} onClick={play} />
+        <IconButton icon={ChevronLeft} label={t('Schritt zurück')} shortcut="←" disabled={shownStep <= 1} onClick={() => showStep(shownStep - 1)} />
         <input
           type="range"
-          aria-label="Bauschritt"
+          aria-label={t('Bauschritt')}
           min={1}
           max={Math.max(2, total)}
           disabled={total === 1}
@@ -138,33 +139,33 @@ export function TimelineBar() {
           onPointerUp={(e) => e.currentTarget.blur()}
           className="flex-1 accent-(--accent)"
         />
-        <IconButton icon={ChevronRight} label="Schritt vor" shortcut="→" disabled={shownStep >= total} onClick={() => showStep(shownStep + 1)} />
+        <IconButton icon={ChevronRight} label={t('Schritt vor')} shortcut="→" disabled={shownStep >= total} onClick={() => showStep(shownStep + 1)} />
         <p className="min-w-56 text-right text-xs font-bold" data-testid="schritt">
-          Schritt {shownStep} von {total}
+          {t('Schritt')}{' '}{shownStep}{' '}{t('von')}{' '}{total}
           <span className="font-medium text-muted">
             {' '}
-            · +{fresh} {fresh === 1 ? 'Stein' : 'Steine'} · {formatCm(height)} cm hoch
+            · +{fresh} {fresh === 1 ? t('Stein') : t('Steine')} · {formatCm(height)}{' '}{t('cm hoch')}
           </span>
         </p>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex items-center gap-2">
-          <button type="button" className={button} onClick={replanSteps} title="Teilt alle Steine in eine baubare Reihenfolge ein">
-            <Wand2 size={14} aria-hidden /> Automatisch einteilen
+          <button type="button" className={button} onClick={replanSteps} title={t('Teilt alle Steine in eine baubare Reihenfolge ein')}>
+            <Wand2 size={14} aria-hidden />{' '}{t('Automatisch einteilen')}
           </button>
-          <span className="text-xs text-muted">höchstens</span>
-          <Stepper label="Steine pro Schritt" value={maxPerStep} onChange={(maxPerStep) => set({ maxPerStep })} />
-          <button type="button" className={button} disabled={progress !== null} onClick={() => void check()} title="Testet nach jedem Schritt, ob alles stehen bleibt">
-            <ShieldCheck size={14} aria-hidden /> {progress ?? 'Zwischenstände prüfen'}
+          <span className="text-xs text-muted">{t('höchstens')}</span>
+          <Stepper label={t('Steine pro Schritt')} value={maxPerStep} onChange={(maxPerStep) => set({ maxPerStep })} />
+          <button type="button" className={button} disabled={progress !== null} onClick={() => void check()} title={t('Testet nach jedem Schritt, ob alles stehen bleibt')}>
+            <ShieldCheck size={14} aria-hidden /> {progress ?? t('Zwischenstände prüfen')}
           </button>
         </div>
-        <Slider label="Auseinander" value={explosion} onChange={(explosion) => pull({ explosion })} />
-        <Slider label="Nach außen" value={spread} onChange={(spread) => pull({ spread })} />
+        <Slider label={t('Auseinander')} value={explosion} onChange={(explosion) => pull({ explosion })} />
+        <Slider label={t('Nach außen')} value={spread} onChange={(spread) => pull({ spread })} />
         <div className="w-24">
-          <Switch label="Linien" checked={guides} onChange={(guides) => set({ guides })} />
+          <Switch label={t('Linien')} checked={guides} onChange={(guides) => set({ guides })} />
         </div>
-        <button type="button" onClick={leaveStage} title="Esc" className="h-8 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-ink">
-          Weiterbauen
+        <button type="button" onClick={leaveStage} title={t('Esc')} className="h-8 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-ink">
+          {t('Weiterbauen')}
         </button>
       </div>
     </div>

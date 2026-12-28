@@ -1,6 +1,7 @@
 'use client';
 
-import { FolderOpen, Search, Settings, User } from 'lucide-react';
+import { chooseLanguage, lang, stones, t } from '@/lib/i18n';
+import { FolderOpen, Languages, Search, Settings, User } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -9,7 +10,7 @@ import { cloudAvailable } from '@/lib/cloud/client';
 import { adoptLegacyProject, countHiddenProjects, createProject, listProjects, noProjects, subscribeProjects } from '@/lib/projects';
 import { getTemplate, listTemplates, type Template } from '@/lib/templates';
 import { useAccount } from '@/store/account';
-import { changedAt, countText, ProjectList, ProjectPreview } from './ProjectList';
+import { changedAt, ProjectList, ProjectPreview } from './ProjectList';
 import { Sound } from './ui/Sound';
 import { SoundMenu } from './ui/SoundMenu';
 import { StartParticles } from './StartParticles';
@@ -37,7 +38,7 @@ const SHOWCASE = ['eiffelturm', 'lokomotive', 'adlerturm', 'tempel', 'landhaus',
 
 function matches(template: Template, filter: Filter, query: string): boolean {
   const text = query.trim().toLowerCase();
-  if (text && !template.name.toLowerCase().includes(text)) return false;
+  if (text && !t(template.name).toLowerCase().includes(text)) return false;
   if (filter === '50') return template.group === 50;
   if (filter === 'mittel') return template.group === 100 || template.group === 200;
   if (filter === 'gross') return template.group === 500;
@@ -85,13 +86,13 @@ export function StartPage() {
     try {
       openProject(createProject(read.build.name, read.build.planks).id);
     } catch {
-      setFileError('Der Speicher dieses Browsers ist voll oder gesperrt. Lösche ein altes Projekt und versuche es noch einmal.');
+      setFileError(t('Der Speicher dieses Browsers ist voll oder gesperrt. Lösche ein altes Projekt und versuche es noch einmal.'));
     }
   };
 
   const showProjects = () => {
     if (projects.length === 0) {
-      setFileError('Noch kein eigenes Bauwerk gespeichert.');
+      setFileError(t('Noch kein eigenes Bauwerk gespeichert.'));
       return;
     }
     setQuery('');
@@ -112,7 +113,7 @@ export function StartPage() {
             <img src="/logo-mark.svg" alt="" width={26} height={30} />
             <span>KAPLASTUDIO</span>
           </Link>
-          <nav className="start-nav" aria-label="Startbereiche">
+          <nav className="start-nav" aria-label={t('Startbereiche')}>
             {NAV.map((item) => (
               <button
                 key={item.id}
@@ -123,7 +124,7 @@ export function StartPage() {
                   if (item.id === 'projekte') showProjects();
                 }}
               >
-                {item.label}
+                {t(item.label)}
               </button>
             ))}
           </nav>
@@ -132,15 +133,22 @@ export function StartPage() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Bauwerke durchsuchen..."
-              aria-label="Bauwerke durchsuchen"
+              placeholder={t('Bauwerke durchsuchen...')}
+              aria-label={t('Bauwerke durchsuchen')}
             />
           </label>
           <div className="start-top-end">
             <SoundMenu />
+            <button type="button" className="start-account" lang={lang() === 'en' ? 'de' : 'en'} onClick={() => chooseLanguage(lang() === 'en' ? 'de' : 'en')}>
+              <Languages size={15} aria-hidden className="max-[560px]:hidden" />
+              <span className="max-[560px]:sr-only">{lang() === 'en' ? 'Deutsch' : 'English'}</span>
+              <span aria-hidden className="min-[561px]:hidden">
+                {lang() === 'en' ? 'DE' : 'EN'}
+              </span>
+            </button>
             {cloudAvailable ? (
               <Link href="/konto" className="start-account">
-                <User size={15} aria-hidden /> {signedIn ? 'Mein Konto' : 'Anmelden'}
+                <User size={15} aria-hidden /> <span className="max-[560px]:sr-only">{signedIn ? t('Mein Konto') : t('Anmelden')}</span>
               </Link>
             ) : (
               <span className="start-icon" aria-hidden>
@@ -161,20 +169,20 @@ export function StartPage() {
 
       <div className="mx-auto grid w-full max-w-[1280px] gap-6 px-6 pt-6 lg:grid-cols-[minmax(280px,420px)_1fr] lg:items-center">
         <section className="start-hero-card">
-          <p className="start-kicker">★ KaplaStudio · Die digitale Bauwerkstatt</p>
-          <h1>Bauwerke aus Holzsteinen</h1>
+          <p className="start-kicker">{t('★ KaplaStudio · Die digitale Bauwerkstatt')}</p>
+          <h1>{t('Bauwerke aus Holzsteinen')}</h1>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#d5c4b2]">
-            Stein für Stein, genau wie in der Hand. Konstruieren, Statik prüfen und Baupläne drucken.
+            {t('Stein für Stein, genau wie in der Hand. Konstruieren, Statik prüfen und Baupläne drucken.')}
           </p>
           <Link href="/bauen?neu" className="start-primary">
-            + Bauwerk starten
+            {t('+ Bauwerk starten')}
           </Link>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <button type="button" className="start-secondary" onClick={() => fileInput.current?.click()}>
-              <FolderOpen size={15} aria-hidden /> Bauwerk laden
+              <FolderOpen size={15} aria-hidden />{' '}{t('Bauwerk laden')}
             </button>
             <button type="button" className="start-secondary" onClick={showProjects}>
-              Meine Projekte
+              {t('Meine Projekte')}
             </button>
           </div>
           <input
@@ -182,7 +190,7 @@ export function StartPage() {
             type="file"
             accept="application/json,.json"
             className="sr-only"
-            aria-label="Bauwerksdatei wählen"
+            aria-label={t('Bauwerksdatei wählen')}
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = '';
@@ -195,7 +203,7 @@ export function StartPage() {
             </p>
           )}
 
-          <h2 className="mt-5 text-sm font-bold">{projects.length > 0 ? 'Zuletzt geändert' : 'Zum Ausprobieren'}</h2>
+          <h2 className="mt-5 text-sm font-bold">{projects.length > 0 ? t('Zuletzt geändert') : t('Zum Ausprobieren')}</h2>
           <div className="mt-2 grid grid-cols-2 gap-2">
             {projects.slice(0, 2).map((project) => (
               <button key={project.id} type="button" className="start-recent min-w-0" onClick={() => openProject(project.id)}>
@@ -203,7 +211,7 @@ export function StartPage() {
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{project.name}</span>
                   <span className="block text-[11px] text-[#cbbba8]">
-                    {countText(project.planks.length)} · {changedAt(project.updatedAt)}
+                    {stones(project.planks.length)} · {changedAt(project.updatedAt)}
                   </span>
                 </span>
               </button>
@@ -212,10 +220,10 @@ export function StartPage() {
               (template) =>
                 template && (
                   <button key={template.id} type="button" className="start-recent" onClick={() => choose(template.id)}>
-                    <TemplatePreview planks={template.planks} title={template.name} className="h-10 w-14" />
+                    <TemplatePreview planks={template.planks} title={t(template.name)} className="h-10 w-14" />
                     <span>
-                      <span className="block font-semibold">{template.name}</span>
-                      <span className="text-[11px] text-[#cbbba8]">Vorlage</span>
+                      <span className="block font-semibold">{t(template.name)}</span>
+                      <span className="text-[11px] text-[#cbbba8]">{t('Vorlage')}</span>
                     </span>
                   </button>
                 ),
@@ -225,28 +233,28 @@ export function StartPage() {
 
         <div className="start-hero-art">
           {/* eslint-disable-next-line @next/next/no-img-element -- freigestelltes Titelbild */}
-          <img src="/start-bauwerk.png" alt="Holzbauwerk mit Turm, Treppe und Säulen" />
+          <img src="/start-bauwerk.png" alt={t('Holzbauwerk mit Turm, Treppe und Säulen')} />
         </div>
       </div>
 
       {shownProjects.length > 0 && (
         <section id="projekte" className="mx-auto w-full max-w-[1280px] px-6 pt-4 pb-6" aria-labelledby="projekte-titel">
           <h2 id="projekte-titel" className="text-lg font-bold">
-            Meine Projekte
+            {t('Meine Projekte')}
           </h2>
           <p className="mt-1 text-sm text-[#cbbba8]">
             {signedIn ? (
-              'Jedes Bauwerk wird für sich gespeichert, auch in deinem Konto. So hast du es auf allen Geräten.'
+              t('Jedes Bauwerk wird für sich gespeichert, auch in deinem Konto. So hast du es auf allen Geräten.')
             ) : (
               <>
-                Jedes Bauwerk wird für sich gespeichert, in diesem Browser.
+                {t('Jedes Bauwerk wird für sich gespeichert, in diesem Browser.')}
                 {cloudAvailable && (
                   <>
                     {' '}
                     <Link href="/konto" className="font-semibold text-[#f0a15a] underline underline-offset-2">
-                      Mit einem Konto
+                      {t('Mit einem Konto')}
                     </Link>{' '}
-                    hast du sie auf allen Geräten.
+                    {t('hast du sie auf allen Geräten.')}
                   </>
                 )}
               </>
@@ -258,20 +266,19 @@ export function StartPage() {
 
       {cloudAvailable && !signedIn && hidden > 0 && (
         <p className="mx-auto w-full max-w-[1280px] px-6 pb-4 text-sm text-[#cbbba8]">
-          {hidden === 1 ? 'Ein Bauwerk gehört' : `${hidden} Bauwerke gehören`} zu einem Konto.{' '}
+          {hidden === 1 ? t('Ein Bauwerk gehört zu einem Konto.') : t('{n} Bauwerke gehören zu einem Konto.', { n: hidden })}{' '}
           <Link href="/konto" className="font-semibold text-[#f0a15a] underline underline-offset-2">
-            Melde dich an
+            {t('Melde dich an, um sie zu sehen.')}
           </Link>
-          , um {hidden === 1 ? 'es' : 'sie'} wieder zu sehen.
         </p>
       )}
 
       <section id="vorlagen" className="mx-auto w-full max-w-[1280px] px-6 pt-4 pb-10" aria-labelledby="vorlagen-titel">
         <h2 id="vorlagen-titel" className="text-lg font-bold">
-          Beispiel-Vorlagen
+          {t('Beispiel-Vorlagen')}
         </h2>
-        <p className="mt-1 text-sm text-[#cbbba8]">Wähle ein fertiges Bauwerk, um im Editor weiterzubauen und deinen Bauplan zu drucken. Deine eigenen Projekte bleiben dabei erhalten.</p>
-        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Vorlagen filtern">
+        <p className="mt-1 text-sm text-[#cbbba8]">{t('Wähle ein fertiges Bauwerk, um im Editor weiterzubauen und deinen Bauplan zu drucken. Deine eigenen Projekte bleiben dabei erhalten.')}</p>
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('Vorlagen filtern')}>
           {FILTERS.map((item) => (
             <button
               key={item.id}
@@ -280,25 +287,25 @@ export function StartPage() {
               className={filter === item.id ? 'start-chip start-chip-on' : 'start-chip'}
               onClick={() => setFilter(item.id)}
             >
-              {item.label}
+              {t(item.label)}
             </button>
           ))}
         </div>
         {templates.length === 0 ? (
-          <p className="mt-6 text-sm text-[#cbbba8]">Keine Vorlage passt zu dieser Auswahl.</p>
+          <p className="mt-6 text-sm text-[#cbbba8]">{t('Keine Vorlage passt zu dieser Auswahl.')}</p>
         ) : (
           <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {templates.map((template) => (
               <li key={template.id}>
                 <button type="button" data-template={template.id} onClick={() => choose(template.id)} className="start-tile">
                   <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                    <span className="text-sm font-bold">{template.name}</span>
+                    <span className="text-sm font-bold">{t(template.name)}</span>
                     <span className="start-badge">
-                      {template.count} Steine · {template.level}
+                      {stones(template.count)} · {t(template.level)}
                     </span>
                   </span>
-                  <TemplatePreview planks={template.planks} title={template.name} className="mt-1 h-[108px] w-full" />
-                  <span className="start-open">Öffnen →</span>
+                  <TemplatePreview planks={template.planks} title={t(template.name)} className="mt-1 h-[108px] w-full" />
+                  <span className="start-open">{t('Öffnen →')}</span>
                 </button>
               </li>
             ))}

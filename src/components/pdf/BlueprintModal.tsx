@@ -1,12 +1,13 @@
 'use client';
 
+import { count, formatNumber, t } from '@/lib/i18n';
 import { Download, FileText, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PLANK_COLORS } from '@/lib/kaplaConstants';
 import type { PlanStyle } from '@/lib/pdf/StepRenderer';
 import { MAX_PICTURES, missingStones, planPictures } from '@/lib/pdf/plan';
 import { checkSteps } from '@/lib/physics';
 import { findProblems, lastStep, planSteps } from '@/lib/stepPlanner';
+import { colorLabel } from '@/lib/stock';
 import { useKaplaStore } from '@/store/useKaplaStore';
 import { StockFields } from '../ui/StockFields';
 import { IconButton, Section, Segmented, Stepper, Switch } from '../ui/controls';
@@ -23,8 +24,6 @@ const STYLES: { value: PlanStyle; label: string; title: string }[] = [
   { value: 'print', label: 'Tinte sparen', title: 'Schwarz-weiß' },
 ];
 const field = 'w-full rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-medium select-text focus:border-accent focus:outline-none';
-
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export function BlueprintModal() {
   const { set, notify } = useKaplaStore.getState();
@@ -78,7 +77,7 @@ export function BlueprintModal() {
       let hold = wobbling;
       if (plan.check && !hold) {
         hold = await checkSteps(planks, (done, all) => {
-          if (alive()) setProgress(`Prüft Schritt ${Math.min(done + 1, all)} von ${all}`);
+          if (alive()) setProgress(t('Prüft Schritt {n} von {alle}', { n: Math.min(done + 1, all), alle: all }));
           return alive();
         });
         if (!hold) return;
@@ -88,26 +87,26 @@ export function BlueprintModal() {
         planks,
         { ...plan, title: projectName, hold: new Set(plan.check ? hold?.keys() : []) },
         (done, all) => {
-          if (alive()) setProgress(`Zeichnet Bild ${Math.min(done + 1, all)} von ${all}`);
+          if (alive()) setProgress(t('Zeichnet Bild {n} von {alle}', { n: Math.min(done + 1, all), alle: all }));
           return alive();
         },
       );
       if (blob && alive() && useKaplaStore.getState().planks === planks) setResult({ url: URL.createObjectURL(blob), size: blob.size, key });
     } catch (error) {
       console.error(error);
-      notify('Der Bauplan ließ sich nicht erstellen');
+      notify(t('Der Bauplan ließ sich nicht erstellen'));
     }
     if (alive()) setProgress(null);
   };
 
   const warnings = [
-    tooMany && `Das ergäbe ${pictures.toLocaleString('de-DE')} Bilder, mehr als ${MAX_PICTURES.toLocaleString('de-DE')} gehen nicht. Erhöhe die Steine pro Schritt.`,
-    tooWide && plan.template && 'Für einen Legebogen ist die erste Lage zu groß. Er fehlt im Plan.',
-    problems.floating.length > 0 && `${count(problems.floating.length, 'Stein schwebt', 'Steine schweben')} in der Luft.`,
-    problems.colliding.length > 0 && `${count(problems.colliding.length, 'Stein steckt', 'Steine stecken')} in anderen.`,
-    wobbling?.has(total) && 'Das fertige Bauwerk hält nicht von allein.',
-    wobbling && wobbling.size > 0 && !wobbling.has(total) && `Bei Schritt ${[...wobbling.keys()].join(', ')} muss jemand festhalten. Das steht auch im Plan.`,
-    ...missing.map((m) => `Es fehlen ${m.missing} × ${PLANK_COLORS.find((c) => c.value === m.color)?.label ?? m.color}.`),
+    tooMany && t('Das ergäbe {n} Bilder, mehr als {grenze} gehen nicht. Erhöhe die Steine pro Schritt.', { n: formatNumber(pictures), grenze: formatNumber(MAX_PICTURES) }),
+    tooWide && plan.template && t('Für einen Legebogen ist die erste Lage zu groß. Er fehlt im Plan.'),
+    problems.floating.length > 0 && `${count(problems.floating.length, 'Stein schwebt in der Luft', 'Steine schweben in der Luft')}.`,
+    problems.colliding.length > 0 && `${count(problems.colliding.length, 'Stein steckt in anderen', 'Steine stecken in anderen')}.`,
+    wobbling?.has(total) && t('Das fertige Bauwerk hält nicht von allein.'),
+    wobbling && wobbling.size > 0 && !wobbling.has(total) && t('Bei Schritt {schritte} muss jemand festhalten. Das steht auch im Plan.', { schritte: [...wobbling.keys()].join(', ') }),
+    ...missing.map((m) => t('Es fehlen {n} × {farbe}.', { n: m.missing, farbe: colorLabel(m.color) })),
   ].filter((w): w is string => typeof w === 'string');
 
   return (
@@ -121,35 +120,35 @@ export function BlueprintModal() {
         <div className="flex w-80 shrink-0 flex-col gap-4 overflow-y-auto border-r border-line p-5">
           <div className="flex items-center justify-between">
             <h2 id="bauplan-titel" className="text-lg font-bold">
-              Bauplan
+              {t('Bauplan')}
             </h2>
-            <IconButton icon={X} label="Schließen" shortcut="Esc" onClick={close} />
+            <IconButton icon={X} label={t('Schließen')} shortcut="Esc" onClick={close} />
           </div>
-          <Section title="Titel">
-            <input type="text" aria-label="Titel" className={field} maxLength={60} value={projectName} onChange={(e) => set({ projectName: e.target.value })} />
+          <Section title={t('Titel')}>
+            <input type="text" aria-label={t('Titel')} className={field} maxLength={60} value={projectName} onChange={(e) => set({ projectName: e.target.value })} />
           </Section>
-          <Section title="Entworfen von">
-            <input type="text" aria-label="Entworfen von" className={field} maxLength={60} value={plan.author} onChange={(e) => change({ author: e.target.value })} />
+          <Section title={t('Entworfen von')}>
+            <input type="text" aria-label={t('Entworfen von')} className={field} maxLength={60} value={plan.author} onChange={(e) => change({ author: e.target.value })} />
           </Section>
-          <Section title="Beschreibung">
-            <textarea aria-label="Beschreibung" className={`${field} resize-none`} rows={2} maxLength={240} value={plan.description} onChange={(e) => change({ description: e.target.value })} />
+          <Section title={t('Beschreibung')}>
+            <textarea aria-label={t('Beschreibung')} className={`${field} resize-none`} rows={2} maxLength={240} value={plan.description} onChange={(e) => change({ description: e.target.value })} />
           </Section>
-          <Section title="Seiten">
-            <Segmented label="Seiten" value={plan.layout} options={LAYOUTS} onChange={(layout) => change({ layout })} />
+          <Section title={t('Seiten')}>
+            <Segmented label={t('Seiten')} value={plan.layout} options={LAYOUTS} onChange={(layout) => change({ layout })} />
           </Section>
-          <Section title="Aussehen">
-            <Segmented label="Aussehen" value={plan.style} options={STYLES} onChange={(style) => change({ style })} />
+          <Section title={t('Aussehen')}>
+            <Segmented label={t('Aussehen')} value={plan.style} options={STYLES} onChange={(style) => change({ style })} />
           </Section>
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs font-medium">
-              Steine pro Schritt, höchstens
-              <Stepper label="Steine pro Schritt" value={maxPerStep} onChange={replan} />
+              {t('Steine pro Schritt, höchstens')}
+              <Stepper label={t('Steine pro Schritt')} value={maxPerStep} onChange={replan} />
             </div>
-            <Switch label="Legebogen in Originalgröße" checked={plan.template} onChange={(template) => change({ template })} />
-            <Switch label="Vorher prüfen, ob alles hält" checked={plan.check} onChange={(check) => change({ check })} />
+            <Switch label={t('Legebogen in Originalgröße')} checked={plan.template} onChange={(template) => change({ template })} />
+            <Switch label={t('Vorher prüfen, ob alles hält')} checked={plan.check} onChange={(check) => change({ check })} />
           </div>
           <details className="text-xs">
-            <summary className="cursor-pointer font-semibold">Unser Steinvorrat</summary>
+            <summary className="cursor-pointer font-semibold">{t('Unser Steinvorrat')}</summary>
             <div className="mt-1.5">
               <StockFields compact />
             </div>
@@ -171,24 +170,24 @@ export function BlueprintModal() {
               onClick={() => void create()}
               className={`flex h-10 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold disabled:opacity-60 ${result && !stale ? 'bg-raised' : 'bg-accent text-accent-ink'}`}
             >
-              <FileText size={16} aria-hidden /> {progress ?? (result ? 'Neu erstellen' : 'Bauplan erstellen')}
+              <FileText size={16} aria-hidden /> {progress ?? (result ? t('Neu erstellen') : t('Bauplan erstellen'))}
             </button>
             {result && progress === null && (
               <a
                 href={result.url}
-                download={`${projectName.replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim() || 'Bauplan'}.pdf`}
+                download={`${projectName.replace(/[^\p{L}\p{N} _-]/gu, '').replace(/\s+/g, ' ').trim() || t('Bauplan')}.pdf`}
                 className={`flex h-10 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold ${stale ? 'bg-raised' : 'bg-accent text-accent-ink'}`}
               >
-                <Download size={16} aria-hidden /> PDF speichern ({(result.size / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB)
+                <Download size={16} aria-hidden />{' '}{t('PDF speichern')} ({formatNumber(result.size / 1e6)} MB)
               </a>
             )}
           </div>
         </div>
         <div className="flex flex-1 items-center justify-center bg-black/10">
           {result ? (
-            <iframe title="Vorschau des Bauplans" src={result.url} className="size-full" />
+            <iframe title={t('Vorschau des Bauplans')} src={result.url} className="size-full" />
           ) : (
-            <p className="max-w-64 text-center text-sm text-muted">Klicke auf „Bauplan erstellen“. Hier siehst du dann genau das, was gedruckt wird.</p>
+            <p className="max-w-64 text-center text-sm text-muted">{t('Klicke auf „Bauplan erstellen“. Hier siehst du dann genau das, was gedruckt wird.')}</p>
           )}
         </div>
       </div>

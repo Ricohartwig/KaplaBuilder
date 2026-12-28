@@ -1,5 +1,6 @@
 'use client';
 
+import { t } from '@/lib/i18n';
 import { ArrowLeft, Cloud, CloudOff } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
@@ -55,7 +56,7 @@ function Notice({ message }: { message: Message | null }) {
   if (!message) return null;
   return (
     <p role={message.kind === 'error' ? 'alert' : 'status'} className={`text-sm font-semibold ${message.kind === 'error' ? 'text-red-300' : 'text-[#b7e0a5]'}`}>
-      {message.text}
+      {t(message.text)}
     </p>
   );
 }
@@ -128,53 +129,53 @@ function SignIn() {
 
   return (
     <>
-      <h1>{TITLES[mode].title}</h1>
+      <h1>{t(TITLES[mode].title)}</h1>
       <p className="mt-3 text-sm leading-relaxed text-[#d5c4b2]">
         {mode === 'forgot'
-          ? 'Gib deine E-Mail-Adresse ein. Über den Link in der E-Mail wählst du ein neues Passwort.'
-          : 'Mit einem Konto hast du deine Bauwerke auf allen Geräten. Was schon in diesem Browser liegt, kommt mit.'}
+          ? t('Gib deine E-Mail-Adresse ein. Über den Link in der E-Mail wählst du ein neues Passwort.')
+          : t('Mit einem Konto hast du deine Bauwerke auf allen Geräten. Was schon in diesem Browser liegt, kommt mit.')}
       </p>
       {google && mode !== 'forgot' && (
         <>
           <button type="button" disabled={busy} onClick={withGoogle} className="start-secondary mt-5 w-full disabled:opacity-60">
-            Weiter mit Google
+            {t('Weiter mit Google')}
           </button>
           <p className="mt-4 flex items-center gap-3 text-xs text-[#cbbba8] before:h-px before:flex-1 before:bg-white/15 after:h-px after:flex-1 after:bg-white/15">
-            oder mit E-Mail
+            {t('oder mit E-Mail')}
           </p>
         </>
       )}
       <form key={mode} onSubmit={submit} className="mt-4 space-y-4">
-        <Field label="E-Mail" name="email" type="email" autoComplete="email" maxLength={254} />
+        <Field label={t('E-Mail')} name="email" type="email" autoComplete="email" maxLength={254} />
         {mode !== 'forgot' && (
           <Field
-            label="Passwort"
+            label={t('Passwort')}
             name="password"
             type="password"
             autoComplete={mode === 'up' ? 'new-password' : 'current-password'}
             minLength={mode === 'up' ? MIN_PASSWORD : undefined}
             maxLength={72}
-            hint={mode === 'up' ? `Mindestens ${MIN_PASSWORD} Zeichen` : undefined}
+            hint={mode === 'up' ? t('Mindestens {n} Zeichen', { n: MIN_PASSWORD }) : undefined}
           />
         )}
         <Notice message={message} />
         <button type="submit" disabled={busy} className={primary}>
-          {busy ? 'Einen Moment …' : TITLES[mode].button}
+          {busy ? t('Einen Moment …') : t(TITLES[mode].button)}
         </button>
       </form>
       <div className="mt-5 flex flex-wrap justify-between gap-x-4 gap-y-2 text-sm">
         {mode === 'in' ? (
           <>
             <button type="button" className={link} onClick={() => change('up')}>
-              Neues Konto anlegen
+              {t('Neues Konto anlegen')}
             </button>
             <button type="button" className={link} onClick={() => change('forgot')}>
-              Passwort vergessen?
+              {t('Passwort vergessen?')}
             </button>
           </>
         ) : (
           <button type="button" className={link} onClick={() => change('in')}>
-            Zurück zum Anmelden
+            {t('Zurück zum Anmelden')}
           </button>
         )}
       </div>
@@ -196,12 +197,12 @@ function ChoosePassword() {
   };
   return (
     <>
-      <h1>Neues Passwort</h1>
+      <h1>{t('Neues Passwort')}</h1>
       <form onSubmit={submit} className="mt-5 space-y-4">
-        <Field label="Neues Passwort" name="password" type="password" autoComplete="new-password" minLength={MIN_PASSWORD} maxLength={72} hint={`Mindestens ${MIN_PASSWORD} Zeichen`} />
+        <Field label={t('Neues Passwort')} name="password" type="password" autoComplete="new-password" minLength={MIN_PASSWORD} maxLength={72} hint={t('Mindestens {n} Zeichen', { n: MIN_PASSWORD })} />
         <Notice message={message} />
         <button type="submit" disabled={busy} className={primary}>
-          {busy ? 'Einen Moment …' : 'Passwort speichern'}
+          {busy ? t('Einen Moment …') : t('Passwort speichern')}
         </button>
       </form>
     </>
@@ -224,48 +225,48 @@ function Overview() {
   const Glyph = sync === 'offline' || sync === 'full' ? CloudOff : Cloud;
   return (
     <>
-      <h1>Dein Konto</h1>
+      <h1>{t('Dein Konto')}</h1>
       {user && (
         <p className="mt-3 text-sm break-words text-[#d5c4b2]">
-          Angemeldet als <strong className="text-[#f6efe6]">{user.name || user.email}</strong>
+          {t('Angemeldet als')}{' '}<strong className="text-[#f6efe6]">{user.name || user.email}</strong>
           {user.name && ` (${user.email})`}
         </p>
       )}
       <p role="status" data-testid="abgleich" data-sync={sync} className="mt-4 flex items-start gap-2.5 rounded-xl bg-white/5 p-3 text-sm">
         <Glyph size={18} aria-hidden className="mt-px shrink-0 text-[#f0a15a]" />
-        {SYNC_TEXT[sync]}
+        {t(SYNC_TEXT[sync])}
       </p>
       <Link href="/#projekte" className="start-primary">
-        Zu meinen Projekten
+        {t('Zu meinen Projekten')}
       </Link>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <button type="button" disabled={busy} className="start-secondary disabled:opacity-60" onClick={() => void act(syncNow)}>
-          Jetzt abgleichen
+          {t('Jetzt abgleichen')}
         </button>
         <button type="button" disabled={busy} className="start-secondary disabled:opacity-60" onClick={() => void act(signOut)}>
-          Abmelden
+          {t('Abmelden')}
         </button>
       </div>
       <div className="mt-3 space-y-3">
         <Notice message={message} />
         {asking ? (
           <div className="rounded-xl border border-[#c2271c] p-3">
-            <p className="text-sm font-bold">Konto endgültig löschen?</p>
+            <p className="text-sm font-bold">{t('Konto endgültig löschen?')}</p>
             <p className="mt-1 text-xs leading-relaxed text-[#d5c4b2]">
-              Dein Konto und alle Bauwerke darin werden sofort gelöscht. Was in diesem Browser liegt, bleibt hier.
+              {t('Dein Konto und alle Bauwerke darin werden sofort gelöscht. Was in diesem Browser liegt, bleibt hier.')}
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button type="button" className="start-secondary" onClick={() => setAsking(false)}>
-                Abbrechen
+                {t('Abbrechen')}
               </button>
               <button type="button" disabled={busy} className="rounded-xl bg-[#c2271c] text-sm font-bold text-white disabled:opacity-60" onClick={() => void act(deleteAccount)}>
-                Konto löschen
+                {t('Konto löschen')}
               </button>
             </div>
           </div>
         ) : (
           <button type="button" className="text-xs text-[#cbbba8] underline underline-offset-2" onClick={() => setAsking(true)}>
-            Konto löschen
+            {t('Konto löschen')}
           </button>
         )}
       </div>
@@ -285,7 +286,7 @@ export function AccountPage() {
   }, []);
 
   let content: ReactNode;
-  if (status === 'loading') content = <p className="text-sm text-[#d5c4b2]">Einen Moment …</p>;
+  if (status === 'loading') content = <p className="text-sm text-[#d5c4b2]">{t('Einen Moment …')}</p>;
   else if (status === 'out') content = <SignIn />;
   else if (choosePassword) content = <ChoosePassword />;
   else content = <Overview />;
@@ -295,7 +296,7 @@ export function AccountPage() {
       <AccountStarter force />
       <div className="w-full max-w-md">
         <Link href="/" className="mb-5 inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-[#e7d8c8] hover:text-white">
-          <ArrowLeft size={16} aria-hidden /> Zur Startseite
+          <ArrowLeft size={16} aria-hidden />{' '}{t('Zur Startseite')}
         </Link>
         {arrival && status === 'out' && (
           <div className="mb-4">

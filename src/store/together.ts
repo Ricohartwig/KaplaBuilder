@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { create } from 'zustand';
 import { boxesCollide, cachedBox, type Box } from '@/lib/geometry';
 import type { KaplaPlank } from '@/lib/kaplaConstants';
@@ -166,13 +167,13 @@ function settleRaces(entries: readonly Entry[]) {
   losers.forEach((e) => placed.delete(e.id));
   applyQuietly(losers);
   room.update(useKaplaStore.getState().planks);
-  useKaplaStore.getState().notify('Da war jemand schneller', true);
+  useKaplaStore.getState().notify(t('Da war jemand schneller'), true);
 }
 
 function cutOff() {
   pending = [];
   leaveRoom();
-  useKaplaStore.getState().notify('Verbindung getrennt: Die Daten waren nicht in Ordnung', true);
+  useKaplaStore.getState().notify(t('Verbindung getrennt: Die Daten waren nicht in Ordnung'), true);
 }
 
 /** Beim gemeinsamen Bauen wird nach jeder Änderung neu gerechnet. Deshalb gilt eine engere Grenze als für Dateien. */
@@ -223,13 +224,13 @@ function keepCopy(): boolean {
   rememberRoom(useTogether.getState().code, projectId);
   if (planks.length === 0) return true;
   try {
-    createProject(`${projectName.slice(0, 40)} (vor dem Mitbauen)`, planks, activeStep);
+    createProject(t('{name} (vor dem Mitbauen)', { name: projectName.slice(0, 40) }), planks, activeStep);
     return true;
   } catch (error) {
     console.warn('KaplaStudio: Für die Kopie war kein Platz im Browser.', error);
     pending = [];
     leaveRoom();
-    useKaplaStore.getState().notify('Im Browser ist kein Platz für die Sicherungskopie. Lösche ein altes Projekt und lade dann neu ein', true);
+    useKaplaStore.getState().notify(t('Im Browser ist kein Platz für die Sicherungskopie. Lösche ein altes Projekt und lade dann neu ein'), true);
     return false;
   }
 }
@@ -250,8 +251,8 @@ function showPeers(peers: Peer[]) {
   // Wer ständig kommt und geht, soll nicht mit Meldungen nerven.
   if ((!arrived && !left) || Date.now() - lastNotice < 1500) return;
   lastNotice = Date.now();
-  if (arrived) notify(`${arrived.name} baut mit`);
-  else if (left) notify(`${left.name} ist gegangen`);
+  if (arrived) notify(t('{name} baut mit', { name: arrived.name }));
+  else if (left) notify(t('{name} ist gegangen', { name: left.name }));
 }
 
 /** Zählt die Versuche. Ein überholter darf nichts mehr öffnen und nichts mehr teilen. */
@@ -285,7 +286,7 @@ async function enter(code: string, host: boolean) {
   room = new Room(
     wire,
     me,
-    name || 'Gast',
+    name || t('Gast'),
     {
       changed: receive,
       titled: (projectName) => {
@@ -297,13 +298,13 @@ async function enter(code: string, host: boolean) {
       ready: (alone) => {
         flush();
         useTogether.setState({ ready: true });
-        if (!host && alone) useKaplaStore.getState().notify('Noch niemand da. Du kannst schon anfangen');
+        if (!host && alone) useKaplaStore.getState().notify(t('Noch niemand da. Du kannst schon anfangen'));
         if (!host && !alone) useKaplaStore.getState().view('focus');
       },
       flooded: cutOff,
       full: () => {
         leaveRoom();
-        useKaplaStore.getState().notify('Hier bauen schon vier zusammen, mehr passen nicht', true);
+        useKaplaStore.getState().notify(t('Hier bauen schon vier zusammen, mehr passen nicht'), true);
       },
     },
     { planks, title: host || returning ? projectName : '', host, was: visit?.seat, memory: visit?.code === code ? visit.memory : undefined },
@@ -394,7 +395,7 @@ export function showWalk(next: Walk | null): void {
 export async function startRoom(): Promise<void> {
   const { planks, notify } = useKaplaStore.getState();
   if (planks.length > LIVE_PLANKS) {
-    notify('Zum gemeinsamen Bauen ist das Bauwerk zu groß', true);
+    notify(t('Zum gemeinsamen Bauen ist das Bauwerk zu groß'), true);
     return;
   }
   await attempt(enter(createCode(), true));
@@ -407,7 +408,7 @@ async function attempt(work: Promise<void>): Promise<void> {
   } catch (error) {
     console.warn('KaplaStudio: Gemeinsames Bauen ließ sich nicht starten.', error);
     leaveRoom();
-    useKaplaStore.getState().notify('Die Verbindung klappt gerade nicht. Versuche es später noch einmal', true);
+    useKaplaStore.getState().notify(t('Die Verbindung klappt gerade nicht. Versuche es später noch einmal'), true);
   }
 }
 
@@ -433,5 +434,5 @@ export function leaveRoom(): void {
 export function renameMe(name: string): void {
   saveName(name);
   useTogether.setState({ name: savedName() });
-  room?.introduce(savedName() || 'Gast');
+  room?.introduce(savedName() || t('Gast'));
 }

@@ -1,6 +1,7 @@
+import { formatNumber, stones, t } from '@/lib/i18n';
 import { boundsOf, cachedBox, normalizeDeg, signedDeg } from '@/lib/geometry';
 import { formatCm, type KaplaPlank, type PlankOrientation, type PlankPose, type Tilt } from '@/lib/kaplaConstants';
-import { describeHeight, describePlace, describePlank, describePose, readingOrder, stones } from '@/lib/describe';
+import { describeHeight, describePlace, describePlank, describePose, readingOrder } from '@/lib/describe';
 import { speak } from './speech';
 import { colorLabel, stockNotice } from '@/lib/stock';
 import { WORLD_LIMIT, cleanCoord, posesCollide } from '@/lib/snapping';
@@ -50,7 +51,7 @@ function transform(held: (h: HeldPose) => HeldPose, group: (planks: KaplaPlank[]
     const tangled = (list: KaplaPlank[]) => posesCollide(list.map(cachedBox), []);
     // Steckte die Gruppe schon vorher ineinander, bleibt sie beweglich.
     if (s.collisionMode === 'block' && tangled(planks) && !tangled(s.carry.planks)) {
-      s.notify('So passen die Steine nicht zusammen', true);
+      s.notify(t('So passen die Steine nicht zusammen'), true);
       return;
     }
     s.set({ carry: { ...s.carry, planks } });
@@ -66,7 +67,7 @@ function transform(held: (h: HeldPose) => HeldPose, group: (planks: KaplaPlank[]
     const ids = new Set(s.selection);
     const others = s.planks.filter((p) => !ids.has(p.id)).map(cachedBox);
     if (posesCollide(next.map(cachedBox), others)) {
-      s.notify('Dafür ist hier kein Platz', true);
+      s.notify(t('Dafür ist hier kein Platz'), true);
       return;
     }
   }
@@ -170,14 +171,14 @@ export function nudgeSelection(key: string, far = false): boolean {
   }));
   const limit = buildLimit(s);
   if (next.some((p) => Math.abs(p.position[0]) > limit || Math.abs(p.position[2]) > limit)) {
-    s.notify('Hier endet der Bauplatz', true);
+    s.notify(t('Hier endet der Bauplatz'), true);
     return true;
   }
   if (s.collisionMode === 'block') {
     const ids = new Set(s.selection);
     const others = s.planks.filter((p) => !ids.has(p.id)).map(cachedBox);
     if (posesCollide(next.map(cachedBox), others)) {
-      s.notify('Dafür ist hier kein Platz', true);
+      s.notify(t('Dafür ist hier kein Platz'), true);
       return true;
     }
   }
@@ -193,7 +194,7 @@ export function selectNext(direction: 1 | -1) {
   const s = state();
   if (s.carry) return;
   if (s.planks.length === 0) {
-    speak('Noch kein Stein im Bauwerk');
+    speak(t('Noch kein Stein im Bauwerk'));
     return;
   }
   // Wurde der letzte Stein gelöscht, geht es an seiner Stelle weiter.
@@ -207,19 +208,19 @@ export function selectNext(direction: 1 | -1) {
   lastVisited = next;
   if (s.tool !== 'select') setTool('select');
   s.set({ selection: [next.id] });
-  speak(`Stein ${rest.indexOf(next) + 1} von ${rest.length}. ${describePlank(next)}`);
+  speak(`${t('Stein {n} von {alle}', { n: rest.indexOf(next) + 1, alle: rest.length })}. ${describePlank(next)}`);
 }
 
 export function describeBuild() {
   const { planks, projectName, stability } = state();
   if (planks.length === 0) {
-    speak(`${projectName}: noch kein Stein`);
+    speak(`${projectName}: ${t('Noch kein Stein im Bauwerk')}`);
     return;
   }
   const bounds = boundsOf(planks.map(cachedBox))!;
   const size = (axis: 0 | 1 | 2) => formatCm(bounds.max[axis] - bounds.min[axis]);
-  const loose = stability?.planks === planks ? (stability.moved.length > 0 ? `${stones(stability.moved.length)} wackeln` : 'Steht fest') : '';
-  speak(`${projectName}: ${stones(planks.length)}, ${Math.max(...planks.map((p) => p.layer))} Ebenen. ${size(0)} Zentimeter breit, ${size(2)} tief, ${size(1)} hoch. ${loose}`);
+  const loose = stability?.planks === planks ? (stability.moved.length > 0 ? t('{steine} wackeln', { steine: stones(stability.moved.length) }) : t('Steht fest')) : '';
+  speak(`${projectName}: ${t('{steine}, {ebenen} Ebenen. {breite} Zentimeter breit, {tiefe} tief, {hoehe} hoch.', { steine: stones(planks.length), ebenen: Math.max(...planks.map((p) => p.layer)), breite: size(0), tiefe: size(2), hoehe: size(1) })} ${loose}`);
 }
 
 export function setStep(step: number) {
@@ -237,7 +238,7 @@ export function cycleSymmetry() {
   const i = SYMMETRY_MODES.findIndex((m) => m.id === s.symmetry);
   const next = SYMMETRY_MODES[(i + 1) % SYMMETRY_MODES.length]!;
   s.set({ symmetry: next.id });
-  s.notify(next.id === 'none' ? 'Symmetrie aus' : `Symmetrie: ${next.hint}`);
+  s.notify(next.id === 'none' ? t('Symmetrie aus') : `${t('Symmetrie')}: ${t(next.hint)}`);
 }
 
 /** Mehr Steine in der Hand würden bei jeder Bewegung ruckeln. */
@@ -245,7 +246,7 @@ const MAX_CARRIED = 1000;
 
 export function tooManyToCarry(count: number): boolean {
   if (count <= MAX_CARRIED) return false;
-  state().notify('Höchstens 1.000 Steine passen auf einmal in die Hand', true);
+  state().notify(t('Höchstens {n} Steine passen auf einmal in die Hand', { n: formatNumber(MAX_CARRIED) }), true);
   return true;
 }
 
@@ -255,7 +256,7 @@ export function duplicateSelection() {
   if (s.carry) return;
   const selected = selectedPlanks();
   if (selected.length === 0) {
-    s.notify('Erst Steine auswählen, dann duplizieren', true);
+    s.notify(t('Erst Steine auswählen, dann duplizieren'), true);
     return;
   }
   if (tooManyToCarry(selected.length)) return;
@@ -302,7 +303,7 @@ export function mirrorSelection(axis: 'x' | 'z') {
     const ids = new Set(s.selection);
     const others = s.planks.filter((p) => !ids.has(p.id)).map(cachedBox);
     if (posesCollide(next.map(cachedBox), others)) {
-      s.notify('Dafür ist hier kein Platz', true);
+      s.notify(t('Dafür ist hier kein Platz'), true);
       return;
     }
   }
@@ -326,7 +327,7 @@ export function pickFrom(plank: KaplaPlank) {
     tool: 'build',
     selection: [],
   });
-  s.notify('Stein übernommen');
+  s.notify(t('Stein übernommen'));
 }
 
 function keepValidSelection() {

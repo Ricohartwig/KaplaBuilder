@@ -1,8 +1,8 @@
 'use client';
 
+import { stones, t } from '@/lib/i18n';
 import { useEffect } from 'react';
 import { clampVolume, volumeDirection } from '@/lib/volume';
-import { stones } from '@/lib/describe';
 import { keyboardHand } from '@/lib/keyboardHand';
 import { speak } from '@/store/speech';
 import * as actions from '@/store/editorActions';
@@ -130,7 +130,7 @@ function handle(e: KeyboardEvent): boolean {
     if (s.planks.length === 0) return true;
     actions.setTool('select');
     s.set({ selection: s.planks.map((p) => p.id) });
-    speak(`Alle ausgewählt, ${stones(s.planks.length)}`);
+    speak(t('Alle ausgewählt, {steine}', { steine: stones(s.planks.length) }));
     return true;
   }
   if (mod) {
@@ -244,7 +244,7 @@ function handle(e: KeyboardEvent): boolean {
       else if (s.measure.a) s.set({ measure: { a: null, b: null } });
       else if (s.selection.length > 0) {
         s.set({ selection: [] });
-        speak('Auswahl aufgehoben');
+        speak(t('Auswahl aufgehoben'));
       }
       return true;
     case '?':
