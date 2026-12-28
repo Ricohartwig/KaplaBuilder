@@ -1,10 +1,12 @@
 import { sanitizePlanks } from './persistence';
+import { cleanName } from './projects';
 import type { KaplaPlank } from './kaplaConstants';
 
 export const BUILD_FORMAT = 'kaplastudio';
 export const BUILD_VERSION = 1;
 /** Große Türme bleiben weit darunter. Darüber ist die Datei kein Bauwerk mehr. */
 const MAX_BYTES = 20_000_000;
+const MAX_PLANKS = 20_000;
 
 export interface BuildFile {
   name: string;
@@ -12,12 +14,6 @@ export interface BuildFile {
 }
 
 export type BuildRead = { ok: true; build: BuildFile } | { ok: false; error: string };
-
-function cleanName(value: unknown): string {
-  if (typeof value !== 'string') return 'Mein Bauwerk';
-  const name = value.trim().slice(0, 60);
-  return name || 'Mein Bauwerk';
-}
 
 /** Schreibt Name und Steine als Datei, die ein anderes Gerät wieder öffnen kann. */
 export function serializeBuild(name: string, planks: readonly KaplaPlank[]): string {
@@ -49,6 +45,7 @@ export function parseBuildFile(text: string): BuildRead {
     return { ok: false, error: 'Das ist kein Bauwerk von KaplaStudio.' };
   }
   const planks = sanitizePlanks(record.planks);
+  if (planks.length > MAX_PLANKS) return { ok: false, error: 'Das Bauwerk hat zu viele Steine.' };
   if (planks.length === 0) return { ok: false, error: 'In der Datei sind keine Steine.' };
   return { ok: true, build: { name: cleanName(record.name), planks } };
 }

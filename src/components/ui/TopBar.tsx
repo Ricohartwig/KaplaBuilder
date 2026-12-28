@@ -34,6 +34,7 @@ import { useKaplaStore, type ViewMode, type ViewPreset } from '@/store/useKaplaS
 import { IconButton, Segmented } from './controls';
 import { Menu, MenuItem, MenuLine } from './Menu';
 import { MusicVolume } from './MusicVolume';
+import { SaveStatus } from './SaveStatus';
 
 const MODES: { value: ViewMode; label: string; title: string }[] = [
   { value: 'wood', label: 'Holz', title: 'Studio-Holz' },
@@ -165,7 +166,7 @@ export function TopBar() {
       <Link href="/" aria-label="Zur Startseite" className="flex shrink-0 items-center gap-2 pr-1" title="Zur Startseite">
         {/* eslint-disable-next-line @next/next/no-img-element -- statisches SVG, Bildoptimierung bringt nichts */}
         <img src="/icon.svg" alt="" width={26} height={26} />
-        <span className="text-[15px] font-bold tracking-tight max-[1279px]:hidden">KaplaStudio</span>
+        <span className="text-[15px] font-bold tracking-tight max-[1599px]:hidden">KaplaStudio</span>
       </Link>
       <input
         type="text"
@@ -178,6 +179,7 @@ export function TopBar() {
         onKeyDown={(e) => (e.key === 'Enter' || e.key === 'Escape') && e.currentTarget.blur()}
         className="h-8 w-40 min-w-0 shrink rounded-lg border border-transparent bg-transparent px-2 font-medium text-ellipsis select-text hover:border-line focus:border-accent focus:bg-raised focus:outline-none max-[1599px]:w-28"
       />
+      <SaveStatus />
 
       <Divider className="max-[767px]:hidden" />
       <IconButton icon={Undo2} label="Rückgängig" shortcut="Strg+Z" onClick={undo} disabled={!canUndo || !editing} />

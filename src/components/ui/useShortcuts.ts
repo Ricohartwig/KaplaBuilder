@@ -57,8 +57,8 @@ function handle(e: KeyboardEvent): boolean {
   const mod = e.ctrlKey || e.metaKey;
 
   if (s.planOpen) return false;
-  // Der Ersetzen-Dialog entscheidet selbst. Escape schließt ihn, Tab bleibt für die Knöpfe, alles andere bleibt draußen.
-  if (s.fileDialogOpen || s.clearDialogOpen) return e.key === 'Escape';
+  // Der Abräumen-Dialog entscheidet selbst. Escape schließt ihn, Tab bleibt für die Knöpfe, alles andere bleibt draußen.
+  if (s.clearDialogOpen) return e.key === 'Escape';
   if (s.helpOpen) {
     if (e.key !== 'Escape' && e.key !== '?') return false;
     s.set({ helpOpen: false });

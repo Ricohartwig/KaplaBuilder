@@ -6,9 +6,15 @@ vi.stubGlobal('localStorage', {
   getItem: (key: string) => disk.get(key) ?? null,
   setItem: (key: string, value: string) => void disk.set(key, value),
   removeItem: (key: string) => void disk.delete(key),
+  key: (i: number) => [...disk.keys()][i] ?? null,
+  get length() {
+    return disk.size;
+  },
 });
 
-const { STORAGE_KEY, loadProject, useKaplaStore } = await import('@/store/useKaplaStore');
+const { loadSettings, useKaplaStore } = await import('@/store/useKaplaStore');
+const { STORAGE_KEY, listProjects, removeProject } = await import('@/lib/projects');
+const { closeProject, openDraft, openProject } = await import('@/store/projectSession');
 const actions = await import('@/store/editorActions');
 const { setViewTheta } = await import('@/lib/viewAxes');
 
@@ -25,7 +31,7 @@ const stone = (id: string, y: number): KaplaPlank => ({
 
 const saved = () => {
   vi.runAllTimers();
-  return (JSON.parse(disk.get(STORAGE_KEY)!) as { state: { planks: KaplaPlank[] } }).state.planks.map((p) => p.id);
+  return listProjects()[0]!.planks.map((p) => p.id);
 };
 
 beforeEach(() => {
@@ -36,6 +42,12 @@ beforeEach(() => {
 afterEach(() => void vi.useRealTimers());
 
 describe('Speichern', () => {
+  beforeEach(() => {
+    for (const p of listProjects()) removeProject(p.id);
+    openDraft();
+  });
+  afterEach(() => closeProject());
+
   it('sichert auch Rückgängig und Wiederholen', () => {
     useKaplaStore.getState().putPlanks([stone('a', 0.5)]);
     useKaplaStore.getState().putPlanks([stone('b', 1.5)]);
@@ -46,10 +58,10 @@ describe('Speichern', () => {
     expect(saved()).toEqual(['a', 'b']);
   });
 
-  it('lädt ein Projekt, ohne dass sich das Laden rückgängig machen lässt', async () => {
+  it('lädt ein Projekt, ohne dass sich das Laden rückgängig machen lässt', () => {
     useKaplaStore.getState().putPlanks([stone('a', 0.5)]);
     saved();
-    await loadProject();
+    openProject(listProjects()[0]!);
     expect(useKaplaStore.getState().planks.map((p) => p.id)).toEqual(['a']);
     expect(useKaplaStore.temporal.getState().pastStates).toHaveLength(0);
   });
@@ -118,7 +130,7 @@ describe('Studiofarbe', () => {
       STORAGE_KEY,
       JSON.stringify({ state: { planks: [stone('a', 0.5)], theme: 'light', projectName: 'Mein Bauwerk' }, version: 1 }),
     );
-    await loadProject();
+    await loadSettings();
     expect(useKaplaStore.getState().theme).toBe('dark');
   });
 
@@ -127,7 +139,7 @@ describe('Studiofarbe', () => {
       STORAGE_KEY,
       JSON.stringify({ state: { planks: [stone('a', 0.5)], theme: 'light', projectName: 'Mein Bauwerk' }, version: 2 }),
     );
-    await loadProject();
+    await loadSettings();
     expect(useKaplaStore.getState().theme).toBe('light');
   });
 });

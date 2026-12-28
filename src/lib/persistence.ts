@@ -49,6 +49,9 @@ export function createDebouncedStorage<S>(): PersistStorage<S> {
   };
 }
 
+/** Weit außerhalb jedes Bauplatzes. Größere Werte aus fremden Dateien würden Schleifen über das Raster sprengen. */
+const MAX_COORD = 10_000;
+
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 function numbers(v: unknown, length: number): number[] | null {
@@ -64,7 +67,7 @@ export function sanitizePlanks(input: unknown): KaplaPlank[] {
     if (typeof entry !== 'object' || entry === null) continue;
     const position = numbers(entry.position, 3);
     const { id, orientation, rotationY } = entry;
-    if (!position || typeof id !== 'string' || seen.has(id) || !isNumber(rotationY)) continue;
+    if (!position?.every((v) => Math.abs(v) <= MAX_COORD) || typeof id !== 'string' || seen.has(id) || !isNumber(rotationY)) continue;
     if (orientation !== 'flat' && orientation !== 'edge' && orientation !== 'upright') continue;
     seen.add(id);
     result.push({
