@@ -175,16 +175,16 @@ export function GhostPlank() {
       const s = get();
       if (h.target.length === 0) return;
       if (h.outside) {
-        s.notify('Hier endet der Bauplatz');
+        s.notify('Hier endet der Bauplatz', true);
         return;
       }
       if (h.blocked && s.collisionMode === 'block') {
-        s.notify('Hier ist kein Platz');
+        s.notify('Hier ist kein Platz', true);
         return;
       }
       const notice = stockNotice(s.planks, [...s.planks, ...h.target], s.stock);
       if (notice) {
-        s.notify(notice);
+        s.notify(notice, true);
         return;
       }
       const top = Math.max(cachedBox(h.target[0]!).max[1], 0);
@@ -200,7 +200,7 @@ export function GhostPlank() {
       const carry = s.carry;
       if (!carry) return;
       if (h.outside || (h.blocked && s.collisionMode === 'block')) {
-        s.notify(h.outside ? 'Hier endet der Bauplatz' : 'Hier ist kein Platz');
+        s.notify(h.outside ? 'Hier endet der Bauplatz' : 'Hier ist kein Platz', true);
         if (carry.kind === 'copy') return;
         s.set({ carry: null });
         return;
@@ -209,7 +209,7 @@ export function GhostPlank() {
       const after = carry.kind === 'copy' ? [...s.planks, ...target] : [...standingPlanks(s), ...target];
       const notice = stockNotice(s.planks, after, s.stock);
       if (notice) {
-        s.notify(notice);
+        s.notify(notice, true);
         return;
       }
       s.putPlanks(target);

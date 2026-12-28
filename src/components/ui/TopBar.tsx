@@ -33,8 +33,8 @@ import { enterSimulation, enterSteps, leaveStage, openPlan } from '@/store/stage
 import { useKaplaStore, type ViewMode, type ViewPreset } from '@/store/useKaplaStore';
 import { IconButton, Segmented } from './controls';
 import { Menu, MenuItem, MenuLine } from './Menu';
-import { MusicVolume } from './MusicVolume';
 import { SaveStatus } from './SaveStatus';
+import { SoundControls, SoundMenu } from './SoundMenu';
 import { WorldPicker } from './WorldPicker';
 
 const MODES: { value: ViewMode; label: string; title: string }[] = [
@@ -276,7 +276,7 @@ export function TopBar() {
         {() => <WorldPicker />}
       </Menu>
       <div className="hidden items-center gap-1 min-[1420px]:flex">
-        <MusicVolume />
+        <SoundMenu />
         {moreActions.map((action) => (
           <IconButton key={action.label} {...action} />
         ))}
@@ -308,10 +308,7 @@ export function TopBar() {
               />
             </div>
             <MenuLine />
-            <div className="flex items-center justify-between pl-2.5 text-xs font-semibold">
-              Musik
-              <MusicVolume />
-            </div>
+            <SoundControls />
           </>
         )}
       </Menu>

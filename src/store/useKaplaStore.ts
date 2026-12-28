@@ -3,9 +3,9 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Vec2 } from '@/lib/geometry';
 import { NATURAL_COLOR, type KaplaPlank, type PlankOrientation, type PlankPose, type Tilt, type Vec3 } from '@/lib/kaplaConstants';
-import { clampMusicVolume, DEFAULT_MUSIC_VOLUME } from '@/lib/buildMusic';
 import { sanitizeStock } from '@/lib/stock';
 import { withLayers } from '@/lib/layers';
+import { clampVolume, DEFAULT_MUSIC_VOLUME, DEFAULT_SOUND_VOLUME } from '@/lib/volume';
 import { createDebouncedStorage } from '@/lib/persistence';
 import { STORAGE_KEY } from '@/lib/projects';
 import { isPlotSize, isWorld, type PlotSize, type WorldId } from '@/lib/worlds';
@@ -74,6 +74,9 @@ interface SettingsState {
   floorGrid: FloorGrid;
   /** 0 stumm bis 1 voll, in Zehntelschritten. */
   musicVolume: number;
+  /** Geräusche und Umgebung, wie `musicVolume`. */
+  soundVolume: number;
+  muted: boolean;
   light: number;
   orthographic: boolean;
   /** Oben und von vorn nebeneinander. Aus heißt die normale Einzelansicht. */
@@ -120,7 +123,8 @@ interface TransientState {
   clearDialogOpen: boolean;
   /** Ego-Lauf durch die 3D-Welt. */
   walkMode: boolean;
-  toast: { text: string; nonce: number } | null;
+  /** refused: Etwas ging nicht. Dann klingt es auch so. */
+  toast: { text: string; nonce: number; refused: boolean } | null;
   viewCommand: { preset: ViewPreset; nonce: number } | null;
 }
 
@@ -132,7 +136,7 @@ interface Actions {
   putPlanks: (planks: readonly KaplaPlank[]) => void;
   clearPlanks: () => void;
   set: (patch: Partial<DocumentName & SettingsState & TransientState>) => void;
-  notify: (text: string) => void;
+  notify: (text: string, refused?: boolean) => void;
   view: (preset: ViewPreset) => void;
 }
 
@@ -170,6 +174,8 @@ export const useKaplaStore = create<KaplaState>()(
         plotSize: 'mittel',
         floorGrid: 'kapla',
         musicVolume: DEFAULT_MUSIC_VOLUME,
+        soundVolume: DEFAULT_SOUND_VOLUME,
+        muted: false,
         light: 1,
         orthographic: false,
         splitView: false,
@@ -239,7 +245,7 @@ export const useKaplaStore = create<KaplaState>()(
           if (get().planks.length > 0) set({ planks: [], selection: [], activeStep: 1 });
         },
         set: (patch) => set(patch),
-        notify: (text) => set((s) => ({ toast: { text, nonce: (s.toast?.nonce ?? 0) + 1 } })),
+        notify: (text, refused = false) => set((s) => ({ toast: { text, refused, nonce: (s.toast?.nonce ?? 0) + 1 } })),
         view: (preset) => set((s) => ({ viewCommand: { preset, nonce: (s.viewCommand?.nonce ?? 0) + 1 } })),
       }),
       {
@@ -269,6 +275,8 @@ export const useKaplaStore = create<KaplaState>()(
         plotSize: s.plotSize,
         floorGrid: s.floorGrid,
         musicVolume: s.musicVolume,
+        soundVolume: s.soundVolume,
+        muted: s.muted,
         light: s.light,
         orthographic: s.orthographic,
         splitView: s.splitView,
@@ -296,7 +304,9 @@ export const useKaplaStore = create<KaplaState>()(
           backdrop: data.backdrop === 'world' ? 'world' : 'studio',
           world: isWorld(data.world) ? data.world : 'wald',
           plotSize: isPlotSize(data.plotSize) ? data.plotSize : 'mittel',
-          musicVolume: clampMusicVolume(data.musicVolume),
+          musicVolume: clampVolume(data.musicVolume, DEFAULT_MUSIC_VOLUME),
+          soundVolume: clampVolume(data.soundVolume, DEFAULT_SOUND_VOLUME),
+          muted: data.muted === true,
           stock: sanitizeStock(data.stock),
           planks: current.planks,
           projectName: current.projectName,

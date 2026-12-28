@@ -12,8 +12,8 @@ import {
   worldSolids,
   type WalkBody,
 } from '@/lib/walk';
-import { plotFor, walkRadius } from '@/lib/worlds';
-import { playFootstep, playLand, unlockWalkSound } from '@/lib/walkSound';
+import { groundUnder, playJump, playLanding, playStep } from '@/lib/soundEffects';
+import { plotFor, plotRadius, walkRadius } from '@/lib/worlds';
 import { standingPlanks } from '@/store/editorActions';
 import { useKaplaStore } from '@/store/useKaplaStore';
 
@@ -62,7 +62,6 @@ export function WalkMode() {
     keys.clear();
     window.kaplaWalk = () => body.current;
     const canvas = gl.domElement;
-    unlockWalkSound();
     if (document.pointerLockElement !== canvas) void canvas.requestPointerLock();
 
     const down = (e: KeyboardEvent) => {
@@ -74,7 +73,6 @@ export function WalkMode() {
     };
     const blur = () => keys.clear();
     const click = () => {
-      unlockWalkSound();
       if (document.pointerLockElement !== canvas) void canvas.requestPointerLock();
     };
     const move = (e: MouseEvent) => {
@@ -118,19 +116,22 @@ export function WalkMode() {
       solids,
     );
     const pose = body.current;
-    if (jump && !pose.grounded) jumpUntil.current = 0;
+    if (jump && !pose.grounded) {
+      jumpUntil.current = 0;
+      playJump();
+    }
 
     const calm = reducedMotion();
     const follow = 1 - Math.exp(-Math.min(dt, 0.05) * (pose.grounded ? 16 : 22));
     camY.current += (pose.y - camY.current) * follow;
     const speed = Math.hypot(pose.vx, pose.vz);
-    if (pose.grounded && speed > 2 && !calm) {
+    if (pose.grounded && speed > 2) {
       stride.current += speed * dt;
-      bob.current = Math.sin(stride.current * 0.55) * Math.min(0.16, speed * 0.004);
+      bob.current = calm ? 0 : Math.sin(stride.current * 0.55) * Math.min(0.16, speed * 0.004);
       const stepGap = pose.crouch > 0.45 ? 7.5 : pressed('ShiftLeft', 'ShiftRight') ? 5.4 : 6.4;
       if (stride.current > stepGap) {
         stride.current = 0;
-        playFootstep(pressed('ShiftLeft', 'ShiftRight'));
+        playStep(groundUnder(world, pose.y, Math.hypot(pose.x, pose.z) < plotRadius(size)), pressed('ShiftLeft', 'ShiftRight'));
       }
     } else {
       bob.current *= Math.exp(-Math.min(dt, 0.05) * 10);
@@ -138,7 +139,7 @@ export function WalkMode() {
 
     if (!wasGrounded.current && pose.grounded) {
       land.current = Math.min(0.55, Math.abs(fallSpeed.current) * 0.018);
-      playLand(Math.abs(fallSpeed.current));
+      playLanding(Math.abs(fallSpeed.current));
     }
     land.current *= Math.exp(-Math.min(dt, 0.05) * 9);
     wasGrounded.current = pose.grounded;

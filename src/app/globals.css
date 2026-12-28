@@ -136,6 +136,11 @@ body:has(.start-page) {
   z-index: 1;
 }
 
+/* Aufgeklappte Menüs der Leiste liegen über dem Inhalt darunter. */
+.start-page > .start-top {
+  z-index: 2;
+}
+
 .start-top {
   border-bottom: 1px solid rgb(255 220 180 / 0.08);
   background: rgb(12 10 9 / 0.92);

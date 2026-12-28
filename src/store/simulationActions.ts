@@ -24,7 +24,7 @@ export function adoptSimulation() {
   const next = simulation.toPlanks();
   const notice = stockNotice(s.planks, next, s.stock);
   if (notice) {
-    s.notify(notice);
+    s.notify(notice, true);
     return;
   }
   useKaplaStore.setState({ planks: withLayers(next) });
