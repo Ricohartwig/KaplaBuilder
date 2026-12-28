@@ -2,11 +2,17 @@ import { boundsOf, cachedBox, normalizeDeg, signedDeg } from '@/lib/geometry';
 import type { KaplaPlank, PlankOrientation, PlankPose, Tilt } from '@/lib/kaplaConstants';
 import { stockNotice } from '@/lib/stock';
 import { WORLD_LIMIT, cleanCoord, posesCollide } from '@/lib/snapping';
+import { plotFor, plotHalf } from '@/lib/worlds';
 import { groundAxes } from '@/lib/viewAxes';
 import { SYMMETRY_MODES, rotatePoseAround } from '@/lib/symmetry';
 import { createId, useKaplaStore, type Carry, type HeldPose, type KaplaState, type Tool } from './useKaplaStore';
 
 const state = useKaplaStore.getState;
+
+/** Rand des Bauplatzes. In den Welten bestimmt ihn die gewählte Größe. */
+export function buildLimit(s: Pick<KaplaState, 'backdrop' | 'plotSize' | 'planks'>): number {
+  return s.backdrop === 'world' ? plotHalf(plotFor(s.plotSize, s.planks)) : WORLD_LIMIT;
+}
 
 export function selectedPlanks(): KaplaPlank[] {
   const { planks, selection } = state();
@@ -157,8 +163,9 @@ export function nudgeSelection(key: string): boolean {
     ...p,
     position: [cleanCoord(p.position[0] + dx), p.position[1], cleanCoord(p.position[2] + dz)] as KaplaPlank['position'],
   }));
-  if (next.some((p) => Math.abs(p.position[0]) > WORLD_LIMIT || Math.abs(p.position[2]) > WORLD_LIMIT)) {
-    s.notify('Weiter geht es hier nicht');
+  const limit = buildLimit(s);
+  if (next.some((p) => Math.abs(p.position[0]) > limit || Math.abs(p.position[2]) > limit)) {
+    s.notify('Hier endet der Bauplatz');
     return true;
   }
   if (s.collisionMode === 'block') {

@@ -14,13 +14,15 @@ interface Props {
   intensity: number;
   dark: boolean;
   reach?: number;
+  /** Farbe und Stärke von Sonne oder Mond in den Welten */
+  sky?: { sun: string; strength: number; fill: string; around: number };
 }
 
 /**
  * Warmes Studiolicht ohne externe Dateien. Schatten werden nur neu berechnet, wenn sich Steine
  * oder Licht ändern. Beim Drehen der Kamera kosten sie nichts.
  */
-export function StudioLight({ planks, intensity, dark, reach = 30 }: Props) {
+export function StudioLight({ planks, intensity, dark, reach = 30, sky }: Props) {
   const invalidate = useThree((s) => s.invalidate);
   const sun = useRef<DirectionalLight>(null);
 
@@ -57,16 +59,16 @@ export function StudioLight({ planks, intensity, dark, reach = 30 }: Props) {
       <directionalLight
         ref={sun}
         castShadow
-        color="#fff3e2"
-        intensity={1.75 * intensity}
+        color={sky?.sun ?? '#fff3e2'}
+        intensity={(sky?.strength ?? 1.75) * intensity}
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.06}
         shadow-radius={5}
       />
-      <directionalLight color="#cfe0ff" intensity={0.45 * intensity} position={[-60, 40, -50]} />
+      <directionalLight color={sky?.fill ?? '#cfe0ff'} intensity={0.45 * intensity} position={[-60, 40, -50]} />
 
-      <Environment resolution={128} frames={1} environmentIntensity={(dark ? 0.5 : 0.62) * intensity}>
+      <Environment resolution={128} frames={1} environmentIntensity={(sky?.around ?? (dark ? 0.5 : 0.62)) * intensity}>
         <color attach="background" args={['#a39c92']} />
         <Lightformer intensity={3.2} color="#fff3e0" position={[0, 9, 0]} rotation-x={Math.PI / 2} scale={[14, 14, 1]} />
         <Lightformer intensity={1.6} color="#fff0dc" position={[8, 3, 4]} rotation-y={-Math.PI / 2} scale={[10, 5, 1]} />
@@ -75,7 +77,7 @@ export function StudioLight({ planks, intensity, dark, reach = 30 }: Props) {
 
       <mesh rotation-x={-Math.PI / 2} position-y={-0.015} receiveShadow renderOrder={-3}>
         <planeGeometry args={[900, 900]} />
-        <shadowMaterial color={dark ? '#000000' : '#4a2f18'} opacity={dark ? 0.5 : 0.3} depthWrite={false} />
+        <shadowMaterial color={dark ? '#000000' : '#4a2f18'} opacity={sky ? (dark ? 0.55 : 0.42) : dark ? 0.5 : 0.3} depthWrite={false} />
       </mesh>
       <BakedContactShadows key={dark ? 'dark' : 'light'} planks={planks} dark={dark} />
     </>

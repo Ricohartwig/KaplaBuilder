@@ -26,7 +26,18 @@ const SYMMETRY_LINES: Record<SymmetryMode, number[]> = {
   radial8: [0, 45, 90, 135],
 };
 
-export function StudioFloor({ grid, colors, symmetry }: { grid: FloorGrid; colors: FloorColors; symmetry: SymmetryMode }) {
+export function StudioFloor({
+  grid,
+  colors,
+  symmetry,
+  plot = 0,
+}: {
+  grid: FloorGrid;
+  colors: FloorColors;
+  symmetry: SymmetryMode;
+  /** Halbe Seitenlänge des Baufelds. 0 heißt: Raster ohne Rand. */
+  plot?: number;
+}) {
   const invalidate = useThree((s) => s.invalidate);
   const material = useMemo(
     () =>
@@ -39,6 +50,7 @@ export function StudioFloor({ grid, colors, symmetry }: { grid: FloorGrid; color
           uPoolStrength: { value: colors.poolStrength },
           uLineStrength: { value: grid === 'none' ? 0 : colors.lineStrength },
           uMinor: { value: grid === 'cm' ? 1 / UNIT_CM : 1 },
+          uPlot: { value: plot },
           uMajor: { value: grid === 'cm' ? 10 / UNIT_CM : PLANK_LENGTH },
         },
         vertexShader: /* glsl */ `
@@ -54,6 +66,7 @@ export function StudioFloor({ grid, colors, symmetry }: { grid: FloorGrid; color
           uniform float uLineStrength;
           uniform float uMinor;
           uniform float uMajor;
+          uniform float uPlot;
           varying vec2 vPlane;
 
           float lines(float spacing, float width) {
@@ -68,15 +81,20 @@ export function StudioFloor({ grid, colors, symmetry }: { grid: FloorGrid; color
 
           void main() {
             float r = length(vPlane);
-            float gridFade = 1.0 - smoothstep(170.0, 320.0, r);
+            float edge = max(abs(vPlane.x), abs(vPlane.y));
+            float gridFade = uPlot > 0.0 ? step(edge, uPlot) : 1.0 - smoothstep(170.0, 320.0, r);
             float line = max(lines(uMinor, 0.5) * 0.32, lines(uMajor, 0.8)) * gridFade * uLineStrength;
+            if (uPlot > 0.0) {
+              float border = clamp(0.9 - abs(edge - uPlot) / max(fwidth(edge), 0.35) * 0.55, 0.0, 1.0);
+              line = max(line, border * 0.9);
+            }
             float pool = exp(-r * r / 9000.0) * uPoolStrength;
             float alpha = line + pool * (1.0 - line);
             gl_FragColor = vec4(mix(uPool, uLine, alpha > 0.0 ? line / alpha : 0.0), alpha);
             #include <colorspace_fragment>
           }`,
       }),
-    [grid, colors],
+    [grid, colors, plot],
   );
 
   useEffect(() => {
@@ -97,7 +115,7 @@ export function StudioFloor({ grid, colors, symmetry }: { grid: FloorGrid; color
           renderOrder={-1}
           layers={HELPER_LAYER}
         >
-          <planeGeometry args={[360, 0.18]} />
+          <planeGeometry args={[plot > 0 ? plot * 2 : 360, 0.18]} />
           <meshBasicMaterial color="#d9793a" transparent opacity={0.85} depthWrite={false} toneMapped={false} />
         </mesh>
       ))}

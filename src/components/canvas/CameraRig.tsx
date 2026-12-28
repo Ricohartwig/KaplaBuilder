@@ -15,6 +15,7 @@ import { HELPER_LAYER } from '@/lib/three/GhostVisual';
 import { setViewTheta } from '@/lib/viewAxes';
 import { selectedPlanks } from '@/store/editorActions';
 import { presentedPlanks } from '@/store/stageActions';
+import { plotFor, plotHalf } from '@/lib/worlds';
 import { useKaplaStore, type ViewPreset } from '@/store/useKaplaStore';
 
 const FOV = 32;
@@ -75,6 +76,7 @@ export function CameraRig({ lock }: { lock?: 'front' | 'top' }) {
   const storedOrtho = useKaplaStore((s) => s.orthographic);
   const orthographic = lock ? true : storedOrtho;
   const world = useKaplaStore((s) => s.backdrop === 'world' && s.stage === 'edit' && s.viewMode !== 'blueprint');
+  const plot = useKaplaStore((s) => s.plotSize);
   const walkMode = useKaplaStore((s) => s.walkMode && !lock);
   const command = useKaplaStore((s) => s.viewCommand);
   const invalidate = useThree((s) => s.invalidate);
@@ -147,22 +149,29 @@ export function CameraRig({ lock }: { lock?: 'front' | 'top' }) {
     apply();
   }, [lock, aspect, apply]);
 
-  const framedWorld = useRef(false);
+  // Beim Betreten einer Welt und nach dem Wechsel der Bauplatzgröße den ganzen Platz mit Umgebung zeigen.
+  const framedWorld = useRef<string | null>(null);
   useEffect(() => {
-    if (!world) {
-      framedWorld.current = false;
+    if (!world || lock) {
+      framedWorld.current = null;
       return;
     }
-    if (framedWorld.current) return;
-    framedWorld.current = true;
+    if (framedWorld.current === plot) return;
+    framedWorld.current = plot;
+    const { planks } = useKaplaStore.getState();
+    const bounds = boundsOf(planks.map(cachedBox));
+    const angles = { theta: ISO.theta - 0.2, phi: 1.36 };
+    const wide = 96 + plotHalf(plotFor(plot, planks)) * 1.2;
     view.current = {
-      target: new Vector3(0, 7, -16),
-      theta: ISO.theta,
-      phi: 1.39,
-      distance: 214,
+      target: new Vector3(0, Math.max(14, (bounds?.max[1] ?? 0) * 0.5), 0),
+      ...angles,
+      distance: bounds ? Math.max(wide, fitDistance(bounds, angles.theta, angles.phi, aspect, orthographic)) : wide,
     };
     apply();
-  }, [world, apply]);
+    // Die Steuerung setzt beim Einhängen ihr Ziel auf die Mitte zurück. Ein kurzer Nachlauf stellt es richtig.
+    flight.current = { from: cloneView(view.current), to: cloneView(view.current), time: 0.8 };
+    invalidate();
+  }, [world, plot, lock, aspect, orthographic, apply, invalidate]);
 
   const remember = useCallback(() => {
     const c = controls.current;

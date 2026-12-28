@@ -8,6 +8,7 @@ import { sanitizeStock } from '@/lib/stock';
 import { withLayers } from '@/lib/layers';
 import { createDebouncedStorage } from '@/lib/persistence';
 import { STORAGE_KEY } from '@/lib/projects';
+import { isPlotSize, isWorld, type PlotSize, type WorldId } from '@/lib/worlds';
 import type { SymmetryMode } from '@/lib/symmetry';
 
 export type Tool = 'build' | 'select' | 'delete' | 'pick' | 'measure';
@@ -67,6 +68,9 @@ interface SettingsState {
   viewMode: ViewMode;
   theme: Theme;
   backdrop: Backdrop;
+  /** Welt und Bauplatzgröße gelten, wenn `backdrop` auf „world“ steht. */
+  world: WorldId;
+  plotSize: PlotSize;
   floorGrid: FloorGrid;
   /** 0 stumm bis 1 voll, in Zehntelschritten. */
   musicVolume: number;
@@ -162,6 +166,8 @@ export const useKaplaStore = create<KaplaState>()(
         viewMode: 'wood',
         theme: 'dark',
         backdrop: 'studio',
+        world: 'wald',
+        plotSize: 'mittel',
         floorGrid: 'kapla',
         musicVolume: DEFAULT_MUSIC_VOLUME,
         light: 1,
@@ -259,6 +265,8 @@ export const useKaplaStore = create<KaplaState>()(
         viewMode: s.viewMode,
         theme: s.theme,
         backdrop: s.backdrop,
+        world: s.world,
+        plotSize: s.plotSize,
         floorGrid: s.floorGrid,
         musicVolume: s.musicVolume,
         light: s.light,
@@ -286,6 +294,8 @@ export const useKaplaStore = create<KaplaState>()(
           splitView: data.splitView === true,
           showCenter: data.showCenter === true,
           backdrop: data.backdrop === 'world' ? 'world' : 'studio',
+          world: isWorld(data.world) ? data.world : 'wald',
+          plotSize: isPlotSize(data.plotSize) ? data.plotSize : 'mittel',
           musicVolume: clampMusicVolume(data.musicVolume),
           stock: sanitizeStock(data.stock),
           planks: current.planks,

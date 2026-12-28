@@ -121,8 +121,8 @@ export function ShortcutsModal() {
                 {g.rows.map(([keys, text]) => (
                   <div key={text} className="flex items-center gap-3 text-xs">
                     <dt className="flex w-32 shrink-0 gap-1">
-                      {keys.map((k) => (
-                        <Kbd key={k}>{k}</Kbd>
+                      {keys.map((k, i) => (
+                        <Kbd key={`${k}-${i}`}>{k}</Kbd>
                       ))}
                     </dt>
                     <dd>{text}</dd>

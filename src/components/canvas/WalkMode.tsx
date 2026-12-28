@@ -9,10 +9,10 @@ import {
   lookBy,
   spawnBody,
   stepWalk,
-  WALK_RADIUS,
   worldSolids,
   type WalkBody,
 } from '@/lib/walk';
+import { plotFor, walkRadius } from '@/lib/worlds';
 import { playFootstep, playLand, unlockWalkSound } from '@/lib/walkSound';
 import { standingPlanks } from '@/store/editorActions';
 import { useKaplaStore } from '@/store/useKaplaStore';
@@ -37,6 +37,8 @@ function reducedMotion() {
 /** Ego-Lauf: WASD, Mausblick, Sprung. Die Kamera sitzt auf Augenhöhe. */
 export function WalkMode() {
   const walkMode = useKaplaStore((s) => s.walkMode);
+  const world = useKaplaStore((s) => s.world);
+  const size = useKaplaStore((s) => plotFor(s.plotSize, s.planks));
   const gl = useThree((s) => s.gl);
   const body = useRef<WalkBody>(spawnBody());
   const jumpUntil = useRef(0);
@@ -50,7 +52,7 @@ export function WalkMode() {
 
   useEffect(() => {
     if (!walkMode) return;
-    body.current = spawnBody();
+    body.current = spawnBody(size);
     jumpUntil.current = 0;
     camY.current = body.current.y;
     bob.current = 0;
@@ -95,11 +97,12 @@ export function WalkMode() {
       delete window.kaplaWalk;
       if (document.pointerLockElement === canvas) document.exitPointerLock();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- wächst der Platz beim Laufen, bleibt die Figur stehen
   }, [walkMode, gl]);
 
   useFrame(({ camera }, dt) => {
     if (!walkMode) return;
-    const solids = worldSolids(standingPlanks(useKaplaStore.getState()));
+    const solids = worldSolids(standingPlanks(useKaplaStore.getState()), world, size);
     const jump = performance.now() < jumpUntil.current;
     const before = body.current;
     body.current = stepWalk(
@@ -163,7 +166,7 @@ export function WalkMode() {
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.03, 0]}>
-        <ringGeometry args={[WALK_RADIUS - 0.7, WALK_RADIUS + 0.7, 96]} />
+        <ringGeometry args={[walkRadius(world) - 0.7, walkRadius(world) + 0.7, 96]} />
         <meshBasicMaterial color="#f0d7a2" transparent opacity={0.55} side={DoubleSide} depthWrite={false} />
       </mesh>
       <group ref={shadow} position={[0, 0.04, 72]}>

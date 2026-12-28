@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit „Bauwerk starten“ auf den eigenen Bauplatz. „Bauwerk laden“ öffnet eine gesicherte Datei. Im Editor liegen „Sichern“ und „Laden“ rechts beim Bauwerk. Auf schmalen Fenstern liegen Ansichten und Extras der oberen Leiste in den Menüs „Ansicht“ und „Mehr“. Im Baumodus schaltet ein Knopf rechts oben zwischen dem normalen Hintergrund und einer 3D-Welt im Comic-Stil um: eine weite Wiese in einem Tal, ringsherum ferne Berge, dazu ein großer Bauplatz, Bäume, Blumen und Schmetterlinge. Daneben startet der Laufmodus: Die Figur ist so groß wie ein Stein, man geht mit WASD, sieht sich mit der Maus um und springt mit der Leertaste. Die Grenze liegt 40 flache Steine vom Zentrum entfernt. Escape führt zurück zum Bauen. Dazu läuft eine ruhige Hintergrundmusik. Die Lautstärke stellen die Tasten `+` und `−` oder die Knöpfe rechts oben. Darunter liegen neun Beispiel-Vorlagen, darunter der Helix-Turm und das Haus mit Turm. Ein Klick öffnet das Bauwerk im Editor. Ein eigenes Projekt wird daraus erst mit der ersten Änderung. „Meine Projekte“ zeigt alle Bauwerke dieses Browsers, dort lassen sie sich umbenennen, kopieren und löschen. Jedes wird für sich automatisch gespeichert. Neben dem Namen steht, ob das geklappt hat.
+Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit „Bauwerk starten“ auf den eigenen Bauplatz. „Bauwerk laden“ öffnet eine gesicherte Datei. Im Editor liegen „Sichern“ und „Laden“ rechts beim Bauwerk. Auf schmalen Fenstern liegen Ansichten und Extras der oberen Leiste in den Menüs „Ansicht“ und „Mehr“. Der Knopf „Welt und Bauplatz“ rechts oben wechselt zwischen dem Studio und drei Welten: Pilzwald, Wolkeninseln und Korallenriff. Im hellen Studio ist dort Tag, im dunklen Nacht. Den Bauplatz gibt es in den Welten in drei Größen (70, 140 und 234 cm Seitenlänge). Steine lassen sich nur innerhalb des Rahmens setzen. Geht ein Bauwerk schon darüber hinaus, wächst der Platz mit. Daneben startet der Laufmodus: Die Figur ist so groß wie ein Stein, man geht mit WASD, sieht sich mit der Maus um und springt mit der Leertaste. Escape führt zurück zum Bauen. Dazu läuft eine ruhige Hintergrundmusik. Die Lautstärke stellen die Tasten `+` und `−` oder die Knöpfe rechts oben. Darunter liegen neun Beispiel-Vorlagen, darunter der Helix-Turm und das Haus mit Turm. Ein Klick öffnet das Bauwerk im Editor. Ein eigenes Projekt wird daraus erst mit der ersten Änderung. „Meine Projekte“ zeigt alle Bauwerke dieses Browsers, dort lassen sie sich umbenennen, kopieren und löschen. Jedes wird für sich automatisch gespeichert. Neben dem Namen steht, ob das geklappt hat.
 
 | Befehl | Zweck |
 | --- | --- |
@@ -39,7 +39,7 @@ Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit
 | `F`, Leertaste | Zentrieren, Draufsicht und zurück |
 | Zwei Ansichten | Oben und von vorn nebeneinander. Standard bleibt die normale Ansicht. |
 | Schwerpunkt | Blendet den Schwerpunkt des Bauwerks und das Lot auf den Boden ein. |
-| Laufen | In der 3D-Welt in Ego-Perspektive gehen. Die Figur ist so groß wie ein Stein, die Grenze liegt 40 flache Steine vom Zentrum. |
+| Laufen | In der 3D-Welt in Ego-Perspektive gehen. Die Figur ist so groß wie ein Stein. Die Grenze liegt 40 flache Steine vom Zentrum, auf den Wolkeninseln am Rand der Insel. |
 | `+` / `−` | Hintergrundmusik lauter und leiser |
 | Sonne / Mond oben rechts | Helles Studio einschalten. Standard ist das dunkle Studio. |
 | Bauwerk sichern / laden | Datei mit Name und Steinen speichern oder öffnen |
@@ -79,6 +79,7 @@ Ein Konto ist freiwillig. Angemeldet liegen die Bauwerke zusätzlich in Supabase
 - `src/lib/projects.ts`: Liste und Ablage der Projekte im Browser, ein Eintrag je Bauwerk.
 - `src/store`: Zustand der App (Zustand, Undo mit zundo) und die Aktionen des Editors. `projectSession.ts` öffnet und speichert das offene Projekt.
 - `src/components/canvas`: 3D-Szene, Stein in der Hand, Kamera, Licht.
+- `src/lib/worlds.ts`: Welten, Bauplatzgrößen und Hindernisse. `src/components/canvas/worlds` zeichnet sie ganz ohne Bilddateien.
 - `src/components/ui`: Leisten, Bedienfelder, Tastenkürzel.
 
 Eine Einheit entspricht der Steindicke von 7,8 mm. Ein Stein misst 1 × 3 × 15 Einheiten.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boxFromPose } from '@/lib/geometry';
+import { walkRadius, WORLDS } from '@/lib/worlds';
 import { NATURAL_COLOR, PLANK_LENGTH, type KaplaPlank } from '@/lib/kaplaConstants';
 import {
   FIGURE_HEIGHT,
@@ -125,9 +126,14 @@ describe('Laufen', () => {
     expect(body.z).toBeLessThan(62);
   });
 
-  it('nimmt Bäume und Steine der Welt als Hindernis', () => {
-    const solids = worldSolids([]);
-    expect(solids.trunks.length).toBeGreaterThan(20);
-    expect(solids.rocks.length).toBeGreaterThan(5);
+  it('hält in jeder Welt die Hindernisse und die Grenze ein', () => {
+    for (const { id } of WORLDS) {
+      const solids = worldSolids([], id, 'mittel');
+      expect(solids.trunks.length).toBeGreaterThan(40);
+      let body = { ...spawnBody('mittel'), yaw: Math.PI };
+      for (let i = 0; i < 2400; i++) body = stepWalk(body, { ...idle, forward: 1, strafe: i % 300 < 40 ? 1 : 0, run: true }, 1 / 60, solids);
+      expect(Math.hypot(body.x, body.z)).toBeLessThanOrEqual(walkRadius(id));
+      for (const t of solids.trunks) if (body.y < t.h) expect(Math.hypot(body.x - t.x, body.z - t.z)).toBeGreaterThan(t.r);
+    }
   });
 });

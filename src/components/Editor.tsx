@@ -85,7 +85,9 @@ async function start(isActive: () => boolean): Promise<Stage> {
     walkMode: false,
   });
   // Fertige Bauwerke, auch die Vorlagen, sollen ganz ins Bild passen.
-  if (useKaplaStore.getState().planks.length > 0) useKaplaStore.getState().view('iso');
+  // In den Welten stellt die Kamera Platz und Umgebung selbst ein.
+  const { planks, backdrop, view } = useKaplaStore.getState();
+  if (planks.length > 0 && backdrop === 'studio') view('iso');
   return { state: 'ready', debug: params.has('debug') };
 }
 
