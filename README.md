@@ -1,1 +1,78 @@
 # KaplaBuilder
+
+3D-Editor für Bauwerke aus Kapla-Steinen, läuft komplett im Browser. Der vollständige Plan steht in [SPEC.md](./SPEC.md). Umgesetzt sind der 3D-Editor, die Bauschritte und die Stabilitätsprüfung.
+
+## Starten
+
+Benötigt Node.js ab Version 22.12.
+
+```bash
+npm install
+npm run dev
+```
+
+Danach <http://localhost:3000> öffnen. Die Startseite ist dunkel und führt mit „Bauwerk starten“ auf den eigenen Bauplatz. „Bauwerk laden“ öffnet eine gesicherte Datei. Im Editor liegen „Sichern“ und „Laden“ rechts beim Bauwerk. Auf schmalen Fenstern liegen Ansichten und Extras der oberen Leiste in den Menüs „Ansicht“ und „Mehr“. Im Baumodus schaltet ein Knopf rechts oben zwischen dem normalen Hintergrund und einer 3D-Welt im Comic-Stil um: eine weite Wiese in einem Tal, ringsherum ferne Berge, dazu ein großer Bauplatz, Bäume, Blumen und Schmetterlinge. Daneben startet der Laufmodus: Die Figur ist so groß wie ein Stein, man geht mit WASD, sieht sich mit der Maus um und springt mit der Leertaste. Die Grenze liegt 40 flache Steine vom Zentrum entfernt. Escape führt zurück zum Bauen. Dazu läuft eine ruhige Hintergrundmusik. Die Lautstärke stellen die Tasten `+` und `−` oder die Knöpfe rechts oben. Darunter liegen neun Beispiel-Vorlagen, darunter der Helix-Turm und das Haus mit Turm. Ein Klick öffnet das Bauwerk im Editor. Liegt schon ein eigener Entwurf vor, fragt die Startseite vorher nach. Der Entwurf wird automatisch im Browser gespeichert.
+
+| Befehl | Zweck |
+| --- | --- |
+| `npm run build` / `npm start` | Produktionsversion bauen und starten |
+| `npm test` | Unit-Tests für Einrasten, Kollision und Symmetrie |
+| `npm run lint` / `npm run typecheck` | Codeprüfung |
+
+## Bedienung
+
+| Eingabe | Wirkung |
+| --- | --- |
+| Linksklick | Stein setzen |
+| `1` `2` `3` | Flach, hochkant, stehend |
+| `Q` / `E` | Drehen (Schritt 1°, 5° oder 15°), mit Umschalt 45°, mit Strg 90° |
+| `T` / `Umschalt+T` | Kippen, `K` wechselt die Kipprichtung |
+| `Alt` halten | Frei setzen, ohne Einrasten |
+| `B` `V` `X` `I` `L` | Bauen, Auswählen, Löschen, Pipette, Maßband |
+| Maßband | Zwei Punkte anklicken. Das Maßband rastet an Kanten und Mitten ein. Alt misst frei. Angezeigt wird der Abstand in Zentimetern. |
+| Pfeiltasten | Gewählte Steine um ein Rastermaß schieben |
+| Auswahlrad | Bei gewählten Steinen: links oder vorn spiegeln, um 90° drehen, kopieren, löschen |
+| `M` | Symmetrie wechseln |
+| `Strg+Z` / `Strg+Y` / `Strg+D` | Rückgängig, Wiederholen, Duplizieren |
+| Alles abräumen | Fragt nach, bevor alle Steine vom Bauplatz genommen werden |
+| Rechtsklick ziehen, Mausrad | Umsehen, Zoomen |
+| `F`, Leertaste | Zentrieren, Draufsicht und zurück |
+| Zwei Ansichten | Oben und von vorn nebeneinander. Standard bleibt die normale Ansicht. |
+| Schwerpunkt | Blendet den Schwerpunkt des Bauwerks und das Lot auf den Boden ein. |
+| Laufen | In der 3D-Welt in Ego-Perspektive gehen. Die Figur ist so groß wie ein Stein, die Grenze liegt 40 flache Steine vom Zentrum. |
+| `+` / `−` | Hintergrundmusik lauter und leiser |
+| Sonne / Mond oben rechts | Helles Studio einschalten. Standard ist das dunkle Studio. |
+| Bauwerk sichern / laden | Datei mit Name und Steinen speichern oder öffnen |
+| Steinvorrat | Im Inspektor je Farbe eintragen. Leer heißt genug. Beim Setzen sagt die App, wenn eine Farbe aufgebraucht ist. |
+
+Alle Kürzel zeigt `?` in der App. Zeigt man in die Lücke zwischen zwei Pfeilern, legt sich ein passender Balken als Brücke darüber. Mit `Alt` trifft man stattdessen den Boden dahinter.
+
+## Bauschritte und Stabilität
+
+- **Bauschritte** teilt das Bauwerk in eine baubare Reihenfolge ein, spielt den Aufbau ab und zieht die Ebenen auseinander. „Zwischenstände prüfen“ testet nach jedem Schritt, ob alles stehen bleibt.
+- **Stabilität testen** schaltet die Schwerkraft ein. Steine lassen sich anstupsen, ziehen, herausnehmen und fallen lassen. Das Ergebnis lässt sich verwerfen oder übernehmen.
+
+Die Physik rechnet mit verringerter Schwerkraft und Dämpfung, damit hohe Türme nicht durch Rechenfehler einstürzen. `tests/physics.test.ts` sichert das an stabilen und wackeligen Bauwerken ab.
+
+## Bauplan als PDF
+
+„Bauplan (PDF)“ öffnet die Einstellungen mit Vorschau. Der Plan enthält Titelblatt, Übersicht aller Ebenen, einen Legebogen der ersten Lage in Originalgröße und die Bauschritte mit abzählbaren Steinen und Draufsicht.
+
+- **Seiten:** „Kinder“ zeigt einen großen Schritt je Seite, sonst zwei oder vier.
+- **Legebogen:** mit 100 % drucken. Die Kontrolllinie muss genau 10 cm lang sein.
+- **Festhalten:** Vor dem Erstellen wird jeder Zwischenstand geprüft. Wackelige Schritte tragen den Hinweis „Gut festhalten!“.
+- **Steinvorrat:** Wer seine Steine einträgt, sieht vor dem Druck, was fehlt.
+
+## Aufbau
+
+- `src/lib`: Maße, Geometrie, Einrasten, Symmetrie, Ebenen und Speichern, ohne React. `src/lib/three` enthält Materialien und das Instancing.
+- `src/lib/stepPlanner.ts` und `src/lib/physics.ts`: Reihenfolge der Schritte und Simulation mit Rapier.
+- `src/store`: Zustand der App (Zustand, Undo mit zundo) und die Aktionen des Editors.
+- `src/components/canvas`: 3D-Szene, Stein in der Hand, Kamera, Licht.
+- `src/components/ui`: Leisten, Bedienfelder, Tastenkürzel.
+
+Eine Einheit entspricht der Steindicke von 7,8 mm. Ein Stein misst 1 × 3 × 15 Einheiten.
+
+## Leistung messen
+
+`/?testszene=1500&debug` lädt eine Testszene mit 1.500 Steinen und blendet ein Messfeld ein. Der eigene Entwurf bleibt dabei unberührt.

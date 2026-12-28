@@ -1,0 +1,299 @@
+import { temporal } from 'zundo';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import type { Vec2 } from '@/lib/geometry';
+import { NATURAL_COLOR, type KaplaPlank, type PlankOrientation, type PlankPose, type Tilt, type Vec3 } from '@/lib/kaplaConstants';
+import { clampMusicVolume, DEFAULT_MUSIC_VOLUME } from '@/lib/buildMusic';
+import { sanitizeStock } from '@/lib/stock';
+import { withLayers } from '@/lib/layers';
+import { createDebouncedStorage, sanitizePlanks } from '@/lib/persistence';
+import type { SymmetryMode } from '@/lib/symmetry';
+
+export type Tool = 'build' | 'select' | 'delete' | 'pick' | 'measure';
+export type ViewMode = 'wood' | 'blueprint' | 'xray';
+export type Theme = 'light' | 'dark';
+export type Backdrop = 'studio' | 'world';
+export type FloorGrid = 'kapla' | 'cm' | 'none';
+export type CollisionMode = 'block' | 'warn';
+/** pitch: ein Ende hebt sich, roll: der Stein kippt um seine lange Achse */
+export type TiltAxis = 'pitch' | 'roll';
+export type AngleStep = 1 | 5 | 15;
+/** edit: bauen, steps: Bauschritte ansehen, sim: Schwerkraft */
+export type Stage = 'edit' | 'steps' | 'sim';
+export type SimTool = 'push' | 'drag' | 'remove' | 'drop';
+export type ViewPreset = 'iso' | 'front' | 'side' | 'top' | 'focus' | 'toggleTop';
+
+export interface HeldPose {
+  orientation: PlankOrientation;
+  rotationY: number;
+  tilt: Tilt;
+}
+
+/** Steine, die gerade mit der Maus getragen werden. Der erste ist der Leitstein. */
+export interface Carry {
+  kind: 'move' | 'copy';
+  planks: KaplaPlank[];
+  grab: Vec2;
+}
+
+interface DocumentState {
+  planks: KaplaPlank[];
+  projectName: string;
+}
+
+export interface PlanSettings {
+  author: string;
+  description: string;
+  style: 'wood' | 'color' | 'print';
+  layout: 'kids' | 'two' | 'four';
+  template: boolean;
+  check: boolean;
+}
+
+interface SettingsState {
+  held: HeldPose;
+  color: string;
+  tiltAxis: TiltAxis;
+  angleStep: AngleStep;
+  grid: number;
+  magnet: boolean;
+  collisionMode: CollisionMode;
+  symmetry: SymmetryMode;
+  activeStep: number;
+  viewMode: ViewMode;
+  theme: Theme;
+  backdrop: Backdrop;
+  floorGrid: FloorGrid;
+  /** 0 stumm bis 1 voll, in Zehntelschritten. */
+  musicVolume: number;
+  light: number;
+  orthographic: boolean;
+  /** Oben und von vorn nebeneinander. Aus heißt die normale Einzelansicht. */
+  splitView: boolean;
+  /** Schwerpunkt des Bauwerks einblenden. */
+  showCenter: boolean;
+  panelOpen: boolean;
+  maxPerStep: number;
+  plan: PlanSettings;
+  /** Vorhandene Steine je Farbe. Ohne Eintrag gilt: genug da. */
+  stock: Record<string, number>;
+}
+
+export interface SimControls {
+  running: boolean;
+  slow: boolean;
+  tool: SimTool;
+  /** Erhöht sich beim Zurücksetzen */
+  run: number;
+}
+
+interface TransientState {
+  stage: Stage;
+  shownStep: number;
+  /** 0 bis 1 */
+  explosion: number;
+  spread: number;
+  guides: boolean;
+  sim: SimControls;
+  simStatus: { moved: string[]; resting: boolean };
+  /** Ergebnis der letzten Prüfung aller Zwischenstände, gültig für genau diese Steine */
+  stepCheck: { planks: KaplaPlank[]; wobbling: Map<number, string[]> } | null;
+  tool: Tool;
+  selection: string[];
+  /** Erster und zweiter Messpunkt. Null, solange noch nicht geklickt wurde. */
+  measure: { a: Vec3 | null; b: Vec3 | null };
+  carry: Carry | null;
+  helpOpen: boolean;
+  planOpen: boolean;
+  /** Ersetzen-Dialog einer geladenen Datei. Solange er offen ist, ändern Editor-Kürzel das Bauwerk nicht. */
+  fileDialogOpen: boolean;
+  /** Nachfrage, bevor alles abgeräumt wird. */
+  clearDialogOpen: boolean;
+  /** Ego-Lauf durch die 3D-Welt. */
+  walkMode: boolean;
+  toast: { text: string; nonce: number } | null;
+  viewCommand: { preset: ViewPreset; nonce: number } | null;
+}
+
+interface Actions {
+  /** `ids` erlaubt es, dass genau der Stein aus der Hand (samt Maserung) gesetzt wird. */
+  addPlanks: (poses: readonly PlankPose[], ids?: readonly string[]) => KaplaPlank[];
+  removePlanks: (ids: readonly string[]) => void;
+  /** Ersetzt oder ergänzt Steine anhand ihrer ID in genau einem Schritt. */
+  putPlanks: (planks: readonly KaplaPlank[]) => void;
+  clearPlanks: () => void;
+  set: (patch: Partial<DocumentName & SettingsState & TransientState>) => void;
+  notify: (text: string) => void;
+  view: (preset: ViewPreset) => void;
+}
+
+type DocumentName = Pick<DocumentState, 'projectName'>;
+export type KaplaState = DocumentState & SettingsState & TransientState & Actions;
+type Persisted = DocumentState & SettingsState;
+
+export function createId(): string {
+  return Math.random().toString(36).slice(2, 8) + Date.now().toString(36);
+}
+
+export const STORAGE_KEY = 'kaplastudio-projekt';
+const HISTORY_LIMIT = 200;
+
+export const useKaplaStore = create<KaplaState>()(
+  // `persist` liegt außen, denn nur dann laufen auch Undo und Redo durch das Speichern.
+  persist(
+    temporal(
+      (set, get) => ({
+        planks: [],
+        projectName: 'Mein Bauwerk',
+
+        held: { orientation: 'flat', rotationY: 0, tilt: [0, 0] },
+        color: NATURAL_COLOR,
+        tiltAxis: 'pitch',
+        angleStep: 15,
+        grid: 1,
+        magnet: true,
+        collisionMode: 'block',
+        symmetry: 'none',
+        activeStep: 1,
+        viewMode: 'wood',
+        theme: 'dark',
+        backdrop: 'studio',
+        floorGrid: 'kapla',
+        musicVolume: DEFAULT_MUSIC_VOLUME,
+        light: 1,
+        orthographic: false,
+        splitView: false,
+        showCenter: false,
+        panelOpen: true,
+        maxPerStep: 8,
+        plan: { author: '', description: '', style: 'color', layout: 'kids', template: true, check: true },
+        stock: {},
+
+        stage: 'edit',
+        shownStep: 1,
+        explosion: 0,
+        spread: 0,
+        guides: true,
+        sim: { running: true, slow: false, tool: 'push', run: 0 },
+        simStatus: { moved: [], resting: false },
+        stepCheck: null,
+
+        tool: 'build',
+        selection: [],
+        measure: { a: null, b: null },
+        carry: null,
+        helpOpen: false,
+        planOpen: false,
+        fileDialogOpen: false,
+        clearDialogOpen: false,
+        walkMode: false,
+        toast: null,
+        viewCommand: null,
+
+        addPlanks: (poses, ids) => {
+          const { color, activeStep, planks } = get();
+          const added = poses.map(
+            (pose, i): KaplaPlank => ({
+              id: ids?.[i] ?? createId(),
+              position: pose.position,
+              rotationY: pose.rotationY,
+              tilt: pose.tilt,
+              orientation: pose.orientation,
+              color,
+              step: activeStep,
+              layer: 1,
+            }),
+          );
+          set({ planks: withLayers([...planks, ...added]) });
+          return added;
+        },
+        removePlanks: (ids) => {
+          const gone = new Set(ids);
+          const { planks, selection } = get();
+          const rest = planks.filter((p) => !gone.has(p.id));
+          if (rest.length === planks.length) return;
+          set({ planks: withLayers(rest), selection: selection.filter((id) => !gone.has(id)) });
+        },
+        putPlanks: (changed) => {
+          if (changed.length === 0) return;
+          const byId = new Map(changed.map((p) => [p.id, p]));
+          const planks = get().planks.map((p) => {
+            const next = byId.get(p.id);
+            byId.delete(p.id);
+            return next ?? p;
+          });
+          set({ planks: withLayers([...planks, ...byId.values()]) });
+        },
+        clearPlanks: () => {
+          if (get().planks.length > 0) set({ planks: [], selection: [], activeStep: 1 });
+        },
+        set: (patch) => set(patch),
+        notify: (text) => set((s) => ({ toast: { text, nonce: (s.toast?.nonce ?? 0) + 1 } })),
+        view: (preset) => set((s) => ({ viewCommand: { preset, nonce: (s.viewCommand?.nonce ?? 0) + 1 } })),
+      }),
+      {
+        limit: HISTORY_LIMIT,
+        partialize: (s) => ({ planks: s.planks }),
+        equality: (a, b) => a.planks === b.planks,
+      },
+    ),
+    {
+      name: STORAGE_KEY,
+      version: 2,
+      skipHydration: true,
+      storage: createDebouncedStorage<Persisted>(),
+      partialize: (s): Persisted => ({
+        planks: s.planks,
+        projectName: s.projectName,
+        held: s.held,
+        color: s.color,
+        tiltAxis: s.tiltAxis,
+        angleStep: s.angleStep,
+        grid: s.grid,
+        magnet: s.magnet,
+        collisionMode: s.collisionMode,
+        symmetry: s.symmetry,
+        activeStep: s.activeStep,
+        viewMode: s.viewMode,
+        theme: s.theme,
+        backdrop: s.backdrop,
+        floorGrid: s.floorGrid,
+        musicVolume: s.musicVolume,
+        light: s.light,
+        orthographic: s.orthographic,
+        splitView: s.splitView,
+        showCenter: s.showCenter,
+        panelOpen: s.panelOpen,
+        maxPerStep: s.maxPerStep,
+        plan: s.plan,
+        stock: s.stock,
+      }),
+      migrate: (stored, version): Persisted => {
+        const data = stored as Persisted;
+        // Vor Version 2 war das helle Studio der Standard. Der wird einmal auf dunkel gestellt.
+        if (version < 2) return { ...data, theme: 'dark' };
+        return data;
+      },
+      merge: (stored, current) => {
+        const data = (stored ?? {}) as Partial<Persisted>;
+        return {
+          ...current,
+          ...data,
+          theme: data.theme === 'light' ? 'light' : 'dark',
+          splitView: data.splitView === true,
+          showCenter: data.showCenter === true,
+          backdrop: data.backdrop === 'world' ? 'world' : 'studio',
+          musicVolume: clampMusicVolume(data.musicVolume),
+          stock: sanitizeStock(data.stock),
+          planks: withLayers(sanitizePlanks(data.planks)),
+        };
+      },
+    },
+  ),
+);
+
+/** Lädt das gespeicherte Projekt. Das Laden selbst ist kein Schritt, den man rückgängig machen kann. */
+export async function loadProject(): Promise<void> {
+  await useKaplaStore.persist.rehydrate();
+  useKaplaStore.temporal.getState().clear();
+}
