@@ -67,6 +67,25 @@ export function roomProject(code: string): string | null {
   }
 }
 
+/** Auch im Speicher der Seite, falls der Browser nichts ablegen lässt */
+let accepted: string | null = null;
+
+/** Mit dem Klick auf „Mitbauen“ gibt der Gast seinen Namen frei. */
+export function acceptRoom(code: string): void {
+  accepted = code;
+  if (roomProject(code) === null) rememberRoom(code, null);
+}
+
+/** Ein Link allein genügt nicht. Sonst träte man bei Fremden ein und verriete seinen Namen, ohne es zu wollen. */
+export function roomAccepted(code: string): boolean {
+  if (accepted === code) return true;
+  try {
+    return (JSON.parse(sessionStorage.getItem(ROOM_KEY) ?? 'null') as { code?: string } | null)?.code === code;
+  } catch {
+    return false;
+  }
+}
+
 function rememberRoom(code: string | null, projectId: string | null) {
   try {
     if (code) sessionStorage.setItem(ROOM_KEY, JSON.stringify({ code, projectId }));
@@ -224,6 +243,7 @@ async function enter(code: string, host: boolean) {
   );
   window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#zusammen=${code}`);
   shareProject(() => leaveRoom());
+  accepted = code;
   rememberRoom(code, projectId);
 
   const stopStore = useKaplaStore.subscribe((s, before) => {
@@ -325,6 +345,7 @@ export function leaveRoom(): void {
   room = null;
   placed.clear();
   setLocks(new Map());
+  accepted = null;
   rememberRoom(null, null);
   useTogether.setState({ state: 'off', code: null, peers: [], ready: false });
   if (typeof window !== 'undefined' && window.location.hash.startsWith('#zusammen=')) window.history.replaceState(null, '', window.location.pathname + window.location.search);

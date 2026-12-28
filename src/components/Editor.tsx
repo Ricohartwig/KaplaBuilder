@@ -7,7 +7,7 @@ import { adoptLegacyProject, listProjects, readProject, STORAGE_KEY } from '@/li
 import { lastStep } from '@/lib/stepPlanner';
 import { getTemplate } from '@/lib/templates';
 import { readCode, togetherAvailable } from '@/lib/together/wire';
-import { joinRoom, roomProject, useTogether } from '@/store/together';
+import { joinRoom, roomAccepted, roomProject, useTogether } from '@/store/together';
 import { closeProject, openDraft, openProject } from '@/store/projectSession';
 import { loadSettings, useKaplaStore } from '@/store/useKaplaStore';
 import type { PerformanceReport } from './canvas/PerformanceProbe';
@@ -156,6 +156,10 @@ export function Editor() {
     let active = true;
     // Vorher lesen: Das Öffnen eines Bauwerks schreibt die Adresse neu.
     const code = roomCode();
+    if (code && !roomAccepted(code)) {
+      window.location.replace(`/zusammen#${code}`);
+      return;
+    }
     void start(() => active).then((next) => {
       if (!active) return;
       setStage(next);

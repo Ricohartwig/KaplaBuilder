@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { MAX_PEOPLE, Room, type Peer } from '@/lib/together/room';
 import { createCode, openWire, readCode, type WireState } from '@/lib/together/wire';
-import { savedName, saveName } from '@/store/together';
+import { acceptRoom, savedName, saveName } from '@/store/together';
 import { Avatar } from './ui/Together';
 
 const onHash = (listener: () => void) => {
@@ -35,7 +35,8 @@ export function JoinPage() {
       .then((wire) => {
         if (!active) return wire.close();
         const nothing = () => {};
-        room = new Room(wire, createCode().slice(0, 10), savedName() || 'Gast', { changed: nothing, titled: nothing, ready: nothing, full: nothing, peers: setPeers }, { lobby: true });
+        // Der eigene Name geht erst mit „Mitbauen“ hinaus.
+        room = new Room(wire, createCode().slice(0, 10), 'Gast', { changed: nothing, titled: nothing, ready: nothing, full: nothing, peers: setPeers }, { lobby: true });
       })
       .catch(() => active && setState('lost'));
     return () => {
@@ -71,6 +72,7 @@ export function JoinPage() {
               e.preventDefault();
               if (!code || full) return;
               saveName(name);
+              acceptRoom(code);
               router.push(`/bauen#zusammen=${code}`);
             }}
           >
