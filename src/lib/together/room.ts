@@ -240,13 +240,12 @@ export class Room {
     const known = this.people.get(id);
     const lobby = message.lobby === true;
     const since = typeof message.since === 'number' && Number.isFinite(message.since) ? message.since : Date.now();
-    if (!known && lobby && [...this.people.values()].filter((p) => p.lobby).length >= MAX_VISITORS) return;
-    if (!known && !lobby && this.lobby && [...this.people.values()].filter((p) => !p.lobby).length >= MAX_PEOPLE) return;
-    if (!known && !lobby && !this.lobby) {
-      const builders = [...this.people.values()].filter((p) => !p.lobby);
-      // Voll ist es nur für die, die zuletzt kamen.
-      if (builders.length >= MAX_PEOPLE - 1) {
-        if ([...builders, { since }].filter((p) => p.since < this.since).length >= MAX_PEOPLE) this.events.full();
+    // Auch wer vom Zuschauen zum Bauen wechselt, braucht einen freien Platz.
+    if (known?.lobby !== lobby) {
+      const others = [...this.people.values()].filter((p) => p.id !== id && p.lobby === lobby);
+      if (others.length >= (lobby ? MAX_VISITORS : this.lobby ? MAX_PEOPLE : MAX_PEOPLE - 1)) {
+        // Voll ist es nur für die, die zuletzt kamen.
+        if (!lobby && !this.lobby && [...others, { since }].filter((p) => p.since < this.since).length >= MAX_PEOPLE) this.events.full();
         return;
       }
     }

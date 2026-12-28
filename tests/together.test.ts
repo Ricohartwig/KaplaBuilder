@@ -269,6 +269,18 @@ describe('Raum', () => {
     expect(ids(b.state.planks)).toEqual(['a', 'neu']);
   });
 
+  it('zählt auch, wer erst zuschaut und dann bauen will', async () => {
+    const net = new Net();
+    const a = person(net, 'a', { host: true });
+    const stranger = net.join();
+    for (let i = 0; i < 30; i++) {
+      for (const lobby of [true, false]) stranger.wire.send({ t: 'here', from: `x${i}`, name: 'X', lobby, digest: '', stones: 0, holding: [], since: Date.now() });
+      await wait(200);
+    }
+    expect(a.state.peers.filter((p) => !p.lobby).length).toBeLessThanOrEqual(3);
+    expect(a.state.peers.length).toBeLessThanOrEqual(11);
+  });
+
   it('lässt Zuschauer keine Steine sperren', async () => {
     const net = new Net();
     const a = person(net, 'a', { planks: [stone('a')], host: true });
