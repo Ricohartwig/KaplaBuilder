@@ -238,6 +238,15 @@ export function cycleSymmetry() {
   s.notify(next.id === 'none' ? 'Symmetrie aus' : `Symmetrie: ${next.hint}`);
 }
 
+/** Mehr Steine in der Hand würden bei jeder Bewegung ruckeln. */
+const MAX_CARRIED = 1000;
+
+export function tooManyToCarry(count: number): boolean {
+  if (count <= MAX_CARRIED) return false;
+  state().notify('Höchstens 1.000 Steine passen auf einmal in die Hand', true);
+  return true;
+}
+
 /** Nimmt Kopien der Auswahl in die Hand. Gesetzt wird mit dem nächsten Klick. */
 export function duplicateSelection() {
   const s = state();
@@ -247,6 +256,7 @@ export function duplicateSelection() {
     s.notify('Erst Steine auswählen, dann duplizieren', true);
     return;
   }
+  if (tooManyToCarry(selected.length)) return;
   const lowest = Math.min(...selected.map((p) => p.layer));
   const bounds = boundsOf(selected.map(cachedBox))!;
   const cx = (bounds.min[0] + bounds.max[0]) / 2;

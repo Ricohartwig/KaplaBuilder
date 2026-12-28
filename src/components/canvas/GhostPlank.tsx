@@ -25,7 +25,7 @@ import { colorLabel, stockNotice } from '@/lib/stock';
 import { symmetricPoses } from '@/lib/symmetry';
 import { GhostVisual } from '@/lib/three/GhostVisual';
 import type { BatchStyle } from '@/lib/three/PlankBatch';
-import { buildLimit, pickFrom, selectedPlanks, standingPlanks } from '@/store/editorActions';
+import { buildLimit, pickFrom, selectedPlanks, standingPlanks, tooManyToCarry } from '@/store/editorActions';
 import { createId, useKaplaStore, type KaplaState } from '@/store/useKaplaStore';
 import { PlankInstances } from './PlankMesh';
 
@@ -237,6 +237,7 @@ export function GhostPlank() {
       const selected = selectedPlanks();
       const lead = selected.find((p) => p.id === id);
       if (!lead || !h.press) return;
+      if (tooManyToCarry(selected.length)) return;
       const group = [lead, ...selected.filter((p) => p !== lead)];
       // Greifpunkt auf Höhe der Auflage messen, damit der Stein beim Anheben nicht springt.
       const { x, y } = h;
@@ -317,12 +318,18 @@ export function GhostPlank() {
         update();
         const now = h.placement?.offset[1] ?? 0;
         const rig = makeRig(s.carry ? s.carry.planks : [{ position: [0, 0, 0], ...s.held }]);
-        const heights = [0, ...world.map((b) => b.max[1])].map(cleanCoord);
+        // Nur was über oder unter dem Stein liegt, zählt. Sonst wüchse der Aufwand mit dem Quadrat der Steine.
+        const near = world.filter((other) =>
+          rig.boxes.some(
+            (b) => other.max[0] > keys.x + b.min[0] && other.min[0] < keys.x + b.max[0] && other.max[2] > keys.z + b.min[2] && other.min[2] < keys.z + b.max[2],
+          ),
+        );
+        const heights = [0, ...near.map((b) => b.max[1])].map(cleanCoord);
         const levels = [...new Set(heights)].filter((v) => (direction > 0 ? v > now + 0.01 : v < now - 0.01)).sort((a, b) => (a - b) * direction);
-        for (const top of levels) {
-          const rest = dropLevel(rig, keys.x, keys.z, top, world);
+        for (const top of levels.slice(0, 300)) {
+          const rest = dropLevel(rig, keys.x, keys.z, top, near);
           if (direction > 0 ? rest <= now + 0.01 : rest >= now - 0.01) continue;
-          if (rig.boxes.some((b) => collidesWithAny(translateBox(b, [keys.x, rest, keys.z]), world))) continue;
+          if (rig.boxes.some((b) => collidesWithAny(translateBox(b, [keys.x, rest, keys.z]), near))) continue;
           keys.from = rest;
           keys.fixed = true;
           update();
@@ -356,7 +363,7 @@ export function GhostPlank() {
       pickUp: () => {
         const s = get();
         const group = selectedPlanks();
-        if (group.length === 0 || s.carry) return;
+        if (group.length === 0 || s.carry || tooManyToCarry(group.length)) return;
         const [x, , z] = group[0]!.position;
         h.placement = null;
         h.keys = { x, z, from: Math.min(...group.map((p) => cachedBox(p).min[1])), fixed: false };

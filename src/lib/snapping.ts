@@ -24,6 +24,8 @@ export const GRID_SIZES = [0.5, 1, 1.5] as const;
 export const WORLD_LIMIT = 150;
 
 const UP: Vec3 = [0, 1, 0];
+/** Rastermaß für den Vergleich vieler Steine, knapp über einer Steinlänge */
+const CELL = 16;
 
 /** Ein oder mehrere Steine in der Hand. Leitstein bei x = z = 0, tiefster Punkt bei y = 0. */
 export interface Rig {
@@ -98,7 +100,28 @@ export function collidesWithAny(box: Box, world: readonly Box[]): boolean {
 
 /** Prüft neue Steine gegen den Bestand und gegeneinander (wichtig bei Symmetrie nahe der Achse). */
 export function posesCollide(boxes: readonly Box[], world: readonly Box[]): boolean {
-  return boxes.some((box, i) => collidesWithAny(box, world) || boxes.slice(0, i).some((b) => boxesCollide(b, box)));
+  if (boxes.length * (boxes.length + world.length) < 40_000) {
+    return boxes.some((box, i) => collidesWithAny(box, world) || boxes.slice(0, i).some((b) => boxesCollide(b, box)));
+  }
+  // Ganze Bauwerke lassen sich nicht mehr paarweise vergleichen. Verglichen wird nur, was in derselben Rasterzelle liegt.
+  const cells = new Map<string, Box[]>();
+  const eachCell = (box: Box, visit: (key: string) => boolean | void): boolean => {
+    const [x0, y0, z0, x1, y1, z1] = [...box.min, ...box.max].map((v) => Math.floor(v / CELL)) as [number, number, number, number, number, number];
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) if (visit(`${x},${y},${z}`)) return true;
+    return false;
+  };
+  const insert = (box: Box) =>
+    eachCell(box, (key) => {
+      const cell = cells.get(key);
+      if (cell) cell.push(box);
+      else cells.set(key, [box]);
+    });
+  world.forEach(insert);
+  return boxes.some((box) => {
+    if (eachCell(box, (key) => cells.get(key)?.some((other) => boxesCollide(other, box)))) return true;
+    insert(box);
+    return false;
+  });
 }
 
 /**
