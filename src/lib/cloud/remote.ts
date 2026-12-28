@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { sanitizePlanks } from '../persistence';
 import type { Remote, RemoteProject } from './sync';
 
-/** Das Konto hat die Höchstzahl an Bauwerken erreicht. */
+/** Das Konto hat die Höchstzahl an Bauwerken oder den Speicherplatz ausgeschöpft. */
 export class AccountFullError extends Error {}
 
 const row = (p: RemoteProject) => ({
@@ -48,6 +48,7 @@ export function supabaseRemote(client: SupabaseClient, userId: string): Remote {
     },
     async update(project, base) {
       const { data, error } = await table().update(row(project)).eq('user_id', userId).eq('id', project.id).eq('changed_at', base).select('id');
+      if (error?.message.includes('project_limit')) throw new AccountFullError();
       if (error) throw error;
       return data.length > 0;
     },

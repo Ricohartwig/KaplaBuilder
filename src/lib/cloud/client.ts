@@ -13,7 +13,13 @@ let client: Promise<SupabaseClient> | null = null;
 /** Lädt die Bibliothek erst, wenn jemand ein Konto nutzt. */
 export function cloud(): Promise<SupabaseClient> {
   if (!url || !key) return Promise.reject(new Error('Cloud ist nicht eingerichtet'));
-  client ??= import('@supabase/supabase-js').then(({ createClient }) => createClient(url, key, { auth: { storageKey: SESSION_KEY } }));
+  client ??= import('@supabase/supabase-js').then(({ createClient }) =>
+    createClient(url, key, {
+      // PKCE: Ein Anmeldelink gilt nur in dem Browser, der ihn angefordert hat. Sonst könnte ein fremder Link
+      // unbemerkt in ein anderes Konto anmelden, und die Bauwerke dieses Browsers wanderten dorthin.
+      auth: { storageKey: SESSION_KEY, flowType: 'pkce' },
+    }),
+  );
   return client;
 }
 

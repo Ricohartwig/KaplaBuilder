@@ -24,12 +24,21 @@ const TITLES: Record<Mode, { title: string; button: string }> = {
 /** Hierher führen Google und die Links aus den E-Mails zurück. */
 const returnTo = () => `${window.location.origin}/konto`;
 
-/** Abgelaufene Links kommen mit einer Fehlermeldung in der Adresse zurück. */
+/** Was der Link aus einer E-Mail mitbringt. Gilt nur, wenn danach niemand angemeldet ist. */
 function messageFromAddress(): Message | null {
   if (typeof window === 'undefined') return null;
-  const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search);
-  const code = params.get('error_code') ?? params.get('error');
-  return code ? { kind: 'error', text: authErrorText({ code }) } : null;
+  const query = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.slice(1));
+  const code = query.get('error_code') ?? hash.get('error_code') ?? query.get('error') ?? hash.get('error');
+  if (code) return { kind: 'error', text: authErrorText({ code }) };
+  // Der Link wurde in einem anderen Browser geöffnet als dem, der ihn angefordert hat.
+  if (query.has('code')) {
+    return {
+      kind: 'info',
+      text: 'Deine E-Mail-Adresse ist bestätigt. Melde dich jetzt mit deinem Passwort an. Wolltest du ein neues Passwort wählen? Dann öffne den Link in dem Browser, in dem du ihn angefordert hast.',
+    };
+  }
+  return null;
 }
 
 function Field({ label, hint, ...input }: { label: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
@@ -204,7 +213,7 @@ const SYNC_TEXT: Record<SyncState, string> = {
   syncing: 'Bauwerke werden abgeglichen …',
   synced: 'Alle Bauwerke sind in deinem Konto.',
   offline: 'Das Konto ist gerade nicht erreichbar. Deine Bauwerke sind in diesem Browser gespeichert und werden später übertragen.',
-  full: 'Dein Konto hat die Höchstzahl von 500 Bauwerken erreicht. Weitere bleiben nur in diesem Browser.',
+  full: 'Dein Konto ist voll. Weitere Bauwerke bleiben nur in diesem Browser, bis du alte löschst.',
 };
 
 function Overview() {

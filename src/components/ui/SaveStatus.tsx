@@ -19,7 +19,7 @@ const CLOUD: Record<SyncState, { icon: typeof Check; text: string; title: string
   syncing: { icon: Check, text: 'Gespeichert', title: 'Wird ins Konto übertragen' },
   synced: { icon: Cloud, text: 'Im Konto', title: 'In deinem Konto gespeichert, auf allen Geräten verfügbar' },
   offline: { icon: CloudOff, text: 'Nur hier', title: 'In diesem Browser gespeichert. Das Konto ist gerade nicht erreichbar, es wird später übertragen' },
-  full: { icon: CloudOff, text: 'Nur hier', title: 'Dein Konto hat die Höchstzahl an Bauwerken erreicht. Lösche alte, um weitere zu übertragen' },
+  full: { icon: CloudOff, text: 'Nur hier', title: 'Dein Konto ist voll. Lösche alte Bauwerke, um weitere zu übertragen' },
 };
 
 /** Kleine Anzeige neben dem Projektnamen. */
