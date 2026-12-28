@@ -12,6 +12,7 @@ import {
   DoubleSide,
   InstancedMesh,
   MeshLambertMaterial,
+  NormalBlending,
   Object3D,
   ShaderMaterial,
   type Material,
@@ -123,8 +124,9 @@ export function Form({ geometry, glow = 0, smooth = false, sway = 0 }: { geometr
 }
 
 /** Material für Schwärme, die sich selbst bewegen, etwa Fische. */
-export function useSwarmMaterial(): MeshLambertMaterial {
-  const material = useMemo(() => enchant(new MeshLambertMaterial({ vertexColors: true })), []);
+export function useSwarmMaterial(bothSides = false): MeshLambertMaterial {
+  const tone = useContext(WorldTone);
+  const material = useMemo(() => enchant(new MeshLambertMaterial({ color: bothSides ? tone : '#ffffff', vertexColors: true, side: bothSides ? DoubleSide : undefined })), [bothSides, tone]);
   useEffect(() => () => material.dispose(), [material]);
   return material;
 }
@@ -262,6 +264,7 @@ export function Motes({
   opacity,
   rise = 0,
   blink = false,
+  soft = false,
 }: {
   count: number;
   area: number;
@@ -269,9 +272,11 @@ export function Motes({
   size: number;
   color: string;
   opacity: number;
-  /** Geschwindigkeit nach oben. 0 heißt: schwebt an Ort und Stelle. */
+  /** Geschwindigkeit nach oben, negativ nach unten. 0 heißt: schwebt an Ort und Stelle. */
   rise?: number;
   blink?: boolean;
+  /** Deckend statt leuchtend, etwa Schneeflocken vor hellem Himmel */
+  soft?: boolean;
 }) {
   const geometry = useForm(() => {
     const rand = random(91);
@@ -290,7 +295,7 @@ export function Motes({
       new ShaderMaterial({
         transparent: true,
         depthWrite: false,
-        blending: AdditiveBlending,
+        blending: soft ? NormalBlending : AdditiveBlending,
         uniforms: {
           uTime: clock,
           uColor: { value: new Color(color) },
@@ -307,7 +312,7 @@ export function Motes({
           void main() {
             vPhase = fract(position.x * 0.137 + position.z * 0.071) * 6.283;
             vec3 p = position;
-            p.y = uRise > 0.0 ? mod(position.y + uTime * uRise * (0.6 + 0.4 * sin(vPhase)), uHeight) : position.y + sin(uTime * 0.6 + vPhase) * 2.0;
+            p.y = uRise != 0.0 ? mod(position.y + uTime * uRise * (0.6 + 0.4 * sin(vPhase)), uHeight) : position.y + sin(uTime * 0.6 + vPhase) * 2.0;
             p.x += sin(uTime * 0.35 + vPhase * 2.0) * 3.0;
             p.z += cos(uTime * 0.28 + vPhase * 3.0) * 3.0;
             vec4 view = modelViewMatrix * vec4(p, 1.0);
@@ -327,7 +332,7 @@ export function Motes({
             #include <colorspace_fragment>
           }`,
       }),
-    [color, opacity, size, height, rise, blink],
+    [color, opacity, size, height, rise, blink, soft],
   );
   useEffect(() => () => material.dispose(), [material]);
   return <points geometry={geometry} material={material} frustumCulled={false} />;

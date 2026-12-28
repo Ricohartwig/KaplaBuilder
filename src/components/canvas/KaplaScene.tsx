@@ -93,6 +93,22 @@ const WORLD_LIGHT: Record<WorldId, Record<'light' | 'dark', { sun: string; stren
     light: { sun: '#dffff2', strength: 1.15, fill: '#8fe0ea', around: 0.46 },
     dark: { sun: '#9fd4ff', strength: 0.7, fill: '#7f9cff', around: 0.28 },
   },
+  burg: {
+    light: { sun: '#fff0d2', strength: 1.55, fill: '#dbe6f2', around: 0.5 },
+    dark: { sun: '#cdd8ff', strength: 0.72, fill: '#ffb070', around: 0.3 },
+  },
+  winter: {
+    light: { sun: '#ffeedd', strength: 1.4, fill: '#d3e4ff', around: 0.52 },
+    dark: { sun: '#cfe4ff', strength: 0.75, fill: '#7fe0c0', around: 0.32 },
+  },
+  weltraum: {
+    light: { sun: '#fff2dc', strength: 1.6, fill: '#c0a8f0', around: 0.42 },
+    dark: { sun: '#c4d6ff', strength: 0.8, fill: '#79e6f5', around: 0.3 },
+  },
+  zimmer: {
+    light: { sun: '#fff0d4', strength: 1.35, fill: '#ffe6cc', around: 0.55 },
+    dark: { sun: '#ffd9a4', strength: 0.75, fill: '#9fb0ff', around: 0.34 },
+  },
 };
 
 const lines = (line: string, lineStrength: number): FloorColors => ({ line, pool: '#000000', poolStrength: 0, lineStrength });
@@ -100,6 +116,10 @@ const WORLD_FLOOR: Record<WorldId, Record<'light' | 'dark', FloorColors>> = {
   wald: { light: lines('#4f3014', 0.42), dark: lines('#f0d9a8', 0.4) },
   inseln: { light: lines('#6e4a3a', 0.42), dark: lines('#ffe3cf', 0.36) },
   riff: { light: lines('#1f5560', 0.42), dark: lines('#bdeaf5', 0.36) },
+  burg: { light: lines('#4b4134', 0.4), dark: lines('#e6dcc6', 0.32) },
+  winter: { light: lines('#2f5672', 0.38), dark: lines('#e6f4ff', 0.34) },
+  weltraum: { light: lines('#2b3040', 0.42), dark: lines('#9beefa', 0.3) },
+  zimmer: { light: lines('#4a3a30', 0.34), dark: lines('#fff0d8', 0.3) },
 };
 
 /** Hält die Linienbreite in Pixeln konstant, auch wenn sich Fenster oder Pixeldichte ändern. */

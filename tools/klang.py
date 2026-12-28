@@ -46,7 +46,7 @@ def bandpass(x, lo, hi, order=2):
 
 
 def fade(x, a=0.004, r=0.03):
-    n, m = int(a * SR), int(r * SR)
+    n, m = min(int(a * SR), len(x) // 3), min(int(r * SR), len(x) // 2)
     x[:n] *= np.linspace(0, 1, n)
     x[-m:] *= np.linspace(1, 0, m)
     return x
@@ -413,6 +413,174 @@ def reef_theme():
     return t, np.stack([lowpass(c, 5200) for c in x])
 
 
+def lute(note, dur, vel):
+    """Gezupfte Darmsaite: kurz, knarzig und mit deutlichem Anschlag."""
+    f = hz(note)
+    t = np.arange(int(min(3, 1.1 + 90 / f) * SR)) / SR
+    x = np.zeros_like(t)
+    for n in range(1, 16):
+        fn = n * f * (1 + 0.0002 * n * n)
+        if fn > 9500:
+            break
+        x += np.sin(np.pi * n * 0.17) / n ** 0.95 * np.sin(2 * np.pi * fn * t + rng.uniform(0, 0.5)) * np.exp(-t * (2.1 + 0.8 * n) * (f / 330) ** 0.35)
+    x += 0.12 * bandpass(rng.standard_normal(len(t)), 1500, 5000) * np.exp(-t * 190)
+    return fade(x * vel, 0.0015)
+
+
+def recorder(note, dur, vel):
+    f = hz(note)
+    t = np.arange(int((dur + 0.16) * SR)) / SR
+    vibrato = 0.003 * np.clip((t - 0.3) * 2, 0, 1) * np.sin(2 * np.pi * 5.3 * t)
+    phase = 2 * np.pi * np.cumsum(f * (1 + vibrato - 0.012 * np.exp(-t * 38))) / SR
+    x = np.sin(phase) + 0.1 * np.sin(2 * phase) + 0.24 * np.sin(3 * phase) + 0.05 * np.sin(5 * phase)
+    chiff = bandpass(rng.standard_normal(len(t)), f, min(f * 4, 10000)) * (0.035 + 0.3 * np.exp(-t * 55))
+    env = (1 - np.exp(-t * 45)) * np.where(t < dur, 1, np.exp(-(t - dur) * 26))
+    return fade((x + chiff) * env * vel, 0.02)
+
+
+def drum(note, dur, vel):
+    """Rahmentrommel, `note` ist die Tonhöhe des Fells."""
+    f = hz(note)
+    t = np.arange(int(0.7 * SR)) / SR
+    x = np.sin(2 * np.pi * np.cumsum(f * (1 + 0.5 * np.exp(-t * 40))) / SR) * np.exp(-t * 9)
+    x += 0.35 * np.sin(2 * np.pi * f * 1.59 * t) * np.exp(-t * 16) + 0.2 * bandpass(rng.standard_normal(len(t)), 300, 2200) * np.exp(-t * 60)
+    return fade(x * vel, 0.001)
+
+
+def musicbox(note, dur, vel):
+    return bars(note, dur, vel, [(1, 1, 1), (2.76, 0.2, 2), (5.4, 0.22 * vel, 3.2), (8.9, 0.08, 6)], 1.5, 0.1)
+
+
+def sleighbells(vel):
+    t = np.arange(int(0.4 * SR)) / SR
+    x = sum(np.sin(2 * np.pi * f * t + rng.uniform(0, 6)) * np.exp(-t * rng.uniform(11, 20)) for f in (5230, 6110, 6890, 7740, 8830))
+    return fade(x * vel * 0.2, 0.002)
+
+
+def castle_theme():
+    """Burghof: ein Tanz im Dreiertakt für Laute, Blockflöte und Trommel. D-dorisch."""
+    t = Track(104, 3 * 48)
+    prog = (['Dm', 'C', 'Dm', 'Am'] + ['Dm', 'C', 'Dm', 'Dm']) * 2 + ['F', 'C', 'G', 'Dm', 'F', 'C', 'Am', 'Am'] * 2 + (['Dm', 'C', 'Dm', 'Am'] + ['Dm', 'C', 'Dm', 'Dm']) + ['Dm', 'C', 'G', 'Dm', 'F', 'C', 'Dm', 'Dm']
+    voices = {
+        'Dm': ('D3', 'A3 D4 F4 A4 F4'), 'C': ('C3', 'G3 C4 E4 G4 E4'), 'Am': ('A2', 'E3 A3 C4 E4 C4'),
+        'F': ('F2', 'C3 F3 A3 C4 A3'), 'G': ('G2', 'D3 G3 B3 D4 B3'),
+    }
+    for bar, chord in enumerate(prog):
+        b = bar * 3
+        low, rest = voices[chord]
+        t.note(lute, b, low, 1.5, 0.62, 0.5, -0.25, 0.3)
+        for i, name in enumerate(rest.split()):
+            t.note(lute, b + 0.5 + i * 0.5, name, 0.8, 0.38 + 0.08 * (i % 2), 0.36, -0.35 + i * 0.13, 0.35)
+        if bar >= 8:
+            t.note(drum, b, 'D3', 1, 0.5, 0.26, 0.15, 0.4)
+            t.note(drum, b + 2, 'A3', 1, 0.3, 0.17, 0.25, 0.4)
+            if bar % 4 == 3:
+                t.note(drum, b + 2.5, 'A3', 1, 0.3, 0.15, 0.25, 0.4)
+        if 16 <= bar < 32:
+            for name in rest.split()[1:4]:
+                t.put(pad(midi(name), 3 * t.beat, 0.4, 800, 0.8), b * t.beat, 0.055, 0, 0.5)
+    first = ('A4:1.5 G4:0.5 F4:1 | E4:1 F4:1 G4:1 | A4:1.5 D5:0.5 C5:1 | A4:3 | A4:1.5 G4:0.5 F4:1 | E4:1 G4:1 E4:1 | D4:3 | -:3 | ')
+    second = ('C5:1.5 D5:0.5 C5:1 | G4:2 C5:1 | B4:1.5 A4:0.5 G4:1 | A4:3 | C5:1.5 D5:0.5 F5:1 | E5:2 C5:1 | A4:3 | -:3 | ')
+    third = ('C5:1.5 D5:0.5 F5:1 | G5:2 E5:1 | D5:1.5 E5:0.5 D5:1 | D5:3 | F5:1.5 E5:0.5 D5:1 | C5:1 E5:1 C5:1 | A4:3 | -:3 | ')
+    last = ('D5:1.5 E5:0.5 F5:1 | E5:1 D5:1 C5:1 | B4:1.5 C5:0.5 D5:1 | A4:3 | A4:1 C5:1 F4:1 | G4:1.5 F4:0.5 E4:1 | D4:3 | -:3 ')
+    up = lambda text: ' '.join(w if w[0] in '|-' else w.replace(w.split(':')[0][-1], str(int(w.split(':')[0][-1]) + 1), 1) for w in text.split())
+    end = melody(t, lute, 24, up(first), 0.55, gain=0.4, pan=0.2, wet=0.4)
+    end = melody(t, recorder, end, second, 0.5, gain=0.16, pan=0.2, wet=0.6, loose=0.018)
+    end = melody(t, recorder, end, third, 0.55, gain=0.16, pan=0.2, wet=0.6, loose=0.018)
+    end = melody(t, recorder, end, up(first), 0.5, gain=0.14, pan=0.2, wet=0.6, loose=0.018)
+    melody(t, recorder, end, last, 0.5, gain=0.16, pan=0.2, wet=0.6, loose=0.018)
+    melody(t, lute, 24 + 24 * 3, first, 0.4, gain=0.26, pan=-0.1, wet=0.4)
+    return t, t.mix(2.4, 3000)
+
+
+def winter_theme():
+    """Winterdorf: Spieldose und Celesta über weichen Streichern, wie fallender Schnee. B-Dur."""
+    t = Track(72, 4 * 24)
+    prog = ['Bb', 'Gm', 'Eb', 'F', 'Bb', 'Gm', 'Eb', 'F', 'Gm', 'Dm', 'Eb', 'Bb', 'Cm', 'Gm', 'Eb', 'F', 'Bb', 'Dm', 'Eb', 'Bb', 'Eb', 'F', 'Bb', 'Bb']
+    voices = {
+        'Bb': ('Bb2', 'F3 Bb3 D4', 'Bb4 D5 F5 D5'), 'Gm': ('G2', 'G3 Bb3 D4', 'G4 Bb4 D5 Bb4'), 'Eb': ('Eb3', 'G3 Bb3 Eb4', 'G4 Bb4 Eb5 Bb4'),
+        'F': ('F2', 'F3 A3 C4', 'A4 C5 F5 C5'), 'Dm': ('D3', 'F3 A3 D4', 'A4 D5 F5 D5'), 'Cm': ('C3', 'G3 C4 Eb4', 'G4 C5 Eb5 C5'),
+    }
+    for bar, chord in enumerate(prog):
+        b = bar * 4
+        low, mid, run = voices[chord]
+        t.note(piano, b, low, 3.6, 0.42, 0.5, -0.15, 0.35)
+        t.note(piano, b + 2, mid.split()[1], 1.8, 0.28, 0.4, -0.05, 0.35)
+        for name in mid.split():
+            t.put(pad(midi(name), 4 * t.beat, 0.5, 1000, 1.3), b * t.beat, 0.085, 0, 0.6)
+        for i, name in enumerate(run.split() * 2):
+            if (i + bar) % 5 != 4:
+                t.note(musicbox, b + i * 0.5, name, 0.5, 0.26 + 0.1 * (i % 4 == 0), 0.17, 0.45 - 0.12 * i, 0.7)
+        if bar >= 8 and bar < 20:
+            for beat in range(4):
+                t.put(sleighbells(0.5 if beat % 2 else 0.85), (b + beat) * t.beat, 0.1, -0.4, 0.5)
+    line = ('-:16 | D5:3 C5:1 | Bb4:4 | G4:2 Bb4:2 | C5:4 | Bb4:2 D5:2 | F5:3 D5:1 | G5:2 Eb5:2 | D5:4 | '
+            'Eb5:2 G5:2 | D5:4 | Bb4:2 C5:2 | A4:4 | D5:3 F5:1 | A5:4 | G5:2 Eb5:2 | F5:4 | G5:2 Bb5:2 | A5:2 F5:2 | Bb4:4 | -:4')
+    melody(t, piano, 0, line, 0.5, gain=0.7, pan=0.08, wet=0.5, loose=0.02)
+    melody(t, celesta, 0, line, 0.32, gain=0.16, pan=0.3, wet=0.9, loose=0.02)
+    return t, t.mix(3.4, 4200, 1.05)
+
+
+def space_theme():
+    """Mondstation: langsame Flächen, ein Echo aus E-Piano-Tupfern und eine einsame Melodie. E-lydisch."""
+    t = Track(64, 4 * 20)
+    prog = ['E', 'E', 'F#', 'F#', 'C#m', 'C#m', 'B', 'B', 'A', 'A', 'E', 'E', 'F#m', 'F#m', 'B', 'B', 'E', 'F#', 'E', 'E']
+    voices = {
+        'E': ('E2', 'G#3 B3 F#4', 'E4 B4 F#5 G#5'), 'F#': ('F#2', 'A#3 C#4 G#4', 'F#4 C#5 G#5 A#5'), 'C#m': ('C#3', 'G#3 B3 E4', 'C#4 G#4 E5 B5'),
+        'B': ('B2', 'F#3 A#3 D#4', 'B3 F#4 D#5 F#5'), 'A': ('A2', 'G#3 C#4 E4', 'A3 E4 C#5 G#5'), 'F#m': ('F#2', 'A3 C#4 E4', 'F#4 C#5 E5 A5'),
+    }
+
+    def glass(note, dur, vel):
+        return pad(note, dur, vel, 3000, 0.9)
+
+    for bar, chord in enumerate(prog):
+        b = bar * 4
+        low, mid, dots = voices[chord]
+        t.put(pad(midi(low), 4 * t.beat, 0.7, 420, 1.5), b * t.beat, 0.2, 0, 0.3)
+        for name in mid.split():
+            t.put(pad(midi(name), 4 * t.beat, 0.55, 1300, 1.7), b * t.beat, 0.1, 0, 0.8)
+        for i, name in enumerate(dots.split()):
+            beat = b + [0, 0.75, 1.5, 2.75][i]
+            for echo in range(4):
+                t.note(epiano, beat + echo * 0.75, name, 0.4, 0.42 * 0.55 ** echo, 0.2, (-1) ** (echo + i) * (0.25 + 0.15 * echo), 0.7)
+    line = ('-:8 | A#4:3 G#4:1 | F#4:4 | G#4:2 B4:2 | E5:4 | D#5:3 C#5:1 | F#4:4 | G#4:2 C#5:2 | E5:3 D#5:1 | '
+            'B4:4 | -:4 | C#5:3 E5:1 | A4:4 | F#5:2 D#5:2 | B4:4 | G#5:4 | A#5:2 F#5:2 | G#5:4 | E5:4')
+    melody(t, glass, 0, line, 0.6, gain=0.13, wet=0.9, loose=0.02)
+    melody(t, celesta, 0, line, 0.3, gain=0.15, pan=0.2, wet=1.0, loose=0.03)
+    return t, t.mix(5.2, 3400, 1.2)
+
+
+def playroom_theme():
+    """Kinderzimmer: ein verspieltes Stück für Spieldose, Marimba und Zupfbass. C-Dur."""
+    t = Track(112, 4 * 32)
+    prog = ['C', 'Am', 'F', 'G'] * 2 + ['C', 'Em', 'F', 'G', 'Am', 'F', 'G', 'C'] + ['F', 'C', 'Dm', 'G', 'F', 'C', 'D7', 'G'] + ['C', 'Em', 'F', 'G', 'Am', 'F', 'G', 'C']
+    voices = {
+        'C': ('C3', 'E4 G4 C5'), 'Am': ('A2', 'E4 A4 C5'), 'F': ('F2', 'F4 A4 C5'), 'G': ('G2', 'D4 G4 B4'),
+        'Em': ('E3', 'E4 G4 B4'), 'Dm': ('D3', 'F4 A4 D5'), 'D7': ('D3', 'F#4 A4 C5'),
+    }
+    for bar, chord in enumerate(prog):
+        b = bar * 4
+        low, mid = voices[chord]
+        names = mid.split()
+        t.note(lute, b, low, 0.8, 0.6, 0.5, -0.1, 0.15)
+        t.note(lute, b + 2, midi(low) + 7, 0.8, 0.45, 0.42, -0.1, 0.15)
+        for i, name in enumerate((names[0], names[1], names[2], names[1])):
+            t.note(marimba, b + i + 0.5, name, 0.4, 0.4, 0.24, -0.3 + 0.1 * i, 0.3)
+        if bar >= 8:
+            t.put(tick('block', 0.5), (b + 1) * t.beat, 0.05, 0.4, 0.3)
+            t.put(tick('block', 0.6), (b + 3) * t.beat, 0.05, 0.4, 0.3)
+            for i in range(8):
+                t.put(tick('shaker', 0.35 + 0.25 * (i % 2)), (b + i * 0.5) * t.beat, 0.08, -0.4, 0.2)
+    one = 'E5:1 G5:1 C6:1.5 G5:0.5 | B5:1 G5:1 E5:2 | F5:1 A5:1 C6:1 A5:1 | G5:3 -:1 | A5:1 C6:1 E6:1.5 C6:0.5 | A5:1 F5:1 C6:2 | B5:1 G5:1 D5:1 B4:1 | C5:3 -:1 | '
+    two = 'A5:1.5 G5:0.5 F5:1 A5:1 | G5:1 E5:1 C5:2 | D5:1 F5:1 A5:1 F5:1 | G5:3 -:1 | A5:1.5 G5:0.5 F5:1 A5:1 | G5:1 C6:1 E6:2 | D6:1 C6:1 A5:1 F#5:1 | G5:3 -:1 | '
+    end = melody(t, musicbox, 32, one, 0.5, gain=0.34, pan=0.1, wet=0.5)
+    end = melody(t, musicbox, end, two, 0.5, gain=0.34, pan=0.1, wet=0.5)
+    melody(t, musicbox, end, one, 0.5, gain=0.3, pan=0.1, wet=0.5)
+    melody(t, piano, end, one, 0.4, gain=0.42, pan=-0.1, wet=0.4)
+    melody(t, musicbox, 0, 'C6:0.5 G5:0.5 E5:1 -:2 | A5:0.5 E5:0.5 C5:1 -:2 | C6:0.5 A5:0.5 F5:1 -:2 | B5:0.5 G5:0.5 D5:1 -:2 | ' * 2, 0.4, gain=0.26, pan=0.2, wet=0.6)
+    return t, t.mix(1.7, 4200, 0.8)
+
+
 # ---------------------------------------------------------------- Umgebung
 
 def looped(x, seconds, cross=3.0):
@@ -535,6 +703,74 @@ def ambience(kind):
             whistle = np.sin(2 * np.pi * np.cumsum(tone) / SR) * swell(n, period * 0.8, 0) ** 2
             whistle = whistle * lowpass(rng.standard_normal(n), 9) * 0.5
             x += np.stack([whistle * np.cos((pan + 1) * np.pi / 4), whistle * np.sin((pan + 1) * np.pi / 4)])
+    elif kind == 'burg':
+        far = np.zeros((2, n))
+        at = 1.5
+        while at < SECONDS + 1:
+            pan = rng.uniform(-0.9, 0.9)
+            for k in range(int(rng.integers(2, 5))):
+                scatter(far, chirp([3300, 3900, 3100], 0.11), at + k * 0.17, 0.018 * rng.uniform(0.4, 1), pan)
+            at += rng.uniform(2.2, 5.5)
+        # Der Schmied hämmert irgendwo hinter der Mauer
+        for start in (6, 7.1, 8.2, 9.3, 24, 25.1, 26.2):
+            scatter(far, bars(midi('A5'), 1, 0.5, [(1, 1, 1), (2.7, 0.7, 1.4), (5.1, 0.4, 2.2)], 7, 0.2), start + rng.uniform(-0.05, 0.05), 0.035, 0.6)
+        for start, pan in ((15, -0.5), (34, 0.3)):
+            for k in range(6):
+                scatter(far, layer((0, thud(150, 0.5, 0.09)), (0.004, rustle(900, 2600, 0.05, 0.5, 2))), start + k * 0.21 + 0.09 * (k % 2), 0.055, pan)
+        x += with_room(far, 2.6, 2600, 0.9)
+        x += noise(n, 160, 800) * swell(n, 12) * 0.022
+        crackle = np.zeros((2, n))
+        for _ in range(520):
+            scatter(crackle, rustle(1200, 6500, rng.uniform(0.006, 0.02), 1, 1), rng.uniform(0, SECONDS + 3), rng.uniform(0.004, 0.02), rng.uniform(-0.7, 0.7))
+        x += crackle + noise(n, 90, 260) * swell(n, 1.9, 0.6) * 0.012
+    elif kind == 'winter':
+        x += noise(n, 180, 620) * swell(n, 13) * 0.045 + noise(n, 900, 3200) * swell(n, 9, 0.05) * 0.009
+        far = np.zeros((2, n))
+        for start, pan in ((5, -0.7), (27, 0.7)):
+            for k in range(16):
+                scatter(far, sleighbells(0.6), start + k * 0.36, 0.05 * np.sin(np.pi * (k + 0.5) / 16), pan * (1 - k / 10))
+        for start, name in ((13, 'F4'), (15, 'D4'), (17, 'F4')):
+            scatter(far, bars(midi(name), 1, 0.5, [(0.5, 0.4, 0.4), (1, 1, 1), (1.2, 0.5, 1.2), (2, 0.5, 1.6), (3.01, 0.25, 2.6)], 0.9), start, 0.022, -0.3)
+        x += with_room(far, 3.8, 3200, 1.2)
+        for _ in range(26):
+            scatter(x, rustle(700, 2800, rng.uniform(0.05, 0.12), 1, 3), rng.uniform(0, SECONDS + 3), rng.uniform(0.004, 0.012), rng.uniform(-0.8, 0.8))
+    elif kind == 'weltraum':
+        t = np.arange(n) / SR
+        hum = sum(np.sin(2 * np.pi * f * t + p) * a for f, a, p in ((55, 1, 0), (110.4, 0.5, 1), (165.3, 0.22, 2), (221, 0.1, 3)))
+        x += np.stack([hum, np.roll(hum, 400)]) * (0.8 + 0.2 * np.sin(2 * np.pi * t / 9)) * 0.022
+        x += noise(n, 220, 900) * swell(n, 10) * 0.013
+        signals = np.zeros((2, n))
+        at = 2.0
+        while at < SECONDS + 1:
+            pan = rng.uniform(-0.8, 0.8)
+            for k in range(int(rng.integers(2, 6))):
+                f = float(rng.choice([880, 1108.7, 1318.5, 1760]))
+                scatter(signals, chirp([f, f * float(rng.choice([1, 1, 1.12]))], 0.075), at + k * 0.13, 0.013, pan)
+            at += rng.uniform(4, 8)
+        for start, pan in ((11, 0.5), (31, -0.5)):
+            voice = bandpass(rng.standard_normal(int(1.8 * SR)), 500, 2300)
+            words = lowpass((rng.uniform(0, 1, 18) > 0.35).repeat(int(0.1 * SR)).astype(float), 24)[: len(voice)]
+            scatter(signals, voice[: len(words)] * words, start, 0.012, pan)
+        x += with_room(signals, 3, 2600, 0.8)
+    elif kind == 'zimmer':
+        clicks = np.zeros((2, n))
+        for k in range(SECONDS + 4):
+            tock = layer((0, wood(1500 if k % 2 else 1240, 0.5, 0.1, 0.06)))
+            scatter(clicks, tock, k + 0.02, 0.05, -0.55)
+        x += with_room(clicks, 0.7, 2600, 0.6)
+        outside = np.zeros((2, n))
+        at = 1.0
+        while at < SECONDS + 1:
+            for k in range(int(rng.integers(2, 6))):
+                scatter(outside, chirp([3500, 4200, 3300], 0.1), at + k * 0.16, 0.016 * rng.uniform(0.4, 1), 0.4)
+            at += rng.uniform(2.5, 6)
+        x += np.stack([lowpass(c, 2600) for c in with_room(outside, 1.2, 2200, 0.7)])
+        # Die Holzeisenbahn rollt über die Schienenstöße
+        for k in range(int((SECONDS + 3) / 0.62)):
+            pan = 0.8 * np.sin(2 * np.pi * k * 0.62 / 20)
+            for off in (0, 0.13):
+                scatter(x, wood(420, 0.4, 0.6, 0.12), k * 0.62 + off, 0.016, pan)
+        x += noise(n, 200, 520) * swell(n, 20, 0.7) * 0.007 + noise(n, 90, 300) * 0.006
     return looped(x, SECONDS)
 
 
@@ -562,7 +798,7 @@ def layer(*parts):
 
 def rustle(lo, hi, dur, vel, grains=9):
     t = np.arange(int(dur * SR)) / SR
-    env = sum(np.exp(-((t - rng.uniform(0.01, dur * 0.7)) / rng.uniform(0.006, 0.02)) ** 2) * rng.uniform(0.3, 1) for _ in range(grains))
+    env = sum(np.exp(-((t - rng.uniform(min(0.01, dur * 0.3), dur * 0.7)) / rng.uniform(0.006, 0.02)) ** 2) * rng.uniform(0.3, 1) for _ in range(grains))
     return fade(bandpass(rng.standard_normal(len(t)), lo, hi) * env * vel)
 
 
@@ -596,6 +832,12 @@ def effects():
     t = np.arange(int(1.9 * SR)) / SR
     knocks = 0.6 + 0.4 * np.sin(2 * np.pi * np.cumsum(6.5 - 1.5 * t) / SR)
     sounds['rollen'] = fade((bandpass(rng.standard_normal(len(t)), 90, 420) * 1.6 + bandpass(rng.standard_normal(len(t)), 420, 1500) * 0.3) * knocks * np.clip(t / 0.15, 0, 1) * np.clip((1.9 - t) / 1.1, 0, 1))
+    for i in range(3):
+        grains = [(rng.uniform(0, 0.13), rustle(1400, 6800, rng.uniform(0.012, 0.03), rng.uniform(0.3, 0.9), 1)) for _ in range(12)]
+        sounds[f'schritt-schnee-{i + 1}'] = layer((0, thud(75, 0.3)), (0, rustle(600, 2600, 0.2, 0.4, 12)), *grains)
+        f = rng.uniform(300, 360)
+        sounds[f'schritt-metall-{i + 1}'] = layer((0, thud(95, 0.4, 0.14)), (0, bars(69 + 12 * np.log2(f / 440), 1, 0.22, [(1, 1, 1), (2.76, 0.6, 1.3), (5.4, 0.35, 1.9)], 13)), (0, rustle(1800, 5200, 0.04, 0.3, 2)))
+        sounds[f'schritt-teppich-{i + 1}'] = lowpass(layer((0, thud(88, 0.6, 0.16)), (0, rustle(300, 1500, 0.14, 0.4, 8))), 1300)
     sounds['sprung'] = rustle(500, 2600, 0.2, 0.4, 5)
     sounds['landung'] = layer((0, thud(62, 0.9, 0.3)), (0.01, rustle(700, 3400, 0.2, 0.5)))
     return sounds
@@ -627,7 +869,7 @@ def encode(path, name, x, loudness, bitrate, mono):
     return os.path.getsize(target)
 
 
-THEMES = {'start': start_theme, 'bauen': build_theme, 'wald': forest_theme, 'inseln': island_theme, 'riff': reef_theme}
+THEMES = {'start': start_theme, 'bauen': build_theme, 'wald': forest_theme, 'inseln': island_theme, 'riff': reef_theme, 'burg': castle_theme, 'winter': winter_theme, 'weltraum': space_theme, 'zimmer': playroom_theme}
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
@@ -637,8 +879,8 @@ if __name__ == '__main__':
             continue
         track, audio = compose()
         print(f'musik-{name}: Schleife {track.length:.3f} s, {write(f"musik-{name}", audio, -19) // 1024} KB', flush=True)
-    for kind in ('wald-tag', 'wald-nacht', 'inseln', 'riff', 'sturm'):
-        if not wanted or kind in wanted:
+    for kind in ('wald-tag', 'wald-nacht', 'inseln', 'riff', 'sturm', 'burg', 'winter', 'weltraum', 'zimmer'):
+        if not wanted or f'umgebung-{kind}' in wanted:
             print(f'umgebung-{kind}: Schleife {SECONDS} s, {write(f"umgebung-{kind}", ambience(kind), -30, "6") // 1024} KB', flush=True)
     if not wanted or 'effekte' in wanted:
         total = sum(write(f'effekt-{name}', sound, None, '5', True) for name, sound in effects().items())

@@ -1,6 +1,7 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  CircleGeometry,
   Color,
   Euler,
   Matrix4,
@@ -94,6 +95,14 @@ export class Sculpture {
     geometry.computeBoundingSphere();
     return geometry;
   }
+}
+
+/** Flacher Strahl eines Bodensterns: Spitze bei -z, Fuß bei z = 0. */
+export function spike(width: number, length: number): BufferGeometry {
+  return new CircleGeometry(1, 3, Math.PI / 2)
+    .translate(0, 0.5, 0)
+    .scale(width / Math.sqrt(3), length / 1.5, 1)
+    .rotateX(-Math.PI / 2);
 }
 
 /** Glattes Rauschen zwischen -1 und 1, für Hügel und Ufer. */

@@ -17,6 +17,8 @@ export const RUN_SPEED = 38;
 export const CROUCH_SPEED = 11;
 export const JUMP_SPEED = 24;
 export const GRAVITY = 52;
+/** Auf dem Mond schwebt man fast. Weniger wäre echter, aber man käme kaum wieder herunter. */
+export const MOON_GRAVITY = 15;
 export const SPAWN = { x: 0, z: 72, yaw: 0 };
 
 const SKIN = 0.04;
@@ -317,6 +319,7 @@ function stepOnce(
   step: number,
   solids: WalkSolids,
   grid: Map<number, Box[]> | null,
+  gravity: number,
 ): WalkBody {
   const next: WalkBody = { ...body };
   const wantCrouch = input.crouch || !headroom({ ...next, crouch: 0 }, solids, grid, FIGURE_HEIGHT);
@@ -374,7 +377,7 @@ function stepOnce(
     next.coyote = 0;
   }
 
-  next.vy -= GRAVITY * step;
+  next.vy -= gravity * step;
   next.y += next.vy * step;
 
   const ground = groundHeight(next.x, next.z, solids, next.y);
@@ -408,17 +411,17 @@ function stepOnce(
 }
 
 /** Ein Simulationsschritt. Die Steine bleiben stehen, die Figur weicht ihnen aus. */
-export function stepWalk(body: WalkBody, input: WalkInput, dt: number, solids: WalkSolids): WalkBody {
+export function stepWalk(body: WalkBody, input: WalkInput, dt: number, solids: WalkSolids, gravity = GRAVITY): WalkBody {
   const total = Math.min(Math.max(dt, 0), 0.05);
   if (total === 0) return { ...body };
   const grid = indexBoxes(solids.boxes);
   const speed = Math.max(Math.hypot(body.vx, body.vz), input.run ? RUN_SPEED : WALK_SPEED);
-  const travel = Math.max(speed * total, Math.abs(body.vy) * total + 0.5 * GRAVITY * total * total);
+  const travel = Math.max(speed * total, Math.abs(body.vy) * total + 0.5 * gravity * total * total);
   const slices = Math.max(1, Math.ceil(travel / MAX_SLICE));
   const slice = total / slices;
   let next = body;
   for (let i = 0; i < slices; i++) {
-    next = stepOnce(next, i === 0 ? input : { ...input, jump: false }, slice, solids, grid);
+    next = stepOnce(next, i === 0 ? input : { ...input, jump: false }, slice, solids, grid, gravity);
   }
   return next;
 }
