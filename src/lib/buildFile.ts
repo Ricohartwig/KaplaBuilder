@@ -31,6 +31,14 @@ export function buildFileName(name: string): string {
   return `${base || 'Bauwerk'}.json`;
 }
 
+/** Was an Steinen von außen nicht geht, weil die App daran hängen bliebe */
+export function buildError(planks: readonly KaplaPlank[], share = 1): string | null {
+  if (planks.length > MAX_PLANKS) return 'Das Bauwerk hat zu viele Steine.';
+  if (new Set(planks.map((p) => p.color)).size > MAX_COLORS) return 'Das Bauwerk hat zu viele verschiedene Farben.';
+  if (isOvercrowded(planks, share)) return 'In diesem Bauwerk stecken zu viele Steine ineinander.';
+  return null;
+}
+
 /** Liest eine Bauwerksdatei. Kaputte Steine fallen weg, eine Datei ohne Steine wird abgelehnt. */
 export function parseBuildFile(text: string): BuildRead {
   if (text.length > MAX_BYTES) return { ok: false, error: 'Die Datei ist zu groß für ein Bauwerk.' };
@@ -48,10 +56,9 @@ export function parseBuildFile(text: string): BuildRead {
     return { ok: false, error: 'Das ist kein Bauwerk von KaplaStudio.' };
   }
   const planks = sanitizePlanks(record.planks);
-  if (planks.length > MAX_PLANKS) return { ok: false, error: 'Das Bauwerk hat zu viele Steine.' };
   if (planks.length === 0) return { ok: false, error: 'In der Datei sind keine Steine.' };
-  if (new Set(planks.map((p) => p.color)).size > MAX_COLORS) return { ok: false, error: 'Das Bauwerk hat zu viele verschiedene Farben.' };
-  if (isOvercrowded(planks)) return { ok: false, error: 'In dieser Datei stecken zu viele Steine ineinander.' };
+  const error = buildError(planks);
+  if (error) return { ok: false, error };
   return { ok: true, build: { name: cleanName(record.name), planks: withoutStepGaps(planks) } };
 }
 

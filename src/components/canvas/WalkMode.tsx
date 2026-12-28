@@ -16,6 +16,7 @@ import {
 import { groundUnder, playJump, playLanding, playStep } from '@/lib/soundEffects';
 import { plotFor, plotRadius, walkRadius } from '@/lib/worlds';
 import { standingPlanks } from '@/store/editorActions';
+import { showWalk } from '@/store/together';
 import { useKaplaStore } from '@/store/useKaplaStore';
 
 const keys = new Set<string>();
@@ -93,6 +94,7 @@ export function WalkMode() {
       canvas.removeEventListener('click', click);
       window.removeEventListener('mousemove', move);
       keys.clear();
+      showWalk(null);
       delete window.kaplaWalk;
       if (document.pointerLockElement === canvas) document.exitPointerLock();
     };
@@ -166,6 +168,7 @@ export function WalkMode() {
       }
     }
     shadow.current?.position.set(pose.x, pose.y + 0.04, pose.z);
+    showWalk([pose.x, pose.y, pose.z, pose.yaw]);
   });
 
   if (!walkMode) return null;

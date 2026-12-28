@@ -47,8 +47,9 @@ const MAX_EFFORT = 5_000_000;
 /**
  * Liegen so viele Steine ineinander, dass die Prüfung den Browser blockieren würde? Das kommt nur in
  * manipulierten Dateien vor. Zählt nur je Rasterzelle, vergleicht also selbst keine Paare.
+ * `share` verschärft die Grenze, wenn nicht einmal, sondern laufend gerechnet wird.
  */
-export function isOvercrowded(planks: readonly KaplaPlank[]): boolean {
+export function isOvercrowded(planks: readonly KaplaPlank[], share = 1): boolean {
   const near = new Map<string, [all: number, tilted: number]>();
   const stacked = new Map<string, [all: number, tilted: number]>();
   const count = (cells: typeof near, key: string, box: Box) => {
@@ -73,7 +74,7 @@ export function isOvercrowded(planks: readonly KaplaPlank[]): boolean {
       const withTilted = tilted * all - (tilted * tilted) / 2;
       return sum + withTilted * COST.tilted + ((all * all) / 2 - withTilted) * straight;
     }, 0);
-  return effort(near, COST.near) + effort(stacked, COST.stacked) > MAX_EFFORT;
+  return effort(near, COST.near) + effort(stacked, COST.stacked) > MAX_EFFORT * share;
 }
 
 /**
