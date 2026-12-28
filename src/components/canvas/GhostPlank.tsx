@@ -26,6 +26,8 @@ import { symmetricPoses } from '@/lib/symmetry';
 import { GhostVisual } from '@/lib/three/GhostVisual';
 import type { BatchStyle } from '@/lib/three/PlankBatch';
 import { buildLimit, pickFrom, selectedPlanks, standingPlanks, tooManyToCarry } from '@/store/editorActions';
+import { lockedBy } from '@/lib/together/locks';
+import { showHand } from '@/store/together';
 import { createId, useKaplaStore, type KaplaState } from '@/store/useKaplaStore';
 import { PlankInstances } from './PlankMesh';
 
@@ -130,6 +132,7 @@ export function GhostPlank() {
       h.target = [];
       h.placement = null;
       delete document.body.dataset.hand;
+      showHand(null);
       if (visual.visible) {
         visual.hide();
         invalidate();
@@ -182,6 +185,7 @@ export function GhostPlank() {
       h.blocked ||= h.outside;
       document.body.dataset.hand = h.blocked ? 'blocked' : 'free';
       visual.show(h.target, world, h.blocked);
+      showHand({ poses: h.target, color: h.target[0]!.color });
       invalidate();
     };
 
@@ -254,6 +258,11 @@ export function GhostPlank() {
           : [0, 0];
       const reach = Math.hypot(...grab);
       const k = reach > 9 ? 9 / reach : 1;
+      const holder = group.map((p) => lockedBy(p.id)).find((name) => name !== undefined);
+      if (holder) {
+        s.notify(`${holder} hat den Stein gerade in der Hand`, true);
+        return;
+      }
       h.placement = null;
       s.set({ carry: { kind: 'move', planks: group, grab: [grab[0] * k, grab[1] * k] } });
     };
@@ -364,6 +373,11 @@ export function GhostPlank() {
         const s = get();
         const group = selectedPlanks();
         if (group.length === 0 || s.carry || tooManyToCarry(group.length)) return;
+        const holder = group.map((p) => lockedBy(p.id)).find((name) => name !== undefined);
+        if (holder) {
+          s.notify(`${holder} hat den Stein gerade in der Hand`, true);
+          return;
+        }
         const [x, , z] = group[0]!.position;
         h.placement = null;
         h.keys = { x, z, from: Math.min(...group.map((p) => cachedBox(p).min[1])), fixed: false };
@@ -518,6 +532,7 @@ export function GhostPlank() {
       controls?.removeEventListener('end', onOrbitEnd);
       controls?.removeEventListener('change', onOrbitChange);
       unsubscribe();
+      showHand(null);
       releaseHand();
     };
   }, [gl, connected, camera, controls, invalidate, visual]);
