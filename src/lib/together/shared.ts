@@ -21,6 +21,8 @@ const ORIENTATIONS = ['flat', 'edge', 'upright'] as const;
 /** Mehr gibt es in keinem Bauwerk. Schützt vor einer Gegenseite, die den Speicher füllen will. */
 const MAX_ENTRIES = 40_000;
 const MAX_VERSION = 2 ** 50;
+/** Größter Sprung auf einmal. Sonst triebe eine einzige Nachricht den Zähler ans Ende, und niemand könnte mehr bauen. */
+const MAX_JUMP = 1_000_000;
 
 export function pack({ id, plank, version, by }: Entry): PackedEntry {
   if (!plank) return [id, version, by];
@@ -71,6 +73,7 @@ function hash(text: string): number {
 export class SharedBuild {
   private readonly entries = new Map<string, Entry>();
   private clock = 0;
+  private mix = 0;
 
   /** `start` sind Steine, die schon da waren. Sie weichen jedem Stand, den andere kennen. */
   constructor(
@@ -78,8 +81,17 @@ export class SharedBuild {
     start: readonly KaplaPlank[] = [],
     firstVersion = 1,
   ) {
-    for (const plank of start) this.entries.set(plank.id, { id: plank.id, plank, version: firstVersion, by: me });
+    for (const plank of start) this.put({ id: plank.id, plank, version: firstVersion, by: me });
     this.clock = firstVersion;
+  }
+
+  /** Führt den Fingerabdruck gleich mit, damit er auch bei Tausenden Steinen nichts kostet. */
+  private put(entry: Entry) {
+    const mark = ({ id, version, by }: Entry) => hash(`${id}|${version}|${by}`);
+    const known = this.entries.get(entry.id);
+    if (known) this.mix ^= mark(known);
+    this.mix ^= mark(entry);
+    this.entries.set(entry.id, entry);
   }
 
   /** Vergleicht mit dem Editor und liefert, was die anderen erfahren müssen. */
@@ -94,16 +106,18 @@ export class SharedBuild {
     }
     for (const { id, plank } of this.entries.values()) if (plank && !present.has(id)) changed.push({ id, plank: null, version, by: this.me });
     if (changed.length > 0) this.clock = version;
-    for (const entry of changed) this.entries.set(entry.id, entry);
+    for (const entry of changed) this.put(entry);
     return changed;
   }
 
   /** Übernimmt fremde Einträge und liefert die, die hier neu waren. */
   merge(incoming: readonly Entry[]): Entry[] {
+    const highest = this.clock + MAX_JUMP;
     const fresh = incoming.filter((entry) => {
+      if (entry.version > highest) return false;
       const known = this.entries.get(entry.id);
       if (known ? !wins(entry, known) : this.entries.size >= MAX_ENTRIES) return false;
-      this.entries.set(entry.id, entry);
+      this.put(entry);
       return true;
     });
     for (const { version } of fresh) this.clock = Math.max(this.clock, version);
@@ -128,9 +142,7 @@ export class SharedBuild {
 
   /** Kurzer Fingerabdruck. Zwei gleiche Stände haben denselben. */
   digest(): string {
-    let mix = 0;
-    for (const { id, version, by } of this.entries.values()) mix = (mix ^ hash(`${id}|${version}|${by}`)) >>> 0;
-    return `${this.entries.size}:${mix.toString(36)}`;
+    return `${this.entries.size}:${(this.mix >>> 0).toString(36)}`;
   }
 }
 

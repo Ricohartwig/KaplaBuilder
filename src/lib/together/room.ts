@@ -25,14 +25,16 @@ export interface Peer {
   lobby: boolean;
 }
 
+type PackedTitle = [name: string, version: number, by: string];
+
 type Message =
   | { t: 'hello'; from: string; name: string; lobby: boolean; was?: string }
-  | { t: 'here'; from: string; name: string; lobby: boolean; digest: string; stones: number; holding: string[]; since: number }
+  | { t: 'here'; from: string; name: string; lobby: boolean; digest: string; stones: number; holding: string[]; since: number; title: PackedTitle }
   | { t: 'bye'; from: string }
   | { t: 'ops'; from: string; list: PackedEntry[] }
   | { t: 'ask'; from: string; to: string }
-  | { t: 'state'; from: string; to: string; part: number; parts: number; list: PackedEntry[]; title: [string, number, string] }
-  | { t: 'title'; from: string; title: [string, number, string] }
+  | { t: 'state'; from: string; to: string; part: number; parts: number; list: PackedEntry[]; title: PackedTitle }
+  | { t: 'title'; from: string; title: PackedTitle }
   | { t: 'hand'; from: string; hand: [number[], string] | null; holding: string[]; walk: Walk | null };
 
 export interface RoomEvents {
@@ -59,6 +61,12 @@ const PART = 250;
 const ASK_AGAIN = 3500;
 const JOIN_WAIT = 5000;
 const HAND_PAUSE = 110;
+/** Mehr Teile hat auch das größte Bauwerk nicht. */
+const MAX_PARTS = 200;
+/** Wer nur die Einladung ansieht, darf die Liste nicht füllen. */
+const MAX_VISITORS = 8;
+/** So viele Nachrichten je Sekunde liest ein Fenster. Der Rest fällt weg und gleicht sich später ab. */
+const MAX_PER_SECOND = 400;
 
 const cleanPerson = (value: unknown) => (typeof value === 'string' && value.replace(/\s+/g, ' ').trim().slice(0, 20)) || 'Gast';
 const cleanIds = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && v.length <= 64).slice(0, 500) : []);
@@ -73,7 +81,9 @@ export class Room {
   private readonly people = new Map<string, Peer & { seen: number; digest: string; stones: number; since: number }>();
   private readonly timers: ReturnType<typeof setInterval>[] = [];
   private readonly since = Date.now() + Math.random();
-  private parts: { from: string; got: Map<number, PackedEntry[]>; parts: number } | null = null;
+  private parts: { from: string; got: Set<number>; parts: number; known: Map<string, Entry> } | null = null;
+  private readonly answered = new Map<string, number>();
+  private second = { at: 0, count: 0 };
   private asked: { to: string; at: number } | null = null;
   private ready = false;
   private closed = false;
@@ -121,7 +131,7 @@ export class Room {
 
   private here() {
     const { me, name, lobby, holding, since } = this;
-    this.send({ t: 'here', from: me, name, lobby, digest: this.build.digest(), stones: this.build.size, holding, since });
+    this.send({ t: 'here', from: me, name, lobby, digest: this.build.digest(), stones: this.build.size, holding, since, title: this.packedTitle() });
   }
 
   private beat() {
@@ -164,13 +174,18 @@ export class Room {
 
   private receive(raw: unknown) {
     if (this.closed || typeof raw !== 'object' || raw === null) return;
+    const now = Date.now();
+    if (now - this.second.at > 1000) this.second = { at: now, count: 0 };
+    if (++this.second.count > MAX_PER_SECOND) return;
     const message = raw as Record<string, unknown> & { t?: string };
     const { t, from } = message;
     if (typeof from !== 'string' || from.length > 24 || from === this.me) return;
     if ('to' in message && message.to !== this.me) return;
 
     const person = this.people.get(from);
-    if (person) person.seen = Date.now();
+    if (person) person.seen = now;
+    // Bauen darf nur, wer hier einen Platz hat.
+    const builder = person !== undefined && !person.lobby;
     switch (t) {
       case 'hello':
         if (typeof message.was === 'string') this.people.delete(message.was);
@@ -182,13 +197,13 @@ export class Room {
         if (this.people.delete(from)) this.tellPeers();
         return;
       case 'ops':
-        return this.take(unpack(message.list));
+        return builder && Array.isArray(message.list) && message.list.length <= PART ? this.take(unpack(message.list)) : undefined;
       case 'ask':
-        return this.sendState(from);
+        return builder ? this.sendState(from) : undefined;
       case 'state':
-        return this.collect(from, message);
+        return builder ? this.collect(from, message) : undefined;
       case 'title':
-        return this.takeTitle(message.title);
+        return builder ? this.takeTitle(message.title) : undefined;
       case 'hand':
         if (!person) return;
         person.hand = readHand(message.hand);
@@ -203,6 +218,7 @@ export class Room {
     const known = this.people.get(id);
     const lobby = message.lobby === true;
     const since = typeof message.since === 'number' && Number.isFinite(message.since) ? message.since : Date.now();
+    if (!known && lobby && [...this.people.values()].filter((p) => p.lobby).length >= MAX_VISITORS) return;
     if (!known && !lobby && !this.lobby) {
       const builders = [...this.people.values()].filter((p) => !p.lobby);
       // Voll ist es nur für die, die zuletzt kamen.
@@ -227,6 +243,7 @@ export class Room {
     this.people.set(id, peer);
     this.tellPeers();
     if (this.lobby || lobby) return;
+    this.takeTitle(message.title);
     if (peer.digest === this.build.digest()) return this.settle();
     // Direkt nach einer Änderung sind die Nachrichten vielleicht noch unterwegs.
     if (this.ready && Date.now() - this.lastChange < 1500) return;
@@ -237,12 +254,14 @@ export class Room {
     const now = Date.now();
     if (this.asked && now - this.asked.at < ASK_AGAIN) return;
     this.asked = { to, at: now };
-    this.parts = null;
     this.send({ t: 'ask', from: this.me, to });
   }
 
   private sendState(to: string) {
-    if (this.lobby) return;
+    // Eine Frage ist kurz, die Antwort lang. Deshalb nur alle paar Sekunden eine.
+    const now = Date.now();
+    if (this.lobby || now - (this.answered.get(to) ?? 0) < ASK_AGAIN - 500) return;
+    this.answered.set(to, now);
     const list = this.build.all().map(pack);
     const parts = Math.max(1, Math.ceil(list.length / PART));
     for (let part = 0; part < parts; part++) {
@@ -251,17 +270,20 @@ export class Room {
   }
 
   private collect(from: string, message: Record<string, unknown>) {
-    const { part, parts } = message as { part: unknown; parts: unknown };
-    if (!Number.isInteger(part) || !Number.isInteger(parts) || (parts as number) > 1000 || !Array.isArray(message.list)) return;
-    if (!this.parts || this.parts.from !== from || this.parts.parts !== parts) this.parts = { from, got: new Map(), parts: parts as number };
-    this.parts.got.set(part as number, message.list as PackedEntry[]);
+    const { part, parts } = message as { part: number; parts: number };
+    if (!Number.isInteger(part) || !Number.isInteger(parts) || part < 0 || part >= parts || parts > MAX_PARTS) return;
+    if (!Array.isArray(message.list) || message.list.length > PART) return;
+    if (!this.parts || this.parts.from !== from || this.parts.parts !== parts) this.parts = { from, got: new Set(), parts, known: new Map() };
+    const { got, known } = this.parts;
+    got.add(part);
+    // Jedes Teil zählt sofort. Fehlt eines, holt es der nächste Anlauf, und nichts war umsonst.
+    const theirs = unpack(message.list);
+    for (const entry of theirs) known.set(entry.id, entry);
     this.takeTitle(message.title);
-    if (this.parts.got.size < this.parts.parts) return;
-    const theirs = unpack([...this.parts.got.values()].flat());
-    this.parts = null;
     this.take(theirs);
+    if (got.size < parts) return;
+    this.parts = null;
     // Was nur hier bekannt ist, braucht die andere Seite auch.
-    const known = new Map(theirs.map((e) => [e.id, e]));
     this.sendOps(
       this.build.all().filter((mine) => {
         const other = known.get(mine.id);
@@ -279,7 +301,7 @@ export class Room {
     }
   }
 
-  private packedTitle(): [string, number, string] {
+  private packedTitle(): PackedTitle {
     return [this.title.name, this.title.version, this.title.by];
   }
 

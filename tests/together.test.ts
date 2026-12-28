@@ -225,6 +225,49 @@ describe('Raum', () => {
     expect(b.state.peers[0]?.walk).toEqual([1, 0, 2, 0.5]);
   });
 
+  it('holt einen verpassten Namen beim nächsten Abgleich nach', async () => {
+    const net = new Net();
+    const a = person(net, 'a', { title: 'Alt', host: true });
+    const b = person(net, 'b');
+    await wait(1000);
+    b.cut();
+    a.room.rename('Neu');
+    b.restore();
+    await wait(9000);
+    expect(b.state.title).toBe('Neu');
+  });
+
+  it('bringt auch bei starkem Verlust ein großes Bauwerk ganz an', async () => {
+    const net = new Net();
+    net.loss = 0.5;
+    const many = Array.from({ length: 5000 }, (_, i) => stone(`s${i}`, i));
+    const a = person(net, 'a', { planks: many, host: true });
+    const b = person(net, 'b');
+    await wait(240_000);
+    expect(b.state.planks).toHaveLength(5000);
+    expect(a.room.build.digest()).toBe(b.room.build.digest());
+  });
+
+  it('lässt Störer weder den Zähler sprengen noch ohne Platz bauen', async () => {
+    const net = new Net();
+    const a = person(net, 'a', { planks: [stone('a')], host: true });
+    const b = person(net, 'b');
+    await wait(1000);
+    const stranger = net.join();
+    const ops = (version: number) => ({ t: 'ops', from: 'x', list: [pack({ id: 'fremd', plank: stone('fremd', 40), version, by: 'x' })] });
+    stranger.wire.send(ops(5));
+    await wait(300);
+    expect(ids(a.state.planks)).toEqual(['a']);
+    stranger.wire.send({ t: 'here', from: 'x', name: 'X', lobby: false, digest: '', stones: 0, holding: [], since: Date.now() });
+    await wait(300);
+    stranger.wire.send(ops(2 ** 50));
+    await wait(300);
+    expect(ids(a.state.planks)).toEqual(['a']);
+    a.build([stone('a'), stone('neu', 20)]);
+    await wait(300);
+    expect(ids(b.state.planks)).toEqual(['a', 'neu']);
+  });
+
   it('zeigt vor dem Beitreten, wer da ist, ohne schon mitzubauen', async () => {
     const net = new Net();
     const a = person(net, 'anna', { host: true, planks: [stone('a')] });

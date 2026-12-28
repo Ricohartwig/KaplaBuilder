@@ -44,7 +44,7 @@ describe('Bauwerksdatei', () => {
 
   it('lehnt Dateien ab, die den Browser blockieren würden', () => {
     const pile = Array.from({ length: 4000 }, (_, i) => ({ ...stone(`${i}`), position: [(i % 10) / 2, 5 + i / 1e4, 0], tilt: [10 + (i % 50), 5] }));
-    expect(parseBuildFile(JSON.stringify({ planks: pile }))).toEqual({ ok: false, error: 'In dieser Datei stecken zu viele Steine ineinander.' });
+    expect(parseBuildFile(JSON.stringify({ planks: pile }))).toEqual({ ok: false, error: 'In diesem Bauwerk stecken zu viele Steine ineinander.' });
     const bright = Array.from({ length: 300 }, (_, i) => ({ ...stone(`${i}`), position: [i * 4, 0.5, 0], color: `#${(i + 4096).toString(16).padStart(6, '0')}` }));
     expect(parseBuildFile(JSON.stringify({ planks: bright }))).toMatchObject({ ok: false });
   });

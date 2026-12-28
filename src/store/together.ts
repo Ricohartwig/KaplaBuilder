@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { boxesCollide, cachedBox, type Box } from '@/lib/geometry';
 import type { KaplaPlank } from '@/lib/kaplaConstants';
+import { buildError } from '@/lib/buildFile';
 import { withLayers } from '@/lib/layers';
-import { isOvercrowded } from '@/lib/stepPlanner';
 import { setLocks } from '@/lib/together/locks';
 import { Room, type Hand, type Peer, type Walk } from '@/lib/together/room';
 import { applyEntries, type Entry } from '@/lib/together/shared';
@@ -130,14 +130,41 @@ function settleRaces(entries: readonly Entry[]) {
   useKaplaStore.getState().notify('Da war jemand schneller', true);
 }
 
+let unchecked = 0;
+/** Angekommene Änderungen, die noch nicht im Editor stehen */
+let pending: Entry[] = [];
+let flushTimer: ReturnType<typeof setTimeout> | undefined;
+let flushed = { at: 0, cost: 0 };
+
+/** Fasst zusammen, was kurz nacheinander kommt. Je länger das Übernehmen dauert, desto größer wird der Abstand. */
 function receive(entries: Entry[]) {
-  if (entries.length > 40 && isOvercrowded(applyEntries(useKaplaStore.getState().planks, entries))) {
-    leaveRoom();
-    useKaplaStore.getState().notify('Verbindung getrennt: Die Daten waren nicht in Ordnung', true);
-    return;
+  pending.push(...entries);
+  if (flushTimer !== undefined) return;
+  const wait = flushed.at + Math.max(30, flushed.cost * 4) - performance.now();
+  if (wait <= 0) flush();
+  else flushTimer = setTimeout(flush, wait);
+}
+
+function flush() {
+  clearTimeout(flushTimer);
+  flushTimer = undefined;
+  if (pending.length === 0) return;
+  const start = performance.now();
+  const entries = pending;
+  pending = [];
+  // Auch viele kleine Pakete ergeben zusammen ein zu großes Bauwerk.
+  unchecked += entries.length;
+  if (unchecked > 40) {
+    unchecked = 0;
+    if (buildError(applyEntries(useKaplaStore.getState().planks, entries))) {
+      leaveRoom();
+      useKaplaStore.getState().notify('Verbindung getrennt: Die Daten waren nicht in Ordnung', true);
+      return;
+    }
   }
   applyQuietly(entries);
   settleRaces(entries);
+  flushed = { at: performance.now(), cost: performance.now() - start };
 }
 
 function showPeers(peers: Peer[]) {
@@ -182,6 +209,7 @@ async function enter(code: string, host: boolean) {
       },
       peers: showPeers,
       ready: (alone) => {
+        flush();
         useTogether.setState({ ready: true });
         if (!host && alone) useKaplaStore.getState().notify('Noch niemand da. Du kannst schon anfangen');
         if (!host && !alone) useKaplaStore.getState().view('focus');
@@ -203,7 +231,8 @@ async function enter(code: string, host: boolean) {
     if (s.planks !== before.planks) {
       const old = new Set(before.planks.map((p) => p.id));
       if (s.planks.length > before.planks.length) for (const p of s.planks) if (!old.has(p.id)) placed.set(p.id, Date.now());
-      room.update(s.planks);
+      // Was noch nicht im Editor steht, fehlt dort nur scheinbar und ist nicht gelöscht.
+      room.update(pending.length > 0 ? applyEntries(s.planks, pending) : s.planks);
       // Nach Rückgängig können Ebenen von einem älteren Stand stammen.
       const layered = withLayers(s.planks);
       if (layered.some((p, i) => p !== s.planks[i])) applyLayers(layered);
@@ -276,6 +305,8 @@ async function attempt(work: Promise<void>): Promise<void> {
 
 /** Beendet das gemeinsame Bauen. Das Bauwerk bleibt bei allen. */
 export function leaveRoom(): void {
+  if (useTogether.getState().state === 'off') return;
+  flush();
   if (useTogether.getState().state === 'off') return;
   shareProject(null);
   stopWatching();
