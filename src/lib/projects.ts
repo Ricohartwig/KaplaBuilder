@@ -13,8 +13,44 @@ export interface Project {
   name: string;
   planks: KaplaPlank[];
   activeStep: number;
-  /** Zeitpunkt der letzten Änderung in Millisekunden */
+  /** Zeitpunkt der letzten Änderung in Millisekunden. Dient zugleich als Versionsnummer. */
   updatedAt: number;
+  /** Konto, zu dem das Bauwerk gehört. Ohne Eintrag gehört es nur diesem Browser. */
+  owner?: string;
+  /** `updatedAt` der Fassung, die zuletzt mit der Cloud übereinstimmte */
+  synced?: number;
+}
+
+const ACCOUNT_KEY = 'kaplastudio-konto';
+const DELETED_PREFIX = 'kaplastudio-geloescht:';
+
+/** Angemeldetes Konto, sofort lesbar, bevor die Anmeldung geprüft ist. */
+export function currentAccount(): string | null {
+  try {
+    return localStorage.getItem(ACCOUNT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setCurrentAccount(id: string | null): void {
+  if (currentAccount() === id) return;
+  try {
+    if (id) localStorage.setItem(ACCOUNT_KEY, id);
+    else localStorage.removeItem(ACCOUNT_KEY);
+  } catch {
+    return;
+  }
+  changed();
+}
+
+/**
+ * Neue Versionsnummer, immer größer als die alte. Geht die Uhr nach, entscheidet der Zufall: Sonst könnten
+ * zwei Geräte für verschiedene Änderungen dieselbe Nummer vergeben, und eine ginge unbemerkt verloren.
+ */
+export function nextVersion(previous = 0): number {
+  const now = Date.now();
+  return now > previous ? now : previous + 1 + Math.floor(Math.random() * 1e6);
 }
 
 export function cleanName(value: unknown): string {
@@ -40,6 +76,8 @@ function parseProject(id: string, raw: string): Project | null {
       planks,
       activeStep: Number.isFinite(step) && step >= 1 ? Math.round(step) : lastStep(planks),
       updatedAt: Number.isFinite(time) ? time : 0,
+      ...(typeof data.owner === 'string' && { owner: data.owner }),
+      ...(typeof data.synced === 'number' && { synced: data.synced }),
     };
   } catch {
     return null;
@@ -49,7 +87,16 @@ function parseProject(id: string, raw: string): Project | null {
 // Unveränderte Einträge nicht bei jedem Blick auf die Liste neu lesen.
 const known = new Map<string, { raw: string; project: Project | null }>();
 
+/** Bauwerke eines anderen Kontos bleiben auf einem gemeinsamen Gerät verborgen. */
+const isVisible = (p: Project) => p.owner === undefined || p.owner === currentAccount();
+
 export function readProject(id: string): Project | null {
+  const project = readStoredProject(id);
+  return project && isVisible(project) ? project : null;
+}
+
+/** Wie `readProject`, aber ohne Rücksicht auf das angemeldete Konto. */
+export function readStoredProject(id: string): Project | null {
   try {
     const raw = localStorage.getItem(PROJECT_PREFIX + id);
     if (raw === null) {
@@ -82,26 +129,107 @@ export function writeProject(project: Project): void {
   changed();
 }
 
-export function removeProject(id: string): void {
+/** Merkt sich, dass diese Fassung in der Cloud liegt. Spätere Änderungen gelten weiter als offen. */
+export function markSynced(id: string, version: number, owner: string): void {
+  const project = readStoredProject(id);
+  if (project) writeProject({ ...project, synced: version, owner });
+}
+
+/** Entfernt nur die Kopie in diesem Browser. In der Cloud bleibt das Bauwerk. */
+export function forgetProject(id: string): void {
   localStorage.removeItem(PROJECT_PREFIX + id);
   changed();
 }
 
+/** Löscht das Bauwerk. War es schon in der Cloud, wird es beim nächsten Abgleich auch dort gelöscht. */
+export function removeProject(id: string): void {
+  const project = readStoredProject(id);
+  if (project?.owner && project.synced !== undefined) {
+    localStorage.setItem(DELETED_PREFIX + id, JSON.stringify({ owner: project.owner, synced: project.synced }));
+  }
+  forgetProject(id);
+}
+
+export interface Deletion {
+  id: string;
+  owner: string;
+  synced: number;
+}
+
+function storedKeys(prefix: string): string[] {
+  const keys: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key?.startsWith(prefix)) keys.push(key.slice(prefix.length));
+  }
+  return keys;
+}
+
+export function listDeletions(owner: string): Deletion[] {
+  return storedKeys(DELETED_PREFIX).flatMap((id) => {
+    try {
+      const data = JSON.parse(localStorage.getItem(DELETED_PREFIX + id)!) as Omit<Deletion, 'id'>;
+      return data.owner === owner ? [{ id, owner, synced: data.synced }] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+export const clearDeletion = (id: string): void => localStorage.removeItem(DELETED_PREFIX + id);
+
+/** Bauwerke, die zu einem gerade nicht angemeldeten Konto gehören. */
+export function countHiddenProjects(): number {
+  try {
+    return storedKeys(PROJECT_PREFIX).filter((id) => {
+      const project = readStoredProject(id);
+      return project !== null && !isVisible(project);
+    }).length;
+  } catch {
+    return 0;
+  }
+}
+
+/** Nach dem Abmelden sollen auf einem gemeinsamen Gerät keine Bauwerke des Kontos liegen bleiben. */
+export function forgetSyncedProjects(owner: string): void {
+  for (const id of storedKeys(PROJECT_PREFIX)) {
+    const project = readStoredProject(id);
+    if (project?.owner === owner && project.synced === project.updatedAt) forgetProject(id);
+  }
+}
+
+/** Nach dem Löschen des Kontos bleiben die Bauwerke einfach in diesem Browser. */
+export function releaseProjects(owner: string): void {
+  for (const id of storedKeys(PROJECT_PREFIX)) {
+    const project = readStoredProject(id);
+    if (project?.owner !== owner) continue;
+    const own = { ...project };
+    delete own.owner;
+    delete own.synced;
+    writeProject(own);
+  }
+  for (const { id } of listDeletions(owner)) clearDeletion(id);
+}
+
 export function renameProject(id: string, name: string): void {
   const project = readProject(id);
-  if (project) writeProject({ ...project, name: cleanName(name), updatedAt: Date.now() });
+  if (project) writeProject({ ...project, name: cleanName(name), updatedAt: nextVersion(project.updatedAt) });
 }
 
 export function duplicateProject(id: string): Project | null {
   const project = readProject(id);
   if (!project) return null;
-  const copy = { ...project, id: createProjectId(), name: cleanName(`${project.name.slice(0, 52)} (Kopie)`), updatedAt: Date.now() };
-  writeProject(copy);
-  return copy;
+  return createProject(`${project.name.slice(0, 52)} (Kopie)`, project.planks, project.activeStep);
 }
 
-export function createProject(name: string, planks: KaplaPlank[]): Project {
-  const project = { id: createProjectId(), name: cleanName(name), planks, activeStep: lastStep(planks), updatedAt: Date.now() };
+/** Neue Bauwerke gehören gleich zum angemeldeten Konto. */
+export const ownership = (): Pick<Project, 'owner'> => {
+  const owner = currentAccount();
+  return owner ? { owner } : {};
+};
+
+export function createProject(name: string, planks: KaplaPlank[], activeStep = lastStep(planks)): Project {
+  const project: Project = { id: createProjectId(), name: cleanName(name), planks, activeStep, updatedAt: Date.now(), ...ownership() };
   writeProject(project);
   return project;
 }
@@ -111,10 +239,8 @@ export function listProjects(): readonly Project[] {
   if (cached) return cached;
   const found: Project[] = [];
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key?.startsWith(PROJECT_PREFIX)) continue;
-      const project = readProject(key.slice(PROJECT_PREFIX.length));
+    for (const id of storedKeys(PROJECT_PREFIX)) {
+      const project = readProject(id);
       if (project) found.push(project);
     }
   } catch {
@@ -129,7 +255,7 @@ export const noProjects = (): readonly Project[] => NONE;
 /** Meldet Änderungen aus diesem und aus anderen Fenstern. */
 export function subscribeProjects(listener: () => void): () => void {
   const onStorage = (e: StorageEvent) => {
-    if (e.key === null || e.key.startsWith(PROJECT_PREFIX)) changed();
+    if (e.key === null || e.key === ACCOUNT_KEY || e.key.startsWith(PROJECT_PREFIX)) changed();
   };
   listeners.add(listener);
   window.addEventListener('storage', onStorage);

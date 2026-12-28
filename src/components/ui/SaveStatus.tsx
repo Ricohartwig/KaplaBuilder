@@ -1,7 +1,8 @@
 'use client';
 
-import { Check, CircleAlert, CircleDashed, LoaderCircle } from 'lucide-react';
+import { Check, CircleAlert, CircleDashed, Cloud, CloudOff, LoaderCircle } from 'lucide-react';
 import { downloadBuild } from '@/lib/buildFile';
+import { useAccount, type SyncState } from '@/store/account';
 import { retrySave } from '@/store/projectSession';
 import { useKaplaStore, type SaveStatus as Status } from '@/store/useKaplaStore';
 
@@ -12,13 +13,24 @@ const LOOK: Record<Status, { icon: typeof Check; text: string; title: string }> 
   error: { icon: CircleAlert, text: 'Nicht gespeichert', title: 'Das Speichern ist fehlgeschlagen' },
 };
 
+/** Angemeldet sagt die Anzeige, ob das Bauwerk schon im Konto liegt. */
+const CLOUD: Record<SyncState, { icon: typeof Check; text: string; title: string }> = {
+  waiting: { icon: Check, text: 'Gespeichert', title: 'In diesem Browser gespeichert, wird gleich ins Konto übertragen' },
+  syncing: { icon: Check, text: 'Gespeichert', title: 'Wird ins Konto übertragen' },
+  synced: { icon: Cloud, text: 'Im Konto', title: 'In deinem Konto gespeichert, auf allen Geräten verfügbar' },
+  offline: { icon: CloudOff, text: 'Nur hier', title: 'In diesem Browser gespeichert. Das Konto ist gerade nicht erreichbar, es wird später übertragen' },
+  full: { icon: CloudOff, text: 'Nur hier', title: 'Dein Konto hat die Höchstzahl an Bauwerken erreicht. Lösche alte, um weitere zu übertragen' },
+};
+
 /** Kleine Anzeige neben dem Projektnamen. */
 export function SaveStatus() {
   const status = useKaplaStore((s) => s.saveStatus);
   const filled = useKaplaStore((s) => s.planks.length > 0);
+  const sync = useAccount((s) => (s.status === 'in' ? s.sync : null));
   if (!status) return null;
-  const { icon: Glyph, title } = LOOK[status];
-  const text = status === 'new' && filled ? 'Unverändert' : LOOK[status].text;
+  const look = status === 'saved' && sync ? CLOUD[sync] : LOOK[status];
+  const { icon: Glyph, title } = look;
+  const text = status === 'new' && filled ? 'Unverändert' : look.text;
   return (
     <span
       role="status"

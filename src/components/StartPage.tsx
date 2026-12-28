@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { parseBuildFile } from '@/lib/buildFile';
-import { adoptLegacyProject, createProject, listProjects, noProjects, subscribeProjects } from '@/lib/projects';
+import { cloudAvailable } from '@/lib/cloud/client';
+import { adoptLegacyProject, countHiddenProjects, createProject, listProjects, noProjects, subscribeProjects } from '@/lib/projects';
 import { getTemplate, listTemplates, type Template } from '@/lib/templates';
+import { useAccount } from '@/store/account';
 import { changedAt, countText, ProjectList, ProjectPreview } from './ProjectList';
 import { StartParticles } from './StartParticles';
 import { TemplatePreview } from './TemplatePreview';
@@ -48,6 +50,8 @@ export function StartPage() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('alle');
   const projects = useSyncExternalStore(subscribeProjects, listProjects, noProjects);
+  const hidden = useSyncExternalStore(subscribeProjects, countHiddenProjects, () => 0);
+  const signedIn = useAccount((s) => s.status === 'in');
   const search = query.trim().toLowerCase();
   const shownProjects = search ? projects.filter((p) => p.name.toLowerCase().includes(search)) : projects;
 
@@ -130,9 +134,15 @@ export function StartPage() {
             />
           </label>
           <div className="start-top-end">
-            <span className="start-icon" aria-hidden>
-              <User size={15} />
-            </span>
+            {cloudAvailable ? (
+              <Link href="/konto" className="start-account">
+                <User size={15} aria-hidden /> {signedIn ? 'Mein Konto' : 'Anmelden'}
+              </Link>
+            ) : (
+              <span className="start-icon" aria-hidden>
+                <User size={15} />
+              </span>
+            )}
             <span className="start-icon" aria-hidden>
               <Settings size={15} />
             </span>
@@ -220,9 +230,36 @@ export function StartPage() {
           <h2 id="projekte-titel" className="text-lg font-bold">
             Meine Projekte
           </h2>
-          <p className="mt-1 text-sm text-[#cbbba8]">Jedes Bauwerk wird für sich gespeichert, in diesem Browser.</p>
+          <p className="mt-1 text-sm text-[#cbbba8]">
+            {signedIn ? (
+              'Jedes Bauwerk wird für sich gespeichert, auch in deinem Konto. So hast du es auf allen Geräten.'
+            ) : (
+              <>
+                Jedes Bauwerk wird für sich gespeichert, in diesem Browser.
+                {cloudAvailable && (
+                  <>
+                    {' '}
+                    <Link href="/konto" className="font-semibold text-[#f0a15a] underline underline-offset-2">
+                      Mit einem Konto
+                    </Link>{' '}
+                    hast du sie auf allen Geräten.
+                  </>
+                )}
+              </>
+            )}
+          </p>
           <ProjectList projects={shownProjects} onOpen={openProject} onError={setFileError} />
         </section>
+      )}
+
+      {cloudAvailable && !signedIn && hidden > 0 && (
+        <p className="mx-auto w-full max-w-[1280px] px-6 pb-4 text-sm text-[#cbbba8]">
+          {hidden === 1 ? 'Ein Bauwerk gehört' : `${hidden} Bauwerke gehören`} zu einem Konto.{' '}
+          <Link href="/konto" className="font-semibold text-[#f0a15a] underline underline-offset-2">
+            Melde dich an
+          </Link>
+          , um {hidden === 1 ? 'es' : 'sie'} wieder zu sehen.
+        </p>
       )}
 
       <section id="vorlagen" className="mx-auto w-full max-w-[1280px] px-6 pt-4 pb-10" aria-labelledby="vorlagen-titel">
