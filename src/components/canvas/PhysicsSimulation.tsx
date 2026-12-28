@@ -1,7 +1,7 @@
 'use client';
 
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Mesh, MeshStandardMaterial, Raycaster, SphereGeometry, Vector2, Vector3 } from 'three';
 import { cachedBox, castRay, type Ray } from '@/lib/geometry';
 import type { KaplaPlank } from '@/lib/kaplaConstants';
@@ -33,6 +33,22 @@ export function PhysicsSimulation({ style, marked }: { style: BatchStyle; marked
   const strength = useKaplaStore((s) => s.sim.strength);
   const quakes = useKaplaStore((s) => s.sim.quakes);
   const view = useRef<{ simulation: Simulation; draw: () => void; rest: number; streaks: WindStreaks } | null>(null);
+
+  const blow = useCallback(() => {
+    const v = view.current;
+    if (!v) return;
+    const { sim } = useKaplaStore.getState();
+    // Der Wind weht immer von links nach rechts durchs Bild.
+    const side = new Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+    v.simulation.setWind(sim.wind ? sim.strength : null, side.x, side.z);
+    v.streaks.blow(sim.wind ? sim.strength : null, side.x, side.z);
+    invalidate();
+  }, [camera, invalidate]);
+  const resumeWind = useRef(blow);
+  useEffect(() => {
+    resumeWind.current = blow;
+    blow();
+  }, [blow, wind, strength]);
 
   useEffect(() => {
     let active = true;
@@ -88,6 +104,8 @@ export function PhysicsSimulation({ style, marked }: { style: BatchStyle; marked
       draw();
       view.current = { simulation, draw, rest: 0, streaks };
       liveSimulation.current = simulation;
+      // Nach einem Wechsel der Darstellung weht der Wind in der neuen Simulation weiter.
+      resumeWind.current();
       invalidate();
       cleanup = () => {
         view.current = null;
@@ -109,16 +127,6 @@ export function PhysicsSimulation({ style, marked }: { style: BatchStyle; marked
   }, [run, style, marked, scene, invalidate]);
 
   useEffect(() => invalidate(), [running, invalidate]);
-
-  useEffect(() => {
-    const v = view.current;
-    if (!v) return;
-    // Der Wind weht immer von links nach rechts durchs Bild.
-    const side = new Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
-    v.simulation.setWind(wind ? strength : null, side.x, side.z);
-    v.streaks.blow(wind ? strength : null, side.x, side.z);
-    invalidate();
-  }, [wind, strength, camera, run, invalidate]);
 
   useEffect(() => {
     if (quakes === 0) return;
