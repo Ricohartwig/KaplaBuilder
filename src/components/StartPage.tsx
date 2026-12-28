@@ -10,6 +10,8 @@ import { adoptLegacyProject, countHiddenProjects, createProject, listProjects, n
 import { getTemplate, listTemplates, type Template } from '@/lib/templates';
 import { useAccount } from '@/store/account';
 import { changedAt, countText, ProjectList, ProjectPreview } from './ProjectList';
+import { Sound } from './ui/Sound';
+import { SoundMenu } from './ui/SoundMenu';
 import { StartParticles } from './StartParticles';
 import { TemplatePreview } from './TemplatePreview';
 
@@ -31,7 +33,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'statik', label: 'Statik-Herausforderungen' },
 ];
 
-const SHOWCASE = ['kleiner-turm', 'drehsaeule', 'bruecke', 'helix-turm', 'turmbruecke'];
+const SHOWCASE = ['eiffelturm', 'lokomotive', 'adlerturm', 'tempel', 'landhaus', 'sitzfigur', 'segelschiff', 'turmbruecke', 'helix-turm', 'haus-mit-turm'];
 
 function matches(template: Template, filter: Filter, query: string): boolean {
   const text = query.trim().toLowerCase();
@@ -102,6 +104,7 @@ export function StartPage() {
   return (
     <main data-theme="dark" className="start-page min-h-dvh text-[#f6efe6]">
       <StartParticles />
+      <Sound place="start" />
       <header className="start-top">
         <div className="start-top-bar">
           <Link href="/" className="start-brand">
@@ -134,6 +137,7 @@ export function StartPage() {
             />
           </label>
           <div className="start-top-end">
+            <SoundMenu />
             {cloudAvailable ? (
               <Link href="/konto" className="start-account">
                 <User size={15} aria-hidden /> {signedIn ? 'Mein Konto' : 'Anmelden'}

@@ -1,15 +1,8 @@
 import { cosDeg, sinDeg } from './geometry';
-import { NATURAL_COLOR, PLANK_COLORS, type KaplaPlank, type PlankOrientation, type Tilt, type Vec3 } from './kaplaConstants';
-import { withLayers } from './layers';
+import { NATURAL_COLOR, type KaplaPlank, type PlankOrientation } from './kaplaConstants';
 import { estimate } from './pdf/plan';
-import { cleanCoord } from './snapping';
-import { planSteps } from './stepPlanner';
-
-const DARK = PLANK_COLORS[1]!.value;
-const RED = PLANK_COLORS[2]!.value;
-const BLUE = PLANK_COLORS[3]!.value;
-const GREEN = PLANK_COLORS[4]!.value;
-const YELLOW = PLANK_COLORS[5]!.value;
+import { cottage, eagleTower, eiffelTower, locomotive, sittingFigure, temple } from './templatesPhoto';
+import { BLUE, crossTower, DARK, GREEN, RED, roof, Yard, YELLOW } from './yard';
 
 export type TemplateGroup = 50 | 100 | 200 | 500;
 
@@ -24,43 +17,6 @@ export interface Template extends TemplateInfo {
   planks: KaplaPlank[];
   count: number;
   level: 'Anfänger' | 'Fortgeschritten' | 'Meister';
-}
-
-/** Sammelt Steine und vergibt stabile IDs, Schritte und Ebenen. */
-class Yard {
-  readonly planks: KaplaPlank[] = [];
-
-  add(
-    x: number,
-    y: number,
-    z: number,
-    orientation: PlankOrientation = 'flat',
-    rotationY = 0,
-    tilt: Tilt = [0, 0],
-    color = NATURAL_COLOR,
-  ) {
-    const position: Vec3 = [cleanCoord(x), cleanCoord(y), cleanCoord(z)];
-    this.planks.push({
-      id: `v${this.planks.length}`,
-      position,
-      rotationY: cleanCoord(rotationY),
-      tilt: [cleanCoord(tilt[0]), cleanCoord(tilt[1])],
-      orientation,
-      color,
-      step: 1,
-      layer: 1,
-    });
-    return this;
-  }
-
-  done(): KaplaPlank[] {
-    const layered = withLayers(this.planks);
-    const planned = new Map(planSteps(layered, 8).map((p) => [p.id, p.step]));
-    return layered.map((p) => {
-      const step = planned.get(p.id) ?? p.step;
-      return p.step === step ? p : { ...p, step };
-    });
-  }
 }
 
 function ring(
@@ -79,27 +35,6 @@ function ring(
     const a = offset + (i * 360) / count;
     b.add(cx + radius * sinDeg(a), y, cz + radius * cosDeg(a), orientation, radial ? a : a + 90, [0, 0], color);
   }
-}
-
-function crossTower(b: Yard, layers: number, cx: number, cz: number, orientation: 'flat' | 'edge' = 'flat', y0 = 0, color = NATURAL_COLOR) {
-  const h = orientation === 'flat' ? 1 : 3;
-  const d = orientation === 'flat' ? 6 : 7;
-  for (let l = 0; l < layers; l++) {
-    for (const s of [-d, d]) {
-      if (l % 2) b.add(cx, y0 + (l + 0.5) * h, cz + s, orientation, 90, [0, 0], color);
-      else b.add(cx + s, y0 + (l + 0.5) * h, cz, orientation, 0, [0, 0], color);
-    }
-  }
-  return y0 + layers * h;
-}
-
-function roof(b: Yard, angle: number, cx: number, y: number, z: number, color = NATURAL_COLOR) {
-  const s = sinDeg(angle);
-  const c = cosDeg(angle);
-  const reach = 7.5 * c + 0.5 * s;
-  const height = y + 7.5 * s + 0.5 * c;
-  b.add(cx - reach, height, z, 'flat', 90, [-angle, 0], color);
-  b.add(cx + reach, height, z, 'flat', 90, [angle, 0], color);
 }
 
 function smallTower(): KaplaPlank[] {
@@ -321,13 +256,19 @@ const BUILDERS: Record<string, () => KaplaPlank[]> = {
   rundturm: roundTower,
   'helix-turm': helixTower,
   'haus-mit-turm': houseTower,
+  lokomotive: locomotive,
+  adlerturm: eagleTower,
+  sitzfigur: sittingFigure,
+  eiffelturm: eiffelTower,
+  landhaus: cottage,
+  tempel: temple,
 };
 
 export const TEMPLATE_GROUPS: { group: TemplateGroup; title: string; hint: string }[] = [
   { group: 50, title: '50 Steine', hint: 'Kurze Bauwerke für den Einstieg.' },
-  { group: 100, title: 'Etwa 100 Steine', hint: 'Die bekannten Bauwerke und etwas größere Türme.' },
+  { group: 100, title: 'Etwa 100 Steine', hint: 'Türme, Brücken, Fahrzeuge und Figuren.' },
   { group: 200, title: '100–200 Steine', hint: 'Ein höherer, gedrehter Turm.' },
-  { group: 500, title: 'Haus mit Turm', hint: 'Versetzte Fenster, Streben und ein Giebel.' },
+  { group: 500, title: 'Große Bauwerke', hint: 'Für viele Steine und etwas Geduld.' },
 ];
 
 const INFOS: TemplateInfo[] = [
@@ -338,8 +279,14 @@ const INFOS: TemplateInfo[] = [
   { id: 'turmbruecke', name: 'Turmbrücke', group: 100, blurb: 'Zwei Türme, Fahrbahn und schräge Dächer.' },
   { id: 'hohe-drehsaeule', name: 'Hohe Drehsäule', group: 100, blurb: 'Hundert Lagen, jede um fünf Grad gedreht.' },
   { id: 'rundturm', name: 'Rundturm', group: 100, blurb: 'Achteckige Ringe, Lage für Lage versetzt.' },
+  { id: 'lokomotive', name: 'Dampflok', group: 100, blurb: 'Kessel, Führerhaus und Kohle, auf eigenen Schienen.' },
+  { id: 'adlerturm', name: 'Adlerturm', group: 100, blurb: 'Drei Stockwerke, darüber breitet ein Adler die Schwingen aus.' },
+  { id: 'sitzfigur', name: 'Sitzendes Männchen', group: 100, blurb: 'Mit langer Nase und ausgestreckten Beinen.' },
   { id: 'helix-turm', name: 'Helix-Turm', group: 200, blurb: 'Ein Quadrat, das sich Lage für Lage weiterdreht.' },
   { id: 'haus-mit-turm', name: 'Haus mit Turm', group: 500, blurb: 'Versetzte Fenster, ein schmalerer Aufbau, Streben und ein Giebel.' },
+  { id: 'eiffelturm', name: 'Eiffelturm', group: 500, blurb: 'Vier geschwungene Füße, Säulen und eine Spitze.' },
+  { id: 'landhaus', name: 'Landhaus', group: 500, blurb: 'Zwei Sprossenfenster, eine Tür, Stufendach und Kamin.' },
+  { id: 'tempel', name: 'Tempel', group: 500, blurb: 'Offener Tempel auf einem Stufensockel, mit Rampen und Pyramidendach.' },
 ];
 
 const cache = new Map<string, Template>();

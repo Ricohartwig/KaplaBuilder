@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { musicVolumeDirection, nudgeMusicVolume, unlockBuildMusic } from '@/lib/buildMusic';
+import { clampVolume, volumeDirection } from '@/lib/volume';
 import * as actions from '@/store/editorActions';
 import { leaveStage, showStep } from '@/store/stageActions';
 import { useKaplaStore, type ViewPreset } from '@/store/useKaplaStore';
@@ -24,15 +24,14 @@ function isTyping(target: EventTarget | null): boolean {
 
 function changeVolume(direction: 1 | -1) {
   const s = useKaplaStore.getState();
-  unlockBuildMusic();
-  s.set({ musicVolume: nudgeMusicVolume(s.musicVolume, direction) });
+  s.set({ musicVolume: clampVolume(s.musicVolume + direction * 0.1, s.musicVolume), muted: false });
 }
 
 /** Beim Ansehen der Schritte und in der Simulation wird nicht gebaut. Es gelten nur Ansicht und Blättern. */
 function handleStage(e: KeyboardEvent): boolean {
   const s = useKaplaStore.getState();
   if (e.ctrlKey || e.metaKey) return ['z', 'y', 'd', 'e', 'r', 'q'].includes(e.key.toLowerCase());
-  const volume = musicVolumeDirection(e);
+  const volume = volumeDirection(e);
   if (volume) {
     changeVolume(volume);
     return true;
@@ -66,7 +65,7 @@ function handle(e: KeyboardEvent): boolean {
   }
 
   if (s.walkMode) {
-    const volume = musicVolumeDirection(e);
+    const volume = volumeDirection(e);
     if (volume) {
       changeVolume(volume);
       return true;
@@ -106,7 +105,7 @@ function handle(e: KeyboardEvent): boolean {
     return true;
   }
 
-  const volume = musicVolumeDirection(e);
+  const volume = volumeDirection(e);
   if (volume) {
     changeVolume(volume);
     return true;

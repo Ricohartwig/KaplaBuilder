@@ -23,6 +23,9 @@ const RESTITUTION = 0.05;
 /** Ab hier gilt ein Stein als bewegt. Setzen durch das Eigengewicht hoher Türme zählt nicht. */
 const MOVED_ANGLE = MathUtils.degToRad(1.5);
 const MOVED_SIDEWAYS = 0.3;
+/** Tempoverlust, ab dem ein Aufprall zu hören ist, und der, ab dem er voll klingt */
+const IMPACT = 0.7;
+const HARD_IMPACT = 6;
 const sinkLimit = (y: number) => 0.3 + y * 0.006;
 
 let rapier: Promise<Rapier> | null = null;
@@ -38,6 +41,8 @@ interface Stone {
   plank: KaplaPlank;
   body: Body;
   start: Quaternion;
+  /** Tempo bei der letzten Abfrage der Aufpralle */
+  speed: number;
 }
 
 const q = new Quaternion();
@@ -79,7 +84,7 @@ export class Simulation {
         .setAngularDamping(DAMPING),
     );
     this.world.createCollider(ColliderDesc.cuboid(...box.h).setFriction(FRICTION).setRestitution(RESTITUTION), body);
-    this.stones.push({ plank, body, start });
+    this.stones.push({ plank, body, start, speed: 0 });
   }
 
   remove(index: number) {
@@ -103,6 +108,21 @@ export class Simulation {
     for (const stone of this.stones) {
       if (!stone.body.isSleeping() && this.hasMoved(stone) && !this.moved.includes(stone.plank.id)) this.moved.push(stone.plank.id);
     }
+  }
+
+  /** Aufpralle seit der letzten Abfrage: Wo ein Stein plötzlich langsamer wurde. `strength` von 0 bis 1. */
+  impacts(): { strength: number; at: Vec3 }[] {
+    const result: { strength: number; at: Vec3 }[] = [];
+    for (const stone of this.stones) {
+      const { x, y, z } = stone.body.isSleeping() ? { x: 0, y: 0, z: 0 } : stone.body.linvel();
+      const speed = Math.hypot(x, y, z);
+      const lost = stone.speed - speed;
+      stone.speed = speed;
+      if (lost < IMPACT || stone === this.held?.stone) continue;
+      const at = stone.body.translation();
+      result.push({ strength: Math.min(1, lost / HARD_IMPACT), at: [at.x, at.y, at.z] });
+    }
+    return result.sort((a, b) => b.strength - a.strength);
   }
 
   private hasMoved({ plank, body, start }: Stone): boolean {

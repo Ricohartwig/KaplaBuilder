@@ -2,10 +2,11 @@
 
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
-import { Raycaster, Vector2 } from 'three';
+import { Raycaster, Vector2, Vector3 } from 'three';
 import { cachedBox, castRay, type Ray } from '@/lib/geometry';
 import type { KaplaPlank } from '@/lib/kaplaConstants';
 import { Simulation, TICK, loadRapier } from '@/lib/physics';
+import { playKnock } from '@/lib/soundEffects';
 import { stockNotice } from '@/lib/stock';
 import { HELPER_LAYER } from '@/lib/three/GhostVisual';
 import { PlankBatch, writeMatrix, type BatchStyle } from '@/lib/three/PlankBatch';
@@ -15,6 +16,9 @@ import { createId, useKaplaStore } from '@/store/useKaplaStore';
 /** So viele Steine, die sich zuerst bewegt haben, werden rot markiert. */
 const MARKED = 3;
 const DROP_HEIGHT = 12;
+/** Mehr gleichzeitige Aufpralle wären nur noch Rauschen. */
+const KNOCKS_PER_FRAME = 3;
+const seen = new Vector3();
 
 export function PhysicsSimulation({ style, marked }: { style: BatchStyle; marked: BatchStyle }) {
   const scene = useThree((s) => s.scene);
@@ -84,7 +88,7 @@ export function PhysicsSimulation({ style, marked }: { style: BatchStyle; marked
 
   useEffect(() => invalidate(), [running, invalidate]);
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     const v = view.current;
     const { sim } = useKaplaStore.getState();
     if (!v || !sim.running) return;
@@ -92,6 +96,9 @@ export function PhysicsSimulation({ style, marked }: { style: BatchStyle; marked
     while (v.rest >= TICK) {
       v.simulation.step();
       v.rest -= TICK;
+    }
+    for (const { strength, at } of v.simulation.impacts().slice(0, KNOCKS_PER_FRAME)) {
+      playKnock(strength, Math.max(-0.8, Math.min(0.8, seen.set(...at).project(camera).x * 0.7)), sim.slow);
     }
     v.draw();
     if (!v.simulation.resting) invalidate();
@@ -132,7 +139,7 @@ export function PhysicsSimulation({ style, marked }: { style: BatchStyle; marked
         const standing = simulation.toPlanks();
         const notice = stockNotice(standing, [...standing, dropped], useKaplaStore.getState().stock);
         if (notice) {
-          useKaplaStore.getState().notify(notice);
+          useKaplaStore.getState().notify(notice, true);
           return;
         }
         simulation.add(dropped);

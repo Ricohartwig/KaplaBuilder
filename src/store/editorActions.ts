@@ -48,7 +48,7 @@ function transform(held: (h: HeldPose) => HeldPose, group: (planks: KaplaPlank[]
     const tangled = (list: KaplaPlank[]) => posesCollide(list.map(cachedBox), []);
     // Steckte die Gruppe schon vorher ineinander, bleibt sie beweglich.
     if (s.collisionMode === 'block' && tangled(planks) && !tangled(s.carry.planks)) {
-      s.notify('So passen die Steine nicht zusammen');
+      s.notify('So passen die Steine nicht zusammen', true);
       return;
     }
     s.set({ carry: { ...s.carry, planks } });
@@ -64,7 +64,7 @@ function transform(held: (h: HeldPose) => HeldPose, group: (planks: KaplaPlank[]
     const ids = new Set(s.selection);
     const others = s.planks.filter((p) => !ids.has(p.id)).map(cachedBox);
     if (posesCollide(next.map(cachedBox), others)) {
-      s.notify('Dafür ist hier kein Platz');
+      s.notify('Dafür ist hier kein Platz', true);
       return;
     }
   }
@@ -131,7 +131,7 @@ export function setColor(color: string) {
     const ids = new Set(changed.map((p) => p.id));
     const notice = stockNotice(s.planks, [...s.planks.filter((p) => !ids.has(p.id)), ...changed], s.stock);
     if (notice) {
-      s.notify(notice);
+      s.notify(notice, true);
       return;
     }
     s.putPlanks(changed);
@@ -165,14 +165,14 @@ export function nudgeSelection(key: string): boolean {
   }));
   const limit = buildLimit(s);
   if (next.some((p) => Math.abs(p.position[0]) > limit || Math.abs(p.position[2]) > limit)) {
-    s.notify('Hier endet der Bauplatz');
+    s.notify('Hier endet der Bauplatz', true);
     return true;
   }
   if (s.collisionMode === 'block') {
     const ids = new Set(s.selection);
     const others = s.planks.filter((p) => !ids.has(p.id)).map(cachedBox);
     if (posesCollide(next.map(cachedBox), others)) {
-      s.notify('Dafür ist hier kein Platz');
+      s.notify('Dafür ist hier kein Platz', true);
       return true;
     }
   }
@@ -204,7 +204,7 @@ export function duplicateSelection() {
   if (s.carry) return;
   const selected = selectedPlanks();
   if (selected.length === 0) {
-    s.notify('Erst Steine auswählen, dann duplizieren');
+    s.notify('Erst Steine auswählen, dann duplizieren', true);
     return;
   }
   const lowest = Math.min(...selected.map((p) => p.layer));
@@ -250,7 +250,7 @@ export function mirrorSelection(axis: 'x' | 'z') {
     const ids = new Set(s.selection);
     const others = s.planks.filter((p) => !ids.has(p.id)).map(cachedBox);
     if (posesCollide(next.map(cachedBox), others)) {
-      s.notify('Dafür ist hier kein Platz');
+      s.notify('Dafür ist hier kein Platz', true);
       return;
     }
   }

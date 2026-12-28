@@ -9,7 +9,6 @@ import { getTemplate } from '@/lib/templates';
 import { closeProject, openDraft, openProject } from '@/store/projectSession';
 import { loadSettings, useKaplaStore } from '@/store/useKaplaStore';
 import type { PerformanceReport } from './canvas/PerformanceProbe';
-import { BuildMusic } from './ui/BuildMusic';
 import { ClearConfirm } from './ui/ClearConfirm';
 import { HintBar } from './ui/HintBar';
 import { WalkHud } from './ui/WalkHud';
@@ -18,6 +17,7 @@ import { SimulationBar } from './ui/SimulationBar';
 import { TimelineBar } from './ui/TimelineBar';
 import { RightPanel } from './ui/RightPanel';
 import { SaveWarning } from './ui/SaveStatus';
+import { Sound } from './ui/Sound';
 import { ShortcutsModal } from './ui/ShortcutsModal';
 import { Toast } from './ui/Toast';
 import { TopBar } from './ui/TopBar';
@@ -183,7 +183,7 @@ export function Editor() {
           <KaplaScene onReport={stage.debug ? setReport : undefined} />
         )}
       </div>
-      <BuildMusic />
+      <Sound place="editor" />
       <TopBar />
       <SaveWarning />
       {mode === 'edit' && (
