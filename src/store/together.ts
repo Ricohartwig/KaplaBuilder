@@ -5,7 +5,7 @@ import { buildError } from '@/lib/buildFile';
 import { withLayers } from '@/lib/layers';
 import { setLocks } from '@/lib/together/locks';
 import { Room, type Hand, type Peer, type Walk } from '@/lib/together/room';
-import { applyEntries, type Entry } from '@/lib/together/shared';
+import { applyEntries, samePlank, type Entry } from '@/lib/together/shared';
 import { createCode, openWire, type WireState } from '@/lib/together/wire';
 import { shareProject } from './projectSession';
 import { useKaplaStore } from './useKaplaStore';
@@ -114,7 +114,8 @@ function settleRaces(entries: readonly Entry[]) {
   if (!room) return;
   const now = Date.now();
   for (const [id, at] of placed) if (now - at > RACE) placed.delete(id);
-  if (placed.size === 0) return;
+  // Nach dem Einfügen ganzer Gruppen wäre der Vergleich zu teuer.
+  if (placed.size === 0 || placed.size > 100) return;
   const losers: Entry[] = [];
   for (const id of placed.keys()) {
     const mine = room.build.get(id);
@@ -231,6 +232,15 @@ async function enter(code: string, host: boolean) {
     if (s.planks !== before.planks) {
       const old = new Set(before.planks.map((p) => p.id));
       if (s.planks.length > before.planks.length) for (const p of s.planks) if (!old.has(p.id)) placed.set(p.id, Date.now());
+      if (pending.length > 0) {
+        // Was hier eben geändert wurde, ist neuer als das, was noch wartet.
+        const was = new Map(before.planks.map((p) => [p.id, p]));
+        const is = new Map(s.planks.map((p) => [p.id, p]));
+        pending = pending.filter(({ id }) => {
+          const [a, b] = [was.get(id), is.get(id)];
+          return a === b || (a !== undefined && b !== undefined && samePlank(a, b));
+        });
+      }
       // Was noch nicht im Editor steht, fehlt dort nur scheinbar und ist nicht gelöscht.
       room.update(pending.length > 0 ? applyEntries(s.planks, pending) : s.planks);
       // Nach Rückgängig können Ebenen von einem älteren Stand stammen.

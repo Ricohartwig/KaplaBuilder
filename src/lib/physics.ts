@@ -330,7 +330,9 @@ export async function checkSteps(
   const rapierModule = await loadRapier();
   const total = lastStep(planks);
   const result = new Map<number, string[]>();
-  for (let step = 1; step <= total; step++) {
+  // Ein leerer Schritt ändert nichts. Fremde Daten können sehr große Lücken haben.
+  const steps = [...new Set(planks.map((p) => p.step))].sort((a, b) => a - b);
+  for (const step of steps) {
     if (!onProgress(step - 1, total)) return null;
     await new Promise((resolve) => setTimeout(resolve));
     const moved = settle(rapierModule, planks.filter((p) => p.step <= step));

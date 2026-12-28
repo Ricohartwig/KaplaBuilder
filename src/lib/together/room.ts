@@ -61,6 +61,10 @@ const PART = 250;
 const ASK_AGAIN = 3500;
 const JOIN_WAIT = 5000;
 const HAND_PAUSE = 110;
+/** So oft antwortet ein Fenster höchstens auf neue Gäste. Der nächste Takt meldet sich ohnehin. */
+const GREETING = 250;
+/** Mindestabstand zwischen zwei ganzen Ständen, egal wer fragt */
+const ANSWER = 700;
 /** Mehr Teile hat auch das größte Bauwerk nicht. */
 const MAX_PARTS = 200;
 /** Wer nur die Einladung ansieht, darf die Liste nicht füllen. */
@@ -83,6 +87,8 @@ export class Room {
   private readonly since = Date.now() + Math.random();
   private parts: { from: string; got: Set<number>; parts: number; known: Map<string, Entry> } | null = null;
   private readonly answered = new Map<string, number>();
+  private lastAnswer = 0;
+  private lastGreeting = 0;
   private second = { at: 0, count: 0 };
   private asked: { to: string; at: number } | null = null;
   private ready = false;
@@ -189,6 +195,8 @@ export class Room {
     switch (t) {
       case 'hello':
         if (typeof message.was === 'string') this.people.delete(message.was);
+        if (now - this.lastGreeting < GREETING) return;
+        this.lastGreeting = now;
         this.here();
         return;
       case 'here':
@@ -260,8 +268,10 @@ export class Room {
   private sendState(to: string) {
     // Eine Frage ist kurz, die Antwort lang. Deshalb nur alle paar Sekunden eine.
     const now = Date.now();
-    if (this.lobby || now - (this.answered.get(to) ?? 0) < ASK_AGAIN - 500) return;
+    if (this.lobby || now - this.lastAnswer < ANSWER || now - (this.answered.get(to) ?? 0) < ASK_AGAIN - 500) return;
+    for (const id of this.answered.keys()) if (!this.people.has(id)) this.answered.delete(id);
     this.answered.set(to, now);
+    this.lastAnswer = now;
     const list = this.build.all().map(pack);
     const parts = Math.max(1, Math.ceil(list.length / PART));
     for (let part = 0; part < parts; part++) {
@@ -273,6 +283,8 @@ export class Room {
     const { part, parts } = message as { part: number; parts: number };
     if (!Number.isInteger(part) || !Number.isInteger(parts) || part < 0 || part >= parts || parts > MAX_PARTS) return;
     if (!Array.isArray(message.list) || message.list.length > PART) return;
+    // Nur wer gefragt wurde, bekommt die Gegenliste. Sonst ließe sich jedes Fenster zum Dauersenden bringen.
+    if (this.asked?.to !== from) return this.take(unpack(message.list));
     if (!this.parts || this.parts.from !== from || this.parts.parts !== parts) this.parts = { from, got: new Set(), parts, known: new Map() };
     const { got, known } = this.parts;
     got.add(part);
@@ -283,6 +295,7 @@ export class Room {
     this.take(theirs);
     if (got.size < parts) return;
     this.parts = null;
+    this.asked = null;
     // Was nur hier bekannt ist, braucht die andere Seite auch.
     this.sendOps(
       this.build.all().filter((mine) => {
@@ -310,6 +323,7 @@ export class Room {
     const [name, version, by] = raw as unknown[];
     if (typeof name !== 'string' || !Number.isSafeInteger(version) || typeof by !== 'string') return;
     const { title } = this;
+    if ((version as number) > Math.max(0, title.version) + 1_000_000) return;
     if ((version as number) < title.version || ((version as number) === title.version && by <= title.by)) return;
     this.title = { name: cleanName(name), version: version as number, by };
     this.events.titled(this.title.name);

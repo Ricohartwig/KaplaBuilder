@@ -268,6 +268,21 @@ describe('Raum', () => {
     expect(ids(b.state.planks)).toEqual(['a', 'neu']);
   });
 
+  it('schickt auf unverlangte Stände nicht das ganze Bauwerk hinaus', async () => {
+    const net = new Net();
+    person(net, 'a', { planks: Array.from({ length: 300 }, (_, i) => stone(`s${i}`, i)), host: true });
+    const stranger = net.join();
+    let ops = 0;
+    stranger.wire.listen((m) => void ((m as { t: string }).t === 'ops' && ops++));
+    const say = (more: object) => stranger.wire.send({ from: 'x', ...more });
+    say({ t: 'here', name: 'X', lobby: false, digest: '', stones: 0, holding: [], since: Date.now() });
+    await wait(6000);
+    ops = 0;
+    for (let i = 0; i < 50; i++) say({ t: 'state', to: 'a', part: 0, parts: 1, list: [], title: ['', 0, 'x'] });
+    await wait(500);
+    expect(ops).toBeLessThanOrEqual(4);
+  });
+
   it('zeigt vor dem Beitreten, wer da ist, ohne schon mitzubauen', async () => {
     const net = new Net();
     const a = person(net, 'anna', { host: true, planks: [stone('a')] });
